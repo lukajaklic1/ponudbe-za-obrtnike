@@ -1,7 +1,7 @@
 // The open calculation of a window in a quote: every cost line, the margin and how the sale price comes out.
 // It uses the supplier's own price list (purchase prices and margins), the same costing as the configurator,
 // so the figures here add up to the price on the quote line.
-import { costWindow, specToLayout, colorPctOf, pricingFrom, roofUnitPrice, type CutLine, type PricingSettings } from './costing'
+import { costWindow, specToLayout, colorPctOf, pricingFrom, roofUnitPrice, CALC_LABELS, type CutLine, type PricingSettings } from './costing'
 import type { ConfigItem } from '../pages/ConfiguratorPage'
 
 /** the profile as stored in the price list (purchase prices per metre, visible widths, lowest price) */
@@ -59,7 +59,7 @@ export function calcWindowItem(item: ConfigItem, rawPricing: unknown, systems: R
   const colors = (pr as unknown as { colors?: Record<string, import('./costing').ProfileColor[]> }).colors
   const colorPct = colorPctOf(colors?.[sy.material], item.colors?.out, item.colors?.in)
   const layout = specToLayout(item.spec)
-  const labels = lang === 'en' ? LABELS_EN : undefined
+  const labels = lang === 'en' ? { ...CALC_LABELS.en, ...LABELS_EN } : CALC_LABELS.sl
   const all = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: item.glass, handleId: item.handle, sillIn: item.sills?.in, sillOut: item.sills?.out, shadeId: item.shading?.shade, screenId: item.shading?.screen, shadeBox: item.shading?.box ?? null, vent: !!item.vent, labels })
   // the window alone: standard glass and handle, nothing on top (the lowest price of the profile is for this)
   const alone = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: pr.glass?.[0]?.id ?? item.glass, handleId: pr.handles?.[0]?.id ?? item.handle, labels })
