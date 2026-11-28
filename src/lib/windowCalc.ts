@@ -34,11 +34,14 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 const LABELS_EN: Record<string, string> = {
   frame: 'Frame', mullion: 'Mullion / transom', sash: 'Sashes', bead: 'Glazing beads', glass: 'Glass', handle: 'Handles', labour: 'Labour',
   sill_inner: 'Inside sill', sill_outer: 'Outside sill', shade_shade: 'Shading', shade_screen: 'Insect screen',
+  vent: 'Micro-ventilation', shade_box: 'Bevelled shutter box',
   // the words inside the explanation of a line
   waste: 'waste', colourPrice: 'price with the colour surcharge', rebate: 'the pane reaches ${reb} mm into the rebate on every side',
   glassMin: 'smallest billed pane', perSash: 'sash perimeter', perHandle: 'one handle per opening sash',
   sillWidth: 'window width', shadeMin: 'the lowest price applies', asCost: 'as cost',
   perSashShort: 'per opening sash', glassArea: 'glass area', perWindow: 'per window',
+  perTiltSash: 'on every sash that tilts', bevelNote: 'surcharge instead of a square box',
+  overlapNote: 'the sash is ${ov} mm bigger than the clear opening on every side',
   frameAndBars: 'frame and bars', sashProfile: 'sash profile', perField: 'fixed field', perBar: 'transom / mullion',
 }
 
@@ -57,7 +60,7 @@ export function calcWindowItem(item: ConfigItem, rawPricing: unknown, systems: R
   const colorPct = colorPctOf(colors?.[sy.material], item.colors?.out, item.colors?.in)
   const layout = specToLayout(item.spec)
   const labels = lang === 'en' ? LABELS_EN : undefined
-  const all = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: item.glass, handleId: item.handle, sillIn: item.sills?.in, sillOut: item.sills?.out, shadeId: item.shading?.shade, screenId: item.shading?.screen, labels })
+  const all = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: item.glass, handleId: item.handle, sillIn: item.sills?.in, sillOut: item.sills?.out, shadeId: item.shading?.shade, screenId: item.shading?.screen, shadeBox: item.shading?.box ?? null, vent: !!item.vent, labels })
   // the window alone: standard glass and handle, nothing on top (the lowest price of the profile is for this)
   const alone = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: pr.glass?.[0]?.id ?? item.glass, handleId: pr.handles?.[0]?.id ?? item.handle, labels })
   const minPrice = Number(sy.min_price ?? 0)

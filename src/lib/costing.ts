@@ -41,6 +41,10 @@ export interface PricingSettings {
   glass_min_m2?: number
   /** the glass reaches this far into the profile's rebate on every side (mm); the glazier bills the whole pane */
   glass_rebate_mm?: number
+  /** how far the sash covers the frame opening on each side (mm); the sash is that much bigger than the clear opening */
+  overlap_mm?: number
+  /** micro-ventilation ("zatič"): purchase price of the part per sash that tilts; 0 = not offered */
+  vent_sash?: number
   labour_window: number
   labour_sash: number
   /** labour per metre of frame and mullions (cutting, welding …); 0 when not used */
@@ -180,6 +184,12 @@ export interface ShadingType {
   per_w?: number; per_h?: number
   /** shading: an insect screen can be built into its box and guides */
   allows_screen?: boolean
+  /** pulled by a strap: the side of the strap is then chosen on every window (it costs nothing) */
+  strap?: boolean
+  /** has a box on the wall: its shape is then chosen on every window */
+  box?: boolean
+  /** purchase price of a bevelled box instead of a square one (0 = the same price) */
+  box_bevel_cost?: number
   /** insect screen: can be built into a shading; then only these purchase prices count (box and guides are already paid) */
   can_integrate?: boolean
   integrated?: { fixed?: number; per_w?: number; per_h?: number; cost?: number }
@@ -187,10 +197,10 @@ export interface ShadingType {
   icon?: ShadingIconKind; image_url?: string | null
 }
 export const STANDARD_SHADING: Omit<ShadingType, 'id'>[] = [
-  { kind: 'shade', icon: 'blinds', name: 'Zunanje žaluzije', description: 'Lamele 80 mm, ročni pogon z jermenom.', unit: 'm2', cost: 70, fixed: 60, min: 230, allows_screen: false },
+  { kind: 'shade', icon: 'blinds', name: 'Zunanje žaluzije', description: 'Lamele 80 mm, ročni pogon z jermenom.', unit: 'm2', cost: 70, fixed: 60, min: 230, allows_screen: false, strap: true },
   { kind: 'shade', icon: 'blinds', name: 'Zunanje žaluzije z motorjem', description: 'Lamele 80 mm, elektromotor s stikalom.', unit: 'm2', cost: 70, fixed: 180, min: 400, allows_screen: false },
-  { kind: 'shade', icon: 'roller', name: 'Rolete, ročni pogon', description: 'Nadometna omarica, aluminijaste lamele.', unit: 'm2', cost: 55, fixed: 40, min: 175, allows_screen: true },
-  { kind: 'shade', icon: 'roller', name: 'Rolete z motorjem', description: 'Nadometna omarica, elektromotor s stikalom.', unit: 'm2', cost: 55, fixed: 160, min: 350, allows_screen: true },
+  { kind: 'shade', icon: 'roller', name: 'Rolete, ročni pogon', description: 'Nadometna omarica, aluminijaste lamele.', unit: 'm2', cost: 55, fixed: 40, min: 175, allows_screen: true, strap: true, box: true, box_bevel_cost: 12 },
+  { kind: 'shade', icon: 'roller', name: 'Rolete z motorjem', description: 'Nadometna omarica, elektromotor s stikalom.', unit: 'm2', cost: 55, fixed: 160, min: 350, allows_screen: true, box: true, box_bevel_cost: 12 },
   { kind: 'shade', icon: 'pleated', name: 'Notranje plise senčilo', description: 'Na krilu, se premika gor in dol.', unit: 'sash', fixed: 25, per_h: 6, cost: 30 },
   { kind: 'screen', icon: 'screen', name: 'Okvirni komarnik', description: 'Fiksni aluminijast okvir z mrežico, na vsako krilo.', unit: 'sash', fixed: 8, per_w: 4, per_h: 4, cost: 6 },
   { kind: 'screen', icon: 'screen_roll', name: 'Rolo komarnik', description: 'Mrežica se navije v omarico. Z roleto si deli omarico in vodila.', unit: 'm2', fixed: 40, per_w: 15, per_h: 12, cost: 20, min: 130,
@@ -302,7 +312,7 @@ export const DEFAULT_OFFER: Offer = {
 export const DEFAULT_PRICING: PricingSettings = {
   hw: { tilt_turn: 20, turn: 15, tilt: 18, passive: 10, slide_window: 40, slide: 120, lift_slide: 450 },
   hw_m: { tilt_turn: 1, turn: 1, tilt: 1, passive: 0.5, slide_window: 2, slide: 5, lift_slide: 20 },
-  glass_m2: 32, glass_rebate_mm: 13, labour_window: 30, labour_sash: 22, labour_field: 12, labour_bar: 8, waste_pct: 6, margin_pct: 45, both_sides_pct: 10,
+  glass_m2: 32, glass_rebate_mm: 13, overlap_mm: 8, vent_sash: 4, labour_window: 30, labour_sash: 22, labour_field: 12, labour_bar: 8, waste_pct: 6, margin_pct: 45, both_sides_pct: 10,
   offer: DEFAULT_OFFER,
 }
 
@@ -316,7 +326,7 @@ export const SAMPLE_PROFILE_PRICES: Record<string, ProfilePrices> = {
   steel:    { frame_m: 60, sash_m: 64, mullion_m: 66, bead_m: 4 },
 }
 
-const OVERLAP = 8 // sash overlaps the frame opening on each side
+
 
 /** Every shape of the price list expressed as a layout. */
 export function layoutFor(t: WindowTemplate): Layout {
@@ -365,7 +375,7 @@ const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
  * @param glassId / handleId chosen glass package and handle (missing = the first one = standard)
  */
 export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrices, s: PricingSettings,
-  opts: { colorPct?: number; bothSides?: boolean; glassExtraM2?: number; glassId?: string | null; handleId?: string | null; extraIds?: string[] | null; sillIn?: string | null; sillOut?: string | null; shadeId?: string | null; screenId?: string | null; labels?: Partial<Record<string, string>> } = {}): Costing {
+  opts: { colorPct?: number; bothSides?: boolean; glassExtraM2?: number; glassId?: string | null; handleId?: string | null; extraIds?: string[] | null; sillIn?: string | null; sillOut?: string | null; shadeId?: string | null; screenId?: string | null; shadeBox?: 'square' | 'bevel' | null; vent?: boolean; labels?: Partial<Record<string, string>> } = {}): Costing {
   const fw = p.frame_w ?? 70, sw = p.sash_w ?? 78, mw = p.mullion_w ?? 82
   const L = (k: string, d: string) => opts.labels?.[k] ?? d
   const cols = layout.cols
@@ -374,9 +384,13 @@ export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrice
   const innerW = W - 2 * fw
 
   let mullionLen = 0, sashLen = 0, beadLen = 0, glassArea = 0, glassBill = 0, sashes = 0, handles = 0, fixedFields = 0, bars = 0
+  // sashes that tilt: only those can get micro-ventilation
+  let tiltSashes = 0
   // every pane is billed at least the glazier's smallest area
   // the pane is larger than what you see: it reaches into the rebate on every side
   const reb = s.glass_rebate_mm ?? 13
+  // the sash covers the frame opening by this much on every side
+  const ov = s.overlap_mm ?? 8
   const pane = (gw: number, gh: number) => {
     if (gw <= 0 || gh <= 0) return
     const a = (gw + 2 * reb) * (gh + 2 * reb) / 1e6
@@ -405,7 +419,8 @@ export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrice
     }
     sashes++
     if (HANDLE_OPENINGS.includes(f.opening)) handles++
-    const sashW = cw + 2 * OVERLAP, sashH = ch + 2 * OVERLAP
+    if (f.opening === 'tilt_turn' || f.opening === 'tilt') tiltSashes++
+    const sashW = cw + 2 * ov, sashH = ch + 2 * ov
     sashWSum += sashW; sashHSum += sashH; sashArea += sashW * sashH / 1e6
     sashLen += 2 * (sashW + sashH)
     d.sash.push(`2×(${mmTxt(sashW)}+${mmTxt(sashH)})`)
@@ -460,7 +475,8 @@ export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrice
   }
   add('frame', L('frame', 'Okvir'), m(frameLen), 'm', p.frame_m * colorF, wasteTxt(frameLen, `2×(${mmTxt(W)}+${mmTxt(H)})`))
   add('mullion', L('mullion', 'Steber / prečka'), m(mullionLen), 'm', p.mullion_m * colorF, wasteTxt(mullionLen, d.mullion.join(' + ') || '0'))
-  add('sash', L('sash', 'Krila'), m(sashLen), 'm', p.sash_m * colorF, wasteTxt(sashLen, d.sash.join(' + ') || '0'))
+  add('sash', L('sash', 'Krila'), m(sashLen), 'm', p.sash_m * colorF,
+    `${wasteTxt(sashLen, d.sash.join(' + ') || '0')} · ${L('overlapNote', 'krilo je na vsaki strani ${ov} mm večje od svetle odprtine').replace('${ov}', String(ov))}`)
   add('bead', L('bead', 'Pritrdilne letvice'), m(beadLen), 'm', p.bead_m * colorF, wasteTxt(beadLen, d.bead.join(' + ') || '0'))
   const profileCost = lines.reduce((a, l) => a + l.total, 0)
   const gl = glassOf(s, opts.glassId), hd = handleOf(s, opts.handleId)
@@ -469,6 +485,9 @@ export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrice
   for (const [k, v] of Object.entries(hw)) add('hw_' + k, L('hw_' + k, 'Okovje ' + k), v.n, 'kos', v.total / v.n,
     `${v.n}× (${n2(s.hw[k as keyof PricingSettings['hw']] ?? 0)} € + ${n2(s.hw_m?.[k as keyof PricingSettings['hw']] ?? 0)} €/m × ${n3(v.mLen / v.n)} m ${L('perSash', 'obseg krila')}) = ${n2(v.total)} €`)
   if (hd) add('handle', `${L('handle', 'Kljuke')}: ${hd.name}`, handles, 'kos', hd.cost, `${handles}× ${L('perHandle', 'kljuka na odpirajoče krilo')}`)
+  // micro-ventilation: a catch on the sash that holds it a crack open, on every sash that tilts
+  if (opts.vent) add('vent', L('vent', 'Mikroprezračevanje'), tiltSashes, 'kos', s.vent_sash ?? 0,
+    `${tiltSashes}× ${L('perTiltSash', 'na krilo, ki se odpira na kip')}`)
   // window sills: as long as the window is wide
   for (const sl of [sillOf(s, 'inner', opts.sillIn), sillOf(s, 'outer', opts.sillOut)]) {
     if (sl) add('sill_' + sl.side, `${L('sill_' + sl.side, sl.side === 'inner' ? 'Notranja polica' : 'Zunanja polica')}: ${sl.name}`, W / 1000, 'm', sl.cost_m, `${L('sillWidth', 'širina okna')} ${mmTxt(W)} mm = ${n3(W / 1000)} m`)
@@ -496,6 +515,11 @@ export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrice
     ].filter(Boolean).join(' + ')
     add('shade_' + sh.kind, `${L('shade_' + sh.kind, sh.kind === 'shade' ? 'Senčilo' : 'Komarnik')}: ${sh.name}`, 1, 'kos', amount,
       `${bits || '0'} = ${n2(sum)} €${amount > sum ? ` · ${L('shadeMin', 'velja najnižja cena')} ${n2(sh.min ?? 0)} € (${n2(minCost)} € ${L('asCost', 'nabavno')})` : ''}`)
+  }
+  // the shape of the shutter box: a bevelled one is cut to the shape of the lintel and costs a little more
+  if (shade?.box && opts.shadeBox === 'bevel' && (shade.box_bevel_cost ?? 0) > 0) {
+    add('shade_box', L('shade_box', 'Prisekana omarica rolete'), 1, 'kos', shade.box_bevel_cost ?? 0,
+      L('bevelNote', 'doplačilo namesto kvadratne omarice'))
   }
   // chosen yes / no extras, counted per window
   for (const x of s.extras ?? []) {
@@ -848,7 +872,9 @@ export function presets(sp: WindowSpec): { key: string; main: Field[] }[] {
 /** Labels of the cut list lines (internal costing view). */
 export const CALC_LABELS = {
   sl: { frame: 'Okvir', mullion: 'Steber / prečka', sash: 'Krila', bead: 'Pritrdilne letvice', glass: 'Steklo', handle: 'Kljuke', labour: 'Delo',
-    hw_tilt_turn: 'Okovje odpiranje in kip', hw_turn: 'Okovje odpiranje', hw_tilt: 'Okovje kip', hw_passive: 'Okovje pasivno krilo', hw_slide_window: 'Okovje drsno okno', hw_slide: 'Okovje drsno', hw_lift_slide: 'Okovje dvižno-drsno', sill_inner: 'Notranja polica', sill_outer: 'Zunanja polica', shade_shade: 'Senčilo', shade_screen: 'Komarnik', integrated: 'vgrajen' },
+    hw_tilt_turn: 'Okovje odpiranje in kip', hw_turn: 'Okovje odpiranje', hw_tilt: 'Okovje kip', hw_passive: 'Okovje pasivno krilo', hw_slide_window: 'Okovje drsno okno', hw_slide: 'Okovje drsno', hw_lift_slide: 'Okovje dvižno-drsno', sill_inner: 'Notranja polica', sill_outer: 'Zunanja polica', shade_shade: 'Senčilo', shade_screen: 'Komarnik', integrated: 'vgrajen',
+    vent: 'Mikroprezračevanje', shade_box: 'Prisekana omarica rolete' },
   en: { frame: 'Frame', mullion: 'Mullion / transom', sash: 'Sashes', bead: 'Glazing beads', glass: 'Glass', handle: 'Handles', labour: 'Labour',
-    hw_tilt_turn: 'Hardware tilt & turn', hw_turn: 'Hardware turn', hw_tilt: 'Hardware tilt', hw_passive: 'Hardware passive sash', hw_slide_window: 'Hardware sliding window', hw_slide: 'Hardware sliding', hw_lift_slide: 'Hardware lift & slide', sill_inner: 'Inner sill', sill_outer: 'Outer sill', shade_shade: 'Shading', shade_screen: 'Insect screen', integrated: 'built in' },
+    hw_tilt_turn: 'Hardware tilt & turn', hw_turn: 'Hardware turn', hw_tilt: 'Hardware tilt', hw_passive: 'Hardware passive sash', hw_slide_window: 'Hardware sliding window', hw_slide: 'Hardware sliding', hw_lift_slide: 'Hardware lift & slide', sill_inner: 'Inner sill', sill_outer: 'Outer sill', shade_shade: 'Shading', shade_screen: 'Insect screen', integrated: 'built in',
+    vent: 'Micro-ventilation', shade_box: 'Bevelled shutter box' },
 }

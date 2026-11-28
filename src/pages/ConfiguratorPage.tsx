@@ -68,8 +68,12 @@ export interface ConfigItem {
   /** window sills inside / outside (ids; missing = no sill) */
   sills?: { in?: string | null; out?: string | null } | null
   /** shading and insect screen (ids; missing = none) */
-  /** color: colour of the shutter / blind and its box (null = same as the frame) */
-  shading?: { shade?: string | null; screen?: string | null; color?: string | null } | null
+  /** color: colour of the shutter / blind and its box (null = same as the frame)
+   *  strap: which side the strap hangs on, for shading that is pulled by one
+   *  box: shape of the shutter box on the wall ('square' = default, 'bevel' = cut to the lintel) */
+  shading?: { shade?: string | null; screen?: string | null; color?: string | null; strap?: 'left' | 'right' | null; box?: 'square' | 'bevel' | null } | null
+  /** micro-ventilation: a catch that holds a tilted sash a crack open */
+  vent?: boolean
   /** roof window from the catalogue: model + size (+ flashing) */
   roof?: { model: string; size: string; flashing: string | null; variant?: string | null } | null
   /** width of each sash in mm (the last one fills the rest); missing = all the same */
@@ -95,7 +99,13 @@ const TXT = {
   sl: {
     title: 'Konfigurator oken', notFound: 'Konfigurator ni na voljo.', notFoundHint: 'Ponudnik konfiguratorja še ni objavil.',
     notIncluded: 'Ni vključena', includedTitle: 'Vključeno', windowsTotal: 'Okna skupaj', quoteWindows: 'Okna v ponudbi', quoteWindowsHint: 'Okna te ponudbe. Kliknite na okno za urejanje, dodajte novo ali ga odstranite.', qtyTitle: 'Količina', sizeTitle: 'Mere', forWindow: 'za okno', forDoor: 'za balkonska vrata', forWall: 'za drsno steno', forRoof: 'za strešno okno', ofWindow: 'vašega okna', ofDoor: 'vaših balkonskih vrat', ofWall: 'vaše drsne stene', ofRoof: 'vašega strešnega okna', cBands: 'Kakšna naj bo izvedba', cBandsEnd: '?', cProfile: 'Izberite profilni sistem', cGlass: 'Izberite steklo', cOpening: 'Kako naj se odpirajo krila?', cMaterial: 'Iz katerega materiala naj bo okvir?', cColorOut: 'V kateri barvi naj bo okvir zunaj?', cColorIn: 'V kateri barvi naj bo okvir znotraj?', cHandle: 'Katero kljuko želite?', cSillOut: 'Ali želite zunanjo polico?', cSillIn: 'Ali želite notranjo polico?', cShading: 'Ali želite senčila ali komarnik?', cExtras: 'Ali želite še kakšno dodatno opremo?', cServices: 'Katere storitve potrebujete?', stepSizeWindow: 'Vpišite mere vašega okna', stepSizeDoor: 'Vpišite mere vaših balkonskih vrat', stepSizeWall: 'Vpišite mere vaše drsne stene', roofWindow: 'Strešno okno', roofModelTitle: 'Model strešnega okna', roofVariant: 'Material in barva', roofDatasheet: 'Tehnični list (PDF)', roofSize: 'Mera', roofFlashing: 'Obroba za kritino', roofCenter: 'Vrtljivo', roofTop: 'Zgornje vrtišče', from: 'od',
-    nSash: (n: number) => n === 1 ? 'Enokrilno okno' : n === 2 ? 'Dvokrilno okno' : n === 3 ? 'Trokrilno okno' : 'Štirikrilno okno', slidingWindow: 'Drsno okno', sillTitle: 'Police', shadeTitle: 'Senčila in komarniki', shadeColor: 'Barva senčila in omarice', shadeColorHint: 'Brez doplačila. Končno barvo potrdimo pri izmeri.', shadeLabel: 'Senčilo', screenLabel: 'Komarnik', noShade: 'Brez senčila', noShadeDesc: 'Okno ostane brez senčila.', noScreenDesc: 'Okno ostane brez komarnika.', noSillDesc: 'Okno ostane brez police.', noScreen: 'Brez komarnika', sillIn: 'Notranja polica', sillOut: 'Zunanja polica', noSill: 'Brez police', glassTitle: 'Steklo', handleTitle: 'Kljuka', lockable: 'Zaklepanje s ključem', included: 'Vključeno', layers: (n: number) => n === 3 ? 'troslojno' : n === 2 ? 'dvoslojno' : `${n}-slojno`, colorTitle: 'Barva', colorOut: 'Zunaj', colorIn: 'Znotraj', nWall: (n: number) => `${n === 2 ? 'Dvodelna' : n === 3 ? 'Tridelna' : 'Štiridelna'} drsna stena`, nDoor: (n: number) => n === 1 ? 'Enokrilna balkonska vrata' : n === 2 ? 'Dvokrilna balkonska vrata' : 'Trokrilna balkonska vrata',
+    nSash: (n: number) => n === 1 ? 'Enokrilno okno' : n === 2 ? 'Dvokrilno okno' : n === 3 ? 'Trokrilno okno' : 'Štirikrilno okno', slidingWindow: 'Drsno okno', sillTitle: 'Police', shadeTitle: 'Senčila in komarniki', shadeColor: 'Barva senčila in omarice', shadeColorHint: 'Brez doplačila. Končno barvo potrdimo pri izmeri.',
+    cVentOnly: 'Bi želeli mikroprezračevanje?', strapTitle: 'Stran traku', strapHint: 'Na kateri strani okna visi trak za dvigovanje. Privzeto je na nasprotni strani kljuke.',
+    strapLeft: 'Trak na levi', strapRight: 'Trak na desni', strapLeftDesc: 'Trak pride iz omarice na levi strani okna.', strapRightDesc: 'Trak pride iz omarice na desni strani okna.',
+    boxTitle: 'Oblika omarice', boxHint: 'Kvadratna omarica je standardna. Prisekano izberite, kadar je omarica vidna pod napuščem ali ob poševnem zaključku ostrešja.',
+    boxSquare: 'Kvadratna', boxBevel: 'Prisekana', boxSquareDesc: 'Raven spodnji in sprednji rob.', boxBevelDesc: 'Sprednji rob je poševno prisekan.',
+    ventTitle: 'Mikroprezračevanje', ventHint: 'Zatič na krilu, ki krilo zadrži čisto malo odprto, poleg odpiranja na kip.',
+    ventYes: 'Z mikroprezračevanjem', ventNo: 'Brez mikroprezračevanja', ventYesDesc: 'Na vsako krilo, ki se odpira tudi na kip.', ventNoDesc: 'Krila imajo odpiranje in kip, brez vmesnega položaja.', shadeLabel: 'Senčilo', screenLabel: 'Komarnik', noShade: 'Brez senčila', noShadeDesc: 'Okno ostane brez senčila.', noScreenDesc: 'Okno ostane brez komarnika.', noSillDesc: 'Okno ostane brez police.', noScreen: 'Brez komarnika', sillIn: 'Notranja polica', sillOut: 'Zunanja polica', noSill: 'Brez police', glassTitle: 'Steklo', handleTitle: 'Kljuka', lockable: 'Zaklepanje s ključem', included: 'Vključeno', layers: (n: number) => n === 3 ? 'troslojno' : n === 2 ? 'dvoslojno' : `${n}-slojno`, colorTitle: 'Barva', colorOut: 'Zunaj', colorIn: 'Znotraj', nWall: (n: number) => `${n === 2 ? 'Dvodelna' : n === 3 ? 'Tridelna' : 'Štiridelna'} drsna stena`, nDoor: (n: number) => n === 1 ? 'Enokrilna balkonska vrata' : n === 2 ? 'Dvokrilna balkonska vrata' : 'Trokrilna balkonska vrata',
     bandsTitle: 'Nadsvetloba / ločen spodnji del', band: { none: 'Brez', top: 'Z nadsvetlobo', topSplit: 'Z nadsvetlobo, deljeno po krilih', bottom: 'Z ločenim spodnjim delom', bottomSplit: 'Z ločenim spodnjim delom, deljenim po krilih' } as Record<string, string>,
     openTitle: 'Odpiranje', openHint: 'Izberite, kako se odpira vsako krilo. Cena je razlika do najcenejše izvedbe.', topLight: 'Nadsvetloba', bottomPanel: 'Ločen spodnji del', bandFixed: 'Fiksna', bandTilt: 'Na kip', topHeight: 'Višina nadsvetlobe', bottomHeight: 'Višina ločenega spodnjega dela',
     preset: { all_open: 'Vse odpiranje in kip', one_open: 'Eno krilo na odpiranje', outer_open: 'Zunanji krili na odpiranje', all_fixed: 'Vse fiksno' } as Record<string, string>,
@@ -134,7 +144,13 @@ const TXT = {
   en: {
     title: 'Window configurator', notFound: 'Configurator not available.', notFoundHint: 'The supplier has not published the configurator yet.',
     notIncluded: 'Not included', includedTitle: 'Included', windowsTotal: 'Windows total', quoteWindows: 'Windows in the quote', quoteWindowsHint: 'The windows of this quote. Click a window to edit it, add a new one or remove it.', qtyTitle: 'Quantity', sizeTitle: 'Size', forWindow: 'for the window', forDoor: 'for the balcony door', forWall: 'for the sliding wall', forRoof: 'for the roof window', ofWindow: 'your window', ofDoor: 'your balcony door', ofWall: 'your sliding wall', ofRoof: 'your roof window', cBands: 'What version of', cBandsEnd: ' would you like?', cProfile: 'Choose the profile system of', cGlass: 'Choose the glass of', cOpening: 'How should the sashes open?', cMaterial: 'What material should the frame be?', cColorOut: 'What colour should the frame be outside?', cColorIn: 'What colour should the frame be inside?', cHandle: 'Which handle would you like?', cSillOut: 'Would you like an outside sill?', cSillIn: 'Would you like an inside sill?', cShading: 'Would you like shading or an insect screen?', cExtras: 'Would you like any extra equipment?', cServices: 'Which services do you need?', stepSizeWindow: 'Enter the size of your window', stepSizeDoor: 'Enter the size of your balcony door', stepSizeWall: 'Enter the size of your sliding wall', roofWindow: 'Roof window', roofModelTitle: 'Roof window model', roofVariant: 'Material and colour', roofDatasheet: 'Technical sheet (PDF)', roofSize: 'Size', roofFlashing: 'Roof flashing', roofCenter: 'Centre pivot', roofTop: 'Top hung', from: 'from',
-    nSash: (n: number) => n === 1 ? 'Single sash' : n === 2 ? 'Double sash' : n === 3 ? 'Triple sash' : 'Four sashes', slidingWindow: 'Sliding window', sillTitle: 'Window sills', shadeTitle: 'Shading and insect screens', shadeColor: 'Colour of the shading and its box', shadeColorHint: 'No extra charge. We confirm the colour when measuring.', shadeLabel: 'Shading', screenLabel: 'Insect screen', noShade: 'No shading', noShadeDesc: 'The window stays without shading.', noScreenDesc: 'The window stays without an insect screen.', noSillDesc: 'The window stays without a sill.', noScreen: 'No insect screen', sillIn: 'Inside sill', sillOut: 'Outside sill', noSill: 'No sill', glassTitle: 'Glass', handleTitle: 'Handle', lockable: 'Locks with a key', included: 'Included', layers: (n: number) => n === 3 ? 'triple glazed' : n === 2 ? 'double glazed' : `${n} panes`, colorTitle: 'Colour', colorOut: 'Outside', colorIn: 'Inside', nWall: (n: number) => `${n}-panel sliding wall`, nDoor: (n: number) => n === 1 ? 'Single balcony door' : n === 2 ? 'Double balcony door' : 'Triple balcony door',
+    nSash: (n: number) => n === 1 ? 'Single sash' : n === 2 ? 'Double sash' : n === 3 ? 'Triple sash' : 'Four sashes', slidingWindow: 'Sliding window', sillTitle: 'Window sills', shadeTitle: 'Shading and insect screens', shadeColor: 'Colour of the shading and its box', shadeColorHint: 'No extra charge. We confirm the colour when measuring.',
+    cVentOnly: 'Would you like micro-ventilation?', strapTitle: 'Side of the strap', strapHint: 'Which side of the window the pull strap hangs on. By default it is opposite the handle.',
+    strapLeft: 'Strap on the left', strapRight: 'Strap on the right', strapLeftDesc: 'The strap comes out of the box on the left of the window.', strapRightDesc: 'The strap comes out of the box on the right of the window.',
+    boxTitle: 'Shape of the box', boxHint: 'A square box is the standard one. Choose bevelled when the box is visible under an eave or beside a sloping roof edge.',
+    boxSquare: 'Square', boxBevel: 'Bevelled', boxSquareDesc: 'Straight bottom and front edge.', boxBevelDesc: 'The front edge is cut at an angle.',
+    ventTitle: 'Micro-ventilation', ventHint: 'A catch on the sash that holds it a crack open, beside the tilt position.',
+    ventYes: 'With micro-ventilation', ventNo: 'Without micro-ventilation', ventYesDesc: 'On every sash that also tilts.', ventNoDesc: 'The sashes open and tilt, with nothing in between.', shadeLabel: 'Shading', screenLabel: 'Insect screen', noShade: 'No shading', noShadeDesc: 'The window stays without shading.', noScreenDesc: 'The window stays without an insect screen.', noSillDesc: 'The window stays without a sill.', noScreen: 'No insect screen', sillIn: 'Inside sill', sillOut: 'Outside sill', noSill: 'No sill', glassTitle: 'Glass', handleTitle: 'Handle', lockable: 'Locks with a key', included: 'Included', layers: (n: number) => n === 3 ? 'triple glazed' : n === 2 ? 'double glazed' : `${n} panes`, colorTitle: 'Colour', colorOut: 'Outside', colorIn: 'Inside', nWall: (n: number) => `${n}-panel sliding wall`, nDoor: (n: number) => n === 1 ? 'Single balcony door' : n === 2 ? 'Double balcony door' : 'Triple balcony door',
     bandsTitle: 'Top light / bottom panel', band: { none: 'None', top: 'With top light', topSplit: 'With split top light', bottom: 'With bottom panel', bottomSplit: 'With split bottom panel' } as Record<string, string>,
     openTitle: 'Opening', openHint: 'Choose how each sash opens. The price is the difference to the cheapest one.', topLight: 'Top light', bottomPanel: 'Bottom panel', bandFixed: 'Fixed', bandTilt: 'Tilt', topHeight: 'Top light height', bottomHeight: 'Bottom panel height',
     preset: { all_open: 'All tilt & turn', one_open: 'One opening sash', outer_open: 'Outer sashes open', all_fixed: 'All fixed' } as Record<string, string>,
@@ -372,7 +388,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
       frame_w: sy.frame_w, sash_w: sy.sash_w, mullion_w: sy.mullion_w,
     }
     const colorPct = colorPctOf(data.builder?.colors?.[sy.material], it.colors?.out, it.colors?.in)
-    const c = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: it.glass, handleId: it.handle, sillIn: it.sills?.in, sillOut: it.sills?.out, shadeId: it.shading?.shade, screenId: it.shading?.screen })
+    const c = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: it.glass, handleId: it.handle, sillIn: it.sills?.in, sillOut: it.sills?.out, shadeId: it.shading?.shade, screenId: it.shading?.screen, shadeBox: it.shading?.box ?? null, vent: !!it.vent })
     // the profile's lowest price is for the window alone (standard glass and handle):
     // better glass, a dearer handle, sills, shading and insect screens are added on top of it
     const win = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: glassList[0]?.id ?? it.glass, handleId: handleList[0]?.id ?? it.handle })
@@ -579,7 +595,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
       p_items: items.map(x => x.roof
         ? { roof: x.roof, quantity: x.quantity, option_ids: [], label: x.label }
         : x.spec
-        ? { system_id: x.system_id, spec: x.spec, colors: x.colors ?? null, glass: x.glass ?? null, handle: x.handle ?? null, sills: x.sills ?? null, shading: x.shading ?? null, width: x.width, height: x.height, quantity: x.quantity, option_ids: x.option_ids, label: x.label }
+        ? { system_id: x.system_id, spec: x.spec, colors: x.colors ?? null, glass: x.glass ?? null, handle: x.handle ?? null, sills: x.sills ?? null, shading: x.shading ?? null, vent: !!x.vent, width: x.width, height: x.height, quantity: x.quantity, option_ids: x.option_ids, label: x.label }
         : { system_id: x.system_id, type_id: x.type_id, width: x.width, height: x.height, quantity: x.quantity, hinge: x.hinge, option_ids: x.option_ids, label: x.label }),
       p_note: [contact.note, withPdf ? T.pdfTaken : ''].filter(Boolean).join('\n'),
       p_services: services,
@@ -674,6 +690,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
       add(T.glassTitle, g ? [g.name, g.ug != null ? `Ug ${Number(g.ug).toFixed(1).replace('.', ',')} W/m²K` : null].filter(Boolean).join(', ') : null)
       const h = handleList.find(hh => hh.id === x.handle) ?? handleList[0]
       add(T.handleTitle, h ? `${h.name}${h.lockable ? ` · ${T.lockable}` : ''}` : null)
+      if (x.vent) add(T.ventTitle, T.ventYesDesc)
       if (!full) { if (x.shading?.shade) add(T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lang)) }
       if (full) {
         const nameOf = (list: { id: string; name: string }[], id?: string | null) => list.find(y => y.id === id)?.name
@@ -682,6 +699,10 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
         if (shadeList.some(y => y.kind === 'shade')) add(T.shadeLabel, nameOf(shadeList, x.shading?.shade) ?? T.none)
         // the colour belongs to the shading, so it comes right after it
         if (x.shading?.shade) add(T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lang))
+        // the fitter needs the side of the strap and the shape of the box as much as the customer does
+        const sh = shadeList.find(y => y.id === x.shading?.shade)
+        if (sh?.strap) add(T.strapTitle, (x.shading?.strap ?? (x.spec?.main ?? []).find(m => m.hinge)?.hinge ?? 'right') === 'left' ? T.strapLeft : T.strapRight)
+        if (sh?.box) add(T.boxTitle, (x.shading?.box ?? 'square') === 'bevel' ? T.boxBevel : T.boxSquare)
         if (shadeList.some(y => y.kind === 'screen')) add(T.screenLabel, nameOf(shadeList, x.shading?.screen) ?? T.none)
       }
     } else if (t && hasHingeChoice(t.template)) add(T.hinge, L.hinge[x.hinge])
@@ -756,6 +777,9 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
   }
   const colorList = spec && sysNow ? data.builder?.colors?.[sysNow.material] ?? [] : []
   const showBands = !!spec && !slidingKind(spec) && !!offer && allowedBands(spec.sashes, offer, bk(spec)).filter(k => allowedVariants(spec.sashes, offer, bk(spec)).some(v => v.band === k)).length > 1
+  // micro-ventilation is a part on the sash, so it only exists where a sash tilts
+  const tiltSashes = [...(it.spec?.main ?? []), ...(it.spec?.topFields ?? []), ...(it.spec?.bottomFields ?? [])]
+    .filter(s => s.opening === 'tilt_turn' || s.opening === 'tilt').length
   const stepIds = [
     'product',
     ...(roofSel || (spec && spec.kind !== 'sliding') ? ['variant'] : []),
@@ -768,7 +792,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
     // outside and inside are steps of their own, so nobody mixes them up
     ...(colorList.length >= 2 ? ['colorOut', 'colorIn'] : []),
     ...(spec && glassList.length > 1 ? ['glass'] : []),
-    ...(spec && handleList.length > 1 ? ['handle'] : []),
+    ...(spec && (handleList.length > 1 || tiltSashes > 0) ? ['handle'] : []),
     ...(spec && sillList.some(x => x.side === 'outer') ? ['sillOut'] : []),
     ...(spec && sillList.some(x => x.side === 'inner') ? ['sillIn'] : []),
     ...(spec && shadeList.length > 0 ? ['shading'] : []),
@@ -839,6 +863,12 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
   const handleSummary = handleList.length ? (handleList.find(h => h.id === it.handle) ?? handleList[0]).name : ''
   const sillsSummary = [it.sills?.in, it.sills?.out].map(id => sillList.find(x => x.id === id)?.name ?? '').filter(Boolean).join(', ') || T.noSill
   const shadingSummary = [it.shading?.shade, it.shading?.screen].map(id => shadeList.find(x => x.id === id)?.name ?? '').filter(Boolean).join(', ') || T.noShade
+  // the chosen shading: a strap asks which side it hangs on, a box asks for its shape
+  const shadeSel = shadeList.find(x => x.id === it.shading?.shade) ?? null
+  // the strap belongs on the side away from the handle: a sash hinged left has its handle on the right
+  const strapDefault: 'left' | 'right' = (it.spec?.main ?? []).find(s => s.hinge)?.hinge ?? 'right'
+  const strapSide = it.shading?.strap ?? strapDefault
+  const boxShape = it.shading?.box ?? 'square'
   const extrasSummary = data.options.filter(o => it.option_ids.includes(o.id) && !isService(o)).map(o => o.name).join(', ') || T.none
   const servicesSummary = data.options.filter(o => services.includes(o.id)).map(o => o.name).join(', ') || T.none
   /** a product card in the first step: picking it only selects it, "Naprej" goes on */
@@ -1251,7 +1281,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
 
               </>)}
 
-              {renderStep('handle', T.cHandle, handleSummary, <>
+              {renderStep('handle', handleList.length > 1 ? T.cHandle : T.cVentOnly, handleList.length > 1 ? handleSummary : (it.vent ? T.ventYes : T.ventNo), <>
               {/* handle: one per sash that opens with a handle */}
               {spec && handleList.length > 1 && <Sub>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -1275,6 +1305,20 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
                     </button>
                   })}
                 </div>
+              </Sub>}
+              {spec && tiltSashes > 0 && <Sub>
+                <SubHead title={T.ventTitle} hint={T.ventHint} />
+                <PickCards accent={accent} value={it.vent ? 'yes' : 'no'} onPick={k => update({ vent: k === 'yes' })}
+                  options={(['no', 'yes'] as const).map(k => {
+                    const base = show ? specBase({ ...it, vent: false }) : null
+                    const p = show && k === 'yes' ? specBase({ ...it, vent: true }) : null
+                    const d = base != null && p != null ? Math.round((p - base) * 100) / 100 : null
+                    return {
+                      key: k, title: k === 'yes' ? T.ventYes : T.ventNo, desc: k === 'yes' ? T.ventYesDesc : T.ventNoDesc,
+                      extra: k === 'no' ? T.included : d != null && d !== 0 ? `+ ${money(d, cur)}` : '',
+                      art: <VentArt on={k === 'yes'} />,
+                    }
+                  })} />
               </Sub>}
 
               </>)}
@@ -1360,6 +1404,29 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
                         </button>
                       })}
                     </div>
+                  </div>}
+                  {shadeSel?.strap && <div>
+                    <SubHead title={T.strapTitle} hint={T.strapHint} />
+                    <PickCards accent={accent} value={strapSide} onPick={k => update({ shading: { ...(it.shading ?? {}), strap: k as 'left' | 'right' } })}
+                      options={[
+                        { key: 'left', title: T.strapLeft, desc: T.strapLeftDesc, art: <StrapArt side="left" /> },
+                        { key: 'right', title: T.strapRight, desc: T.strapRightDesc, art: <StrapArt side="right" /> },
+                      ]} />
+                  </div>}
+                  {shadeSel?.box && <div>
+                    <SubHead title={T.boxTitle} hint={T.boxHint} />
+                    <PickCards accent={accent} value={boxShape} onPick={k => update({ shading: { ...(it.shading ?? {}), box: k as 'square' | 'bevel' } })}
+                      options={(['square', 'bevel'] as const).map(k => {
+                        // the surcharge is the difference the whole window makes, so the card never guesses
+                        const base = show ? specBase({ ...it, shading: { ...(it.shading ?? {}), box: 'square' } }) : null
+                        const p = show && k === 'bevel' ? specBase({ ...it, shading: { ...(it.shading ?? {}), box: 'bevel' } }) : null
+                        const d = base != null && p != null ? Math.round((p - base) * 100) / 100 : null
+                        return {
+                          key: k, title: k === 'square' ? T.boxSquare : T.boxBevel, desc: k === 'square' ? T.boxSquareDesc : T.boxBevelDesc,
+                          extra: k === 'square' ? T.included : d != null && d !== 0 ? `+ ${money(d, cur)}` : '',
+                          art: <BoxArt shape={k} />,
+                        }
+                      })} />
                   </div>}
                 </div>
               </Sub>}
@@ -1734,6 +1801,59 @@ const OPEN_SL: Record<string, string> = { fixed: 'fiksno', tilt_turn: 'odpiranje
 const OPEN_EN: Record<string, string> = { fixed: 'fixed', tilt_turn: 'tilt & turn', turn: 'turn', tilt: 'tilt', passive: 'passive', slide_window: 'sliding', slide: 'sliding', lift_slide: 'lift & slide' }
 
 function clamp(v: number, min: number, max: number) { return Math.min(max, Math.max(min, v)) }
+
+/** A row of plain choices inside a step (side of the strap, shape of the box, micro-ventilation):
+ *  a card each with a small drawing, the chosen one marked, the surcharge written when prices are shown. */
+function PickCards({ options, value, onPick, accent }: {
+  options: { key: string; title: string; desc?: string; extra?: string | null; art?: React.ReactNode }[]
+  value: string; onPick: (k: string) => void; accent: string
+}) {
+  return <div className={cn('grid gap-3', options.length <= 2 ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-4')}>
+    {options.map(o => {
+      const on = o.key === value
+      return <button key={o.key} type="button" onClick={() => onPick(o.key)}
+        className={cn('relative rounded-xl border p-3.5 text-left bg-white transition-colors flex flex-col', on ? '' : 'border-gray-200 hover:border-gray-400')}
+        style={on ? selStyle(accent) : undefined}>
+        {on && <SelBadge accent={accent} />}
+        {o.art && <div className="flex justify-center items-center h-[64px] py-1">{o.art}</div>}
+        <div className="text-sm font-medium text-gray-900 mt-1 pr-5">{o.title}</div>
+        <div className="text-xs leading-5 text-[#5e5e5e] mt-0.5 flex-1">{o.desc}</div>
+        <div className="text-sm font-medium text-gray-900 mt-2">{o.extra ?? ''}</div>
+      </button>
+    })}
+  </div>
+}
+
+/** the window with its shutter box, and the strap hanging on one side */
+function StrapArt({ side }: { side: 'left' | 'right' }) {
+  const x = side === 'left' ? 14 : 62
+  return <svg width={76} height={58} viewBox="0 0 76 58" fill="none">
+    <rect x={8} y={4} width={60} height={11} rx={2} fill="#eceff3" stroke="#9aa3ad" />
+    <rect x={10} y={19} width={56} height={35} rx={2} fill="#f7f9fb" stroke="#9aa3ad" />
+    <line x1={38} y1={19} x2={38} y2={54} stroke="#cbd2da" />
+    <path d={`M${x} 15 L${x} 48`} stroke="#4b5563" strokeWidth={2.5} strokeLinecap="round" />
+  </svg>
+}
+
+/** cross-section of the box: square, or with the front edge cut at an angle */
+function BoxArt({ shape }: { shape: 'square' | 'bevel' }) {
+  return <svg width={76} height={58} viewBox="0 0 76 58" fill="none">
+    {shape === 'square'
+      ? <rect x={14} y={14} width={48} height={30} rx={2} fill="#eceff3" stroke="#9aa3ad" strokeWidth={1.5} />
+      : <path d="M14 14 H62 V30 L48 44 H14 Z" fill="#eceff3" stroke="#9aa3ad" strokeWidth={1.5} strokeLinejoin="round" />}
+    <line x1={8} y1={14} x2={68} y2={14} stroke="#cbd2da" strokeDasharray="3 3" />
+  </svg>
+}
+
+/** the sash from above: closed, tilted, and held a crack open */
+function VentArt({ on }: { on: boolean }) {
+  return <svg width={76} height={58} viewBox="0 0 76 58" fill="none">
+    <line x1={10} y1={44} x2={66} y2={44} stroke="#9aa3ad" strokeWidth={1.5} />
+    <path d="M20 44 L20 16" stroke="#cbd2da" strokeWidth={2.5} strokeLinecap="round" />
+    <path d={on ? 'M38 44 L34 16' : 'M38 44 L26 20'} stroke="#4b5563" strokeWidth={2.5} strokeLinecap="round" />
+    {on && <path d="M56 44 L44 20" stroke="#cbd2da" strokeWidth={2.5} strokeLinecap="round" />}
+  </svg>
+}
 
 /** heading of a part inside a step (shading / insect screen, box colour, service groups …) */
 function SubHead({ title, hint }: { title: string; hint?: string }) {

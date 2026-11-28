@@ -126,6 +126,11 @@ const TXT = {
     metrePrices: 'Nabavne cene profila na tekoči meter', frameM: 'Okvir', sashM: 'Krilo', mullionM: 'Steber / prečka', beadM: 'Pritrdilna letvica',
     widths: 'Pogledne širine profilov', frameW: 'Okvir', sashW: 'Krilo', mullionW: 'Steber',
     s3: 'Delo, odrez in marža', s3hint: 'Pri delu vpišite svoje stroške brez marže. Za okvir in za vsako krilo vpišete fiksni strošek, ki je enak pri vsakem kosu (priprava, vgradnja okovja, nastavitev), in strošek na tekoči meter, ki raste z velikostjo (razrez, varjenje, čiščenje spojev). Prečke se štejejo k okvirju. Česar ne potrebujete, pustite na 0. Odrez je delež profila, ki ob rezanju gre v izgubo. Marža na material se doda na profile, okovje, steklo, kljuke, police in senčila, marža na delo pa na strošek dela. Storitvam v naslednjih točkah se ne prišteje, ker zanje vpišete prodajne cene.',
+    hasStrap: 'Dviguje se s trakom (stran traku izbere stranka)',
+    hasBox: 'Ima omarico na steni (obliko izbere stranka)',
+    bevelCost: 'Doplačilo za prisekano omarico', bevelCostHint: 'Nabavna cena razlike med prisekano in kvadratno omarico. Pustite 0, če doplačila ni.',
+    ventSash: 'Mikroprezračevanje na krilo', ventHint: 'Nabavna cena zatiča, ki krilo zadrži čisto malo odprto. Šteje se za vsako krilo, ki se odpira tudi na kip. Pustite 0, če tega ne ponujate.',
+    overlap: 'Krilo prekriva okvir (na vsako stran)', overlapHint: 'Krilo je na vsaki strani toliko večje od svetle odprtine, običajno 6 do 10 mm. Iz tega se izračunata obseg krila in velikost stekla v krilu.',
     glassRebate: 'Steklo sega v utor profila (na vsako stran)', glassRebateHint: 'Steklo je večje od vidnega dela, ker na vsaki strani sega v utor profila, običajno 12 do 15 mm. Tako aplikacija računa celo steklo, kot ga zaračuna steklar.',
     glassMin: 'Najmanjša obračunska površina na steklo', glassMinHint: 'Steklar vsako steklo zaračuna najmanj za to površino, tudi če je manjše (običajno 0,3 do 0,5 m²). Velja za vsa stekla. Če vam steklar zaračuna dejansko površino, pustite na 0.',
     glassTitle: 'Katere tipe stekla ponujate?', glassHint: 'Vnesite nabavno ceno stekla na m². Prvo steklo je osnovno in je privzeto vključeno v ceno okna, pri ostalih stranka v konfiguratorju vidi doplačilo. Marža se doda na koncu na celotno okno.',
@@ -235,6 +240,11 @@ const TXT = {
     metrePrices: 'Purchase price of the profile per metre', frameM: 'Frame', sashM: 'Sash', mullionM: 'Mullion / transom', beadM: 'Glazing bead',
     widths: 'Visible widths frame / sash / mullion', frameW: 'Frame', sashW: 'Sash', mullionW: 'Mullion',
     s3: 'Labour, waste and margin', s3hint: 'For labour enter your own costs without margin. For the frame and for every sash enter a fixed cost that is the same for every piece (preparation, fitting hardware, adjusting) and a cost per metre that grows with the size (cutting, welding, cleaning the joints). Mullions count with the frame. Leave at 0 what you do not need. Waste is the share of the profile lost when cutting. The material margin goes on the profiles, hardware, glass, handles, sills and shading, the labour margin on the labour cost. Neither is added to the services in the next steps, because you enter sale prices for them.',
+    hasStrap: 'Pulled by a strap (the customer picks the side)',
+    hasBox: 'Has a box on the wall (the customer picks its shape)',
+    bevelCost: 'Surcharge for a bevelled box', bevelCostHint: 'Purchase price of the difference between a bevelled and a square box. Leave it at 0 when there is no surcharge.',
+    ventSash: 'Micro-ventilation per sash', ventHint: 'Purchase price of the catch that holds a sash a crack open. It is counted for every sash that also tilts. Leave it at 0 when you do not offer it.',
+    overlap: 'Sash covers the frame (each side)', overlapHint: 'The sash is this much larger than the clear opening on every side, usually 6 to 10 mm. The sash perimeter and the pane in the sash follow from it.',
     glassRebate: 'Glass reaches into the profile rebate (each side)', glassRebateHint: 'The pane is larger than what you see, because on every side it reaches into the profile rebate, usually 12 to 15 mm. This way the app counts the whole pane, as the glazier bills it.',
     glassMin: 'Smallest billed area per pane', glassMinHint: 'The glazier bills every pane at least this area, even when it is smaller (usually 0.3 to 0.5 m²). Applies to all glass. If your glazier bills the real area, leave at 0.',
     glassTitle: 'Which types of glass do you offer?', glassHint: 'Enter the purchase price of the glass per m². The first glass is the base glass and is included in the window price by default; for the others the customer sees the surcharge in the configurator. The margin is added to the whole window at the end.',
@@ -445,6 +455,9 @@ export default function PriceListSetupPage() {
       pr.shading = pr.shading.map(x => x.unit === 'sash' && x.fixed === undefined && x.per_w === undefined ? { ...x, fixed: x.cost, cost: 0 } : x)
       // shadings saved before "built-in screen" existed: roller shutters allow it
       pr.shading = pr.shading.map(x => x.kind === 'shade' && x.allows_screen === undefined ? { ...x, allows_screen: x.icon === 'roller' } : x)
+      // a shutter pulled by hand has a strap, and every roller shutter has a box: both were asked for nowhere before
+      pr.shading = pr.shading.map(x => x.kind === 'shade' && (x.icon === 'roller' || x.icon === 'blinds') && x.box === undefined
+        ? { ...x, strap: /ročn|jermen|trak/i.test(x.name), box: x.icon === 'roller', box_bevel_cost: 0 } : x)
       // profile colours per material: the usual ones to start with
       pr.colors = { ...(pr.colors ?? {}) }
       for (const m of MATERIALS) if (!pr.colors[m]) pr.colors[m] = sampleColors()
@@ -1400,6 +1413,10 @@ export default function PriceListSetupPage() {
                   ))}
                 </div>
               </div>
+              <div className="pt-4 border-t border-gray-100 sm:max-w-[420px]">
+                <NumberInput label={T.ventSash} unit={cur} value={pricing.vent_sash ?? 0} onValue={v => setPrice({ vent_sash: v ?? 0 })} decimals={2} />
+                <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.ventHint}</p>
+              </div>
             </div>
           </Step>
 
@@ -1449,6 +1466,10 @@ export default function PriceListSetupPage() {
                   <div>
                     <NumberInput label={T.glassRebate} unit="mm" value={pricing.glass_rebate_mm ?? 13} onValue={v => setPrice({ glass_rebate_mm: v ?? 0 })} decimals={0} />
                     <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.glassRebateHint}</p>
+                  </div>
+                  <div>
+                    <NumberInput label={T.overlap} unit="mm" value={pricing.overlap_mm ?? 8} onValue={v => setPrice({ overlap_mm: v ?? 8 })} decimals={0} />
+                    <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.overlapHint}</p>
                   </div>
                   <div>
                     <NumberInput label={T.glassMin} unit="m²" value={pricing.glass_min_m2 ?? 0} onValue={v => setPrice({ glass_min_m2: v ?? 0 })} decimals={2} />
@@ -1653,7 +1674,15 @@ export default function PriceListSetupPage() {
                             </div>
                             {/* built-in insect screen: the shading allows it, the screen has its own (lower) prices for it */}
                             {kind === 'shade'
-                              ? (x.icon === 'roller' || x.icon === 'blinds') && <Checkbox checked={!!x.allows_screen} onChange={v => { if (canEdit) set(x.id, { allows_screen: v }) }} label={T.allowsScreen} />
+                              ? (x.icon === 'roller' || x.icon === 'blinds') && <div className="space-y-2">
+                                  <Checkbox checked={!!x.allows_screen} onChange={v => { if (canEdit) set(x.id, { allows_screen: v }) }} label={T.allowsScreen} />
+                                  <Checkbox checked={!!x.strap} onChange={v => { if (canEdit) set(x.id, { strap: v }) }} label={T.hasStrap} />
+                                  <Checkbox checked={!!x.box} onChange={v => { if (canEdit) set(x.id, { box: v, box_bevel_cost: x.box_bevel_cost ?? 0 }) }} label={T.hasBox} />
+                                  {x.box && <div className="rounded-lg bg-[#fbfbfb] border border-gray-200 p-3">
+                                    <NumberInput label={T.bevelCost} unit={cur} value={x.box_bevel_cost ?? 0} onValue={v => set(x.id, { box_bevel_cost: v ?? 0 })} decimals={2} />
+                                    <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.bevelCostHint}</p>
+                                  </div>}
+                                </div>
                               : <div className="space-y-2">
                                   <Checkbox checked={!!x.can_integrate} onChange={v => { if (canEdit) set(x.id, { can_integrate: v, integrated: x.integrated ?? {} }) }} label={T.canIntegrate} />
                                   {x.can_integrate && <div className="rounded-lg bg-[#fbfbfb] border border-gray-200 p-3">

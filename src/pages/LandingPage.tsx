@@ -168,16 +168,15 @@ export default function LandingPage() {
         </span>
       </div>
 
-      <div className="my-6 flex justify-center"><WindowDrawing template="double_mullion" width={1800} height={1400} size={210} showDims /></div>
+      <div className="my-5 flex justify-center"><WindowDrawing template="double_mullion" width={1800} height={1400} size={168} showDims /></div>
 
       {/* what the window is */}
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5 text-[13.5px]">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[13.5px]">
         {[[sl ? 'Mere' : 'Size', '1800 × 1400 mm'],
-          [sl ? 'Profil' : 'Profile', sl ? 'PVC 82 mm, 6-komorni' : 'PVC 82 mm, 6 chambers'],
+          [sl ? 'Profil' : 'Profile', 'PVC 82 mm'],
           [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in'],
           [sl ? 'Steklo' : 'Glass', sl ? 'Troslojno, Ug 0,7 W/m²K' : 'Triple, Ug 0.7 W/m²K'],
-          [sl ? 'Levo krilo' : 'Left sash', sl ? 'Kip in odpiranje' : 'Tilt and turn'],
-          [sl ? 'Desno krilo' : 'Right sash', sl ? 'Fiksna zasteklitev' : 'Fixed glazing']].map(([k, v]) => (
+          [sl ? 'Krili' : 'Sashes', sl ? 'Kip in odpiranje / fiksno' : 'Tilt and turn / fixed']].map(([k, v]) => (
           <div key={k} className="contents">
             <dt style={{ color: MUTED }}>{k}</dt><dd className="text-right font-medium">{v}</dd>
           </div>
@@ -185,14 +184,14 @@ export default function LandingPage() {
       </dl>
 
       {/* what is on it, and what each part costs */}
-      <div className="mt-5 pt-5 border-t" style={{ borderColor: HAIR }}>
+      <div className="mt-4 pt-4 border-t" style={{ borderColor: HAIR }}>
         {[[sl ? 'Okno' : 'Window', '1.052,00 €'],
           [sl ? 'Roleta z motorjem' : 'Roller shutter, motorised', '184,00 €'],
           [sl ? 'Notranja polica, 1800 mm' : 'Inside sill, 1800 mm', '48,00 €']].map(([n, v]) => (
-          <div key={n} className="flex items-baseline justify-between gap-4 py-1 text-[13.5px]">
+          <div key={n} className="grid grid-cols-[minmax(0,1fr)_56px_92px] items-baseline gap-x-4 py-1 text-[13.5px]">
             <span className="truncate">{n}</span>
-            <span className="shrink-0 tabular-nums" style={{ color: MUTED }}>1 {sl ? 'kos' : 'pc'}</span>
-            <span className="w-[88px] text-right font-medium tabular-nums">{v}</span>
+            <span className="text-right tabular-nums" style={{ color: MUTED }}>1 {sl ? 'kos' : 'pc'}</span>
+            <span className="text-right font-medium tabular-nums">{v}</span>
           </div>
         ))}
       </div>
@@ -452,12 +451,19 @@ export default function LandingPage() {
 
             <div className="relative w-full max-w-[560px] xl:ml-auto">
               <PositionCard />
-              <div className="hidden sm:flex absolute -top-5 -left-7 items-center gap-2 h-10 px-4 rounded-full bg-white text-[13px] font-medium" style={{ boxShadow: SHADOW_LIFT }}>
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: BLUE }} />{sl ? 'Povpraševanje oddano' : 'Enquiry sent'}
-              </div>
-              <div className="hidden sm:flex absolute -bottom-6 -right-5 items-center gap-2 h-10 px-4 rounded-full text-[13px] font-medium" style={{ backgroundColor: LIME, color: INK, boxShadow: SHADOW_LIFT }}>
-                <Check className="w-3.5 h-3.5" />{sl ? 'Ponudba izdana · 1.284 €' : 'Quote issued · 1.284 €'}
-              </div>
+              {/* only the two that tell the story: it came in, it went out */}
+              {([
+                { t: sl ? 'Povpraševanje oddano' : 'Enquiry sent', i: Inbox, pos: '-top-5 -left-4 sm:-left-8', lime: false, d: 120 },
+                { t: sl ? 'Ponudba izdana · 1.284 €' : 'Quote issued · 1.284 €', i: Check, pos: '-bottom-6 -right-2 sm:-right-4', lime: true, d: 300 },
+              ] as const).map(pill => (
+                <Reveal key={pill.t} delay={pill.d} className={`hidden sm:block absolute ${pill.pos}`}>
+                  <span className="inline-flex items-center gap-2 h-10 px-4 rounded-full text-[13px] font-medium whitespace-nowrap"
+                    style={{ backgroundColor: pill.lime ? LIME : '#ffffff', color: INK, boxShadow: '0 14px 34px -12px rgba(0,0,0,0.55)' }}>
+                    <pill.i className="w-4 h-4 shrink-0" strokeWidth={1.7} style={{ color: pill.lime ? INK : BLUE }} />
+                    {pill.t}
+                  </span>
+                </Reveal>
+              ))}
             </div>
           </div>
 

@@ -48,7 +48,10 @@ export function windowFromConfigurator(l: { config: Record<string, unknown> | nu
     glass: c.glass?.name ? idOf(b?.glass, c.glass.name) : null,
     handle: c.handle?.name ? idOf(b?.handles, c.handle.name) : null,
     sills: c.sills ? { in: idOf(b?.sills, c.sills.in), out: idOf(b?.sills, c.sills.out) } : null,
-    shading: c.shading ? { shade: idOf(shades, c.shading.shade), screen: idOf(screens, c.shading.screen), color: shadeColorId(c.shading.color) } : null,
+    shading: c.shading ? { shade: idOf(shades, c.shading.shade), screen: idOf(screens, c.shading.screen), color: shadeColorId(c.shading.color),
+      strap: c.shading.strap === 'left' || c.shading.strap === 'right' ? c.shading.strap : null,
+      box: c.shading.box === 'bevel' || c.shading.box === 'square' ? c.shading.box : null } : null,
+    vent: !!c.vent,
     roof: c.roof ?? null,
   }
   const rows: [string, string][] = []
@@ -61,6 +64,10 @@ export function windowFromConfigurator(l: { config: Record<string, unknown> | nu
   add(sl ? 'Notranja polica' : 'Inside sill', c.sills?.in)
   add(sl ? 'Zunanja polica' : 'Outside sill', c.sills?.out)
   add(sl ? 'Senčilo' : 'Shading', c.shading?.shade)
+  if (c.shading?.strap) add(sl ? 'Stran traku' : 'Side of the strap',
+    c.shading.strap === 'left' ? (sl ? 'Trak na levi' : 'Strap on the left') : (sl ? 'Trak na desni' : 'Strap on the right'))
+  if (c.shading?.box === 'bevel') add(sl ? 'Oblika omarice' : 'Shape of the box', sl ? 'Prisekana' : 'Bevelled')
+  if (c.vent) add(sl ? 'Mikroprezračevanje' : 'Micro-ventilation', sl ? 'Da' : 'Yes')
   add(sl ? 'Komarnik' : 'Insect screen', c.shading?.screen)
   add(sl ? 'Oznaka' : 'Label', l.room)
   return { kind: 'window', uid: newUid(), item, title: l.name, rows, template: c.template ?? null }

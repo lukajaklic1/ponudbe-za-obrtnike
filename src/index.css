@@ -196,3 +196,8 @@ fieldset:disabled textarea:focus {
 .nice-scroll::-webkit-scrollbar-track { background: transparent; }
 .nice-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
 .nice-scroll::-webkit-scrollbar-thumb:hover { background: #a1a1aa; background-clip: padding-box; border: 3px solid transparent; }
+
+/* the labels around the hero card breathe; motion is dropped when the reader asks for less */
+@keyframes fen-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.fen-float { animation: fen-float 5.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .fen-float { animation: none; } }

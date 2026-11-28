@@ -10,7 +10,7 @@ type Row = Record<string, any>
 type DB = Record<string, Row[]>
 interface AuthUser { id: string; email: string; password: string }
 
-const DB_KEY = 'obrtdesk-demo-db-windows-2'
+const DB_KEY = 'obrtdesk-demo-db-windows-3'
 const AUTH_KEY = 'obrtdesk-demo-auth'
 const SESSION_KEY = 'obrtdesk-demo-session'
 
@@ -404,13 +404,14 @@ function rpc(fn: string, a: Record<string, any> = {}): { data: any; error: any }
           sills: (wp.sills ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf })),
           shade_colors: wp.shade_colors ?? [],
           shading: (wp.shading ?? []).map((x: Row) => ({ ...x, cost: Number(x.cost ?? 0) * mf, fixed: Number(x.fixed ?? 0) * mf, per_w: Number(x.per_w ?? 0) * mf, per_h: Number(x.per_h ?? 0) * mf, min: r2(Number(x.min ?? 0)),
+            box_bevel_cost: Number(x.box_bevel_cost ?? 0) * mf,
             integrated: x.integrated ? Object.fromEntries(Object.entries(x.integrated).map(([k, v]) => [k, Number(v ?? 0) * mf])) : undefined })),
           roof: wp.offer?.roof !== false && wp.roof ? {
           models: wp.roof.models ?? [], flashings: wp.roof.flashings ?? [],
         } : null, pricing: {
           hw: Object.fromEntries(Object.entries(hw).map(([k, v]) => [k, Number(v) * mf])),
           hw_m: Object.fromEntries(Object.entries(hwM).map(([k, v]) => [k, Number(v) * mf])),
-          glass_m2: Number(wp.glass_m2 ?? 32) * mf, glass_min_m2: Number(wp.glass_min_m2 ?? 0), glass_rebate_mm: Number(wp.glass_rebate_mm ?? 13), labour_window: Number(wp.labour_window ?? 30) * lmf, labour_sash: Number(wp.labour_sash ?? 22) * lmf, labour_frame_m: Number(wp.labour_frame_m ?? 0) * lmf, labour_sash_m: Number(wp.labour_sash_m ?? 0) * lmf, labour_field: Number(wp.labour_field ?? 12) * lmf, labour_bar: Number(wp.labour_bar ?? 8) * lmf,
+          glass_m2: Number(wp.glass_m2 ?? 32) * mf, glass_min_m2: Number(wp.glass_min_m2 ?? 0), glass_rebate_mm: Number(wp.glass_rebate_mm ?? 13), overlap_mm: Number(wp.overlap_mm ?? 8), vent_sash: Number(wp.vent_sash ?? 0) * mf, labour_window: Number(wp.labour_window ?? 30) * lmf, labour_sash: Number(wp.labour_sash ?? 22) * lmf, labour_frame_m: Number(wp.labour_frame_m ?? 0) * lmf, labour_sash_m: Number(wp.labour_sash_m ?? 0) * lmf, labour_field: Number(wp.labour_field ?? 12) * lmf, labour_bar: Number(wp.labour_bar ?? 8) * lmf,
           waste_pct: Number(wp.waste_pct ?? 6), margin_pct: 0, labour_margin_pct: 0, both_sides_pct: Number(wp.both_sides_pct ?? 10),
         } } : null,
       }, error: null }
