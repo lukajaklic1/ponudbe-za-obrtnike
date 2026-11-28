@@ -40,7 +40,7 @@ const LABELS_EN: Record<string, string> = {
   glassMin: 'smallest billed pane', perSash: 'sash perimeter', perHandle: 'one handle per opening sash',
   sillWidth: 'window width', shadeMin: 'the lowest price applies', asCost: 'as cost',
   perSashShort: 'per opening sash', glassArea: 'glass area', perWindow: 'per window',
-  perTiltSash: 'on every sash that tilts', bevelNote: 'surcharge instead of a square box',
+  perTiltSash: 'on every sash that tilts', windowArea: 'of window area', bevelNote: 'surcharge instead of a square box',
   overlapNote: 'the sash is ${ov} mm bigger than the clear opening on every side',
   frameAndBars: 'frame and bars', sashProfile: 'sash profile', perField: 'fixed field', perBar: 'transom / mullion',
 }

@@ -54,6 +54,8 @@ export interface PricingSettings {
   /** labour per fixed field (glazing, beads), e.g. a top light; per transom / mullion bar (cutting, welding) */
   labour_field?: number
   labour_bar?: number
+  /** labour per m² of the window (width × height); 0 when not used */
+  labour_m2?: number
   waste_pct: number
   margin_pct: number
   /** margin on the labour; the material margin when not set */
@@ -537,7 +539,7 @@ export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrice
   // labour: frame (fixed per window + per metre of frame and mullions) and sashes (fixed per sash + per metre of sash profile)
   // a fixed field (top light, bottom panel, fixed glass) and every transom / mullion are work too, so they never make a window cheaper
   const labour = s.labour_window + (s.labour_frame_m ?? 0) * (frameLen + mullionLen) / 1000 + sashes * s.labour_sash + (s.labour_sash_m ?? 0) * sashLen / 1000
-    + fixedFields * (s.labour_field ?? 12) + bars * (s.labour_bar ?? 8)
+    + fixedFields * (s.labour_field ?? 12) + bars * (s.labour_bar ?? 8) + (s.labour_m2 ?? 0) * W * H / 1e6
   add('labour', L('labour', 'Delo'), 1, 'kos', labour, [
     `${n2(s.labour_window)} € ${L('perWindow', 'na okno')}`,
     (s.labour_frame_m ?? 0) ? `${n2(s.labour_frame_m ?? 0)} €/m × ${n3((frameLen + mullionLen) / 1000)} m ${L('frameAndBars', 'okvir in stebri')}` : '',
@@ -545,6 +547,7 @@ export function costWindow(layout: Layout, W: number, H: number, p: ProfilePrice
     (s.labour_sash_m ?? 0) ? `${n2(s.labour_sash_m ?? 0)} €/m × ${n3(sashLen / 1000)} m ${L('sashProfile', 'profil krila')}` : '',
     fixedFields ? `${fixedFields}× ${n2(s.labour_field ?? 12)} € ${L('perField', 'fiksno polje')}` : '',
     bars ? `${bars}× ${n2(s.labour_bar ?? 8)} € ${L('perBar', 'prečka / steber')}` : '',
+    (s.labour_m2 ?? 0) ? `${n2(s.labour_m2 ?? 0)} €/m² × ${n3(W * H / 1e6)} m² ${L('windowArea', 'površine okna')}` : '',
   ].filter(Boolean).join(' + '))
 
   const cost = exact
