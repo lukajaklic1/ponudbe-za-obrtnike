@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight, Check, X, MonitorSmartphone, FileText, Calculator, BarChart3, History, Users,
   Ruler, Layers, Globe, ShieldCheck, Database, Lock, Pencil, Send, Trophy, Inbox, Download, ChevronDown,
+  ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import AppLogo from '../components/ui/AppLogo'
 import WindowDrawing from '../components/WindowDrawing'
@@ -150,6 +151,16 @@ export default function LandingPage() {
     root.style.scrollBehavior = 'smooth'
     return () => { root.style.scrollBehavior = before }
   }, [])
+  // the hero turns its picture over by itself; a click on a dot or an arrow takes it from there
+  const [slide, setSlide] = useState(0)
+  const [held, setHeld] = useState(false)
+  const SLIDES = 3
+  useEffect(() => {
+    if (held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = setInterval(() => setSlide(i => (i + 1) % SLIDES), 5200)
+    return () => clearInterval(id)
+  }, [held])
+  const goSlide = (n: number) => { setHeld(true); setSlide((n + SLIDES) % SLIDES) }
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 120)
     on()
@@ -159,7 +170,7 @@ export default function LandingPage() {
 
   /* ── drawn pieces of the interface ──────────────────────────────── */
   const PositionCard = () => (
-    <div className="rounded-[24px] bg-white p-6 sm:p-7" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW_LIFT }}>
+    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW_LIFT }}>
       {/* header: which position this is, and where it stands */}
       <div className="flex items-center justify-between gap-3">
         <span className="text-[14px] font-medium">{sl ? 'Pozicija 1 od 3' : 'Position 1 of 3'}</span>
@@ -168,10 +179,10 @@ export default function LandingPage() {
         </span>
       </div>
 
-      <div className="my-5 flex justify-center"><WindowDrawing template="double_mullion" width={1800} height={1400} size={168} showDims /></div>
+      <div className="my-4 flex justify-center"><WindowDrawing template="double_mullion" width={1800} height={1400} size={140} showDims /></div>
 
       {/* what the window is */}
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[13.5px]">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-[13.5px]">
         {[[sl ? 'Mere' : 'Size', '1800 × 1400 mm'],
           [sl ? 'Profil' : 'Profile', 'PVC 82 mm'],
           [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in'],
@@ -184,11 +195,11 @@ export default function LandingPage() {
       </dl>
 
       {/* what is on it, and what each part costs */}
-      <div className="mt-4 pt-4 border-t" style={{ borderColor: HAIR }}>
+      <div className="mt-3.5 pt-3.5 border-t" style={{ borderColor: HAIR }}>
         {[[sl ? 'Okno' : 'Window', '1.052,00 €'],
           [sl ? 'Roleta z motorjem' : 'Roller shutter, motorised', '184,00 €'],
           [sl ? 'Notranja polica, 1800 mm' : 'Inside sill, 1800 mm', '48,00 €']].map(([n, v]) => (
-          <div key={n} className="grid grid-cols-[minmax(0,1fr)_56px_92px] items-baseline gap-x-4 py-1 text-[13.5px]">
+          <div key={n} className="grid grid-cols-[minmax(0,1fr)_56px_92px] items-baseline gap-x-4 py-0.5 text-[13.5px]">
             <span className="truncate">{n}</span>
             <span className="text-right tabular-nums" style={{ color: MUTED }}>1 {sl ? 'kos' : 'pc'}</span>
             <span className="text-right font-medium tabular-nums">{v}</span>
@@ -196,9 +207,82 @@ export default function LandingPage() {
         ))}
       </div>
 
-      <div className="mt-4 pt-4 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
+      <div className="mt-3.5 pt-3.5 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
         <span className="text-[13.5px]" style={{ color: MUTED }}>{sl ? 'Skupaj brez DDV' : 'Total excl. VAT'}</span>
-        <span className="text-[24px] font-medium tabular-nums tracking-[-0.02em]">1.284,00 €</span>
+        <span className="text-[22px] font-medium tabular-nums tracking-[-0.02em]">1.284,00 €</span>
+      </div>
+    </div>
+  )
+
+  /** the configurator, as the customer meets it on the supplier's own website */
+  const ConfigCard = () => (
+    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW_LIFT }}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[14px] font-medium">{sl ? 'Koliko kril naj ima vaše okno?' : 'How many sashes should it have?'}</span>
+        <span className="text-[11px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 2 od 15' : 'Step 2 of 15'}</span>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        {([['tilt_turn', 'Enokrilno', 'Single sash'], ['double_mullion', 'Dvokrilno', 'Double sash'], ['triple', 'Trokrilno', 'Triple sash']] as const).map(([tpl, s, e], i) => (
+          <div key={tpl} className="rounded-xl py-3 px-2 flex flex-col items-center gap-2"
+            style={{ border: `1px solid ${i === 1 ? BLUE : HAIR}`, boxShadow: i === 1 ? `inset 0 0 0 1px ${BLUE}` : undefined, backgroundColor: i === 1 ? 'rgba(38,109,240,0.045)' : '#ffffff' }}>
+            <WindowDrawing template={tpl} width={tpl === 'tilt_turn' ? 900 : tpl === 'double_mullion' ? 1500 : 2100} height={1400} size={74} />
+            <span className="text-[12px] font-medium leading-4 text-center">{sl ? s : e}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 pt-4 border-t" style={{ borderColor: HAIR }}>
+        {([[sl ? 'Mere' : 'Size', '1800 × 1400 mm'],
+           [sl ? 'Profil' : 'Profile', 'PVC 82 mm'],
+           [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in'],
+           [sl ? 'Steklo' : 'Glass', sl ? 'Troslojno, Ug 0,7 W/m²K' : 'Triple, Ug 0.7 W/m²K'],
+           [sl ? 'Senčilo' : 'Shading', sl ? 'Roleta z motorjem' : 'Roller shutter, motorised']] as const).map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-4 py-1.5 text-[13.5px]">
+            <span style={{ color: MUTED }}>{k}</span><span className="font-medium">{v}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 pt-4 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
+        <span className="text-[13.5px]" style={{ color: MUTED }}>{sl ? 'Cena pozicije' : 'Position price'}</span>
+        <span className="text-[22px] font-medium tabular-nums tracking-[-0.02em]">1.284,00 €</span>
+      </div>
+    </div>
+  )
+
+  /** every quote of the business on one board, by status */
+  const BoardCard = () => (
+    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW_LIFT }}>
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <span className="text-[14px] font-medium">{sl ? 'Ponudbe' : 'Quotes'}</span>
+        <span className="text-[11px]" style={{ color: MUTED }}>{sl ? '9 ponudb · 34.120 €' : '9 quotes · 34.120 €'}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2.5">
+        {([
+          { h: sl ? 'Povpraševanje' : 'Enquiry', c: '#f59e0b', rows: [['P-2026-0031', '1.284 €'], ['P-2026-0030', '2.470 €'], ['P-2026-0029', '940 €']] },
+          { h: sl ? 'Izdano' : 'Issued', c: BLUE, rows: [['P-2026-0028', '8.028 €'], ['P-2026-0027', '3.190 €'], ['P-2026-0025', '5.640 €'], ['P-2026-0024', '1.770 €']] },
+          { h: sl ? 'Pridobljeno' : 'Won', c: '#267a47', rows: [['P-2026-0022', '8.028 €'], ['P-2026-0019', '5.478 €'], ['P-2026-0016', '2.310 €']] },
+        ] as const).map(col => (
+          <div key={col.h} className="rounded-xl p-2.5" style={{ backgroundColor: SOFT }}>
+            <div className="flex items-center gap-1.5 mb-2">
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: col.c }} />
+              <span className="text-[11px] font-medium truncate">{col.h}</span>
+            </div>
+            <div className="space-y-1.5">
+              {col.rows.map(([n, v]) => (
+                <div key={n} className="rounded-lg bg-white px-2 py-2.5" style={{ border: `1px solid ${HAIR}` }}>
+                  <p className="text-[11px] font-medium tabular-nums truncate">{n}</p>
+                  <p className="text-[11px] tabular-nums mt-0.5" style={{ color: MUTED }}>{v}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 pt-4 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
+        <span className="text-[13.5px]" style={{ color: MUTED }}>{sl ? 'Uspešnost zaključenih' : 'Win rate of decided'}</span>
+        <span className="text-[22px] font-medium tabular-nums tracking-[-0.02em]">50 %</span>
       </div>
     </div>
   )
@@ -412,11 +496,16 @@ export default function LandingPage() {
 
       {/* ══ hero on the green ═════════════════════════════════════════ */}
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20" style={{ backgroundColor: DARK }}>
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(1200px 560px at 76% 6%, rgba(161,237,134,0.16), rgba(7,41,40,0) 72%)' }} />
+        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(1200px 620px at 78% 2%, rgba(161,237,134,0.20), rgba(7,41,40,0) 70%)' }} />
+        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(1000px 560px at 10% 96%, rgba(96,214,202,0.14), rgba(7,41,40,0) 68%)' }} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56" style={{ background: 'linear-gradient(180deg, rgba(7,41,40,0), rgba(4,26,26,0.55))' }} />
         <section className={`relative ${WRAP} pt-8 sm:pt-12 pb-20 sm:pb-24`}>
           <div className="grid gap-14 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
-              <Eyebrow on="dark">{sl ? 'Programska oprema za ponudnike oken' : 'Software for window suppliers'}</Eyebrow>
+              <span className="inline-flex items-center h-9 px-4 rounded-full text-[11.5px] font-medium uppercase tracking-[0.12em]"
+                style={{ color: ON_DARK, border: `1px solid ${ON_DARK_HAIR}`, backgroundColor: 'rgba(223,249,249,0.06)' }}>
+                {sl ? 'Programska oprema za ponudnike oken' : 'Software for window suppliers'}
+              </span>
               <h1 className="mt-6 text-[36px] leading-[1.08] sm:text-[48px] lg:text-[58px] lg:leading-[1.06] tracking-[-0.03em]" style={{ color: ON_DARK, fontWeight: 450 }}>
                 {sl ? 'Spletni konfigurator oken, avtomatizirana priprava ponudb in upravljanje prodaje'
                     : 'An online window configurator, automated quotes and sales management'}
@@ -449,21 +538,54 @@ export default function LandingPage() {
               </div>
             </div>
 
+            {/* the three steps of the work, each in turn: configure, price, follow */}
             <div className="relative w-full max-w-[560px] xl:ml-auto">
-              <PositionCard />
-              {/* only the two that tell the story: it came in, it went out */}
-              {([
-                { t: sl ? 'Povpraševanje oddano' : 'Enquiry sent', i: Inbox, pos: '-top-5 -left-4 sm:-left-8', lime: false, d: 120 },
-                { t: sl ? 'Ponudba izdana · 1.284 €' : 'Quote issued · 1.284 €', i: Check, pos: '-bottom-6 -right-2 sm:-right-4', lime: true, d: 300 },
-              ] as const).map(pill => (
-                <Reveal key={pill.t} delay={pill.d} className={`hidden sm:block absolute ${pill.pos}`}>
-                  <span className="inline-flex items-center gap-2 h-10 px-4 rounded-full text-[13px] font-medium whitespace-nowrap"
-                    style={{ backgroundColor: pill.lime ? LIME : '#ffffff', color: INK, boxShadow: '0 14px 34px -12px rgba(0,0,0,0.55)' }}>
-                    <pill.i className="w-4 h-4 shrink-0" strokeWidth={1.7} style={{ color: pill.lime ? INK : BLUE }} />
-                    {pill.t}
-                  </span>
-                </Reveal>
-              ))}
+              <div className="grid">
+                {([
+                  { k: 'config', node: <ConfigCard />, cap: sl ? 'Stranka skonfigurira okno na vaši spletni strani' : 'The customer configures the window on your website',
+                    pills: [{ t: sl ? 'Povpraševanje oddano' : 'Enquiry sent', i: Inbox, pos: '-top-5 -left-4 sm:-left-8', lime: false }] },
+                  { k: 'quote', node: <PositionCard />, cap: sl ? 'Ponudba se izračuna in pripravi sama' : 'The quote is priced and prepared by itself',
+                    pills: [{ t: sl ? 'Ponudba izdana · 1.284 €' : 'Quote issued · 1.284 €', i: Check, pos: '-bottom-6 -right-2 sm:-right-4', lime: true }] },
+                  { k: 'board', node: <BoardCard />, cap: sl ? 'Vse ponudbe na eni tabli, po statusih' : 'Every quote on one board, by status',
+                    pills: [{ t: sl ? 'Pridobljeno · 8.028 €' : 'Won · 8.028 €', i: Trophy, pos: '-bottom-6 -right-2 sm:-right-4', lime: true }] },
+                ] as const).map((s, i) => (
+                  <div key={s.k} style={{ gridArea: '1 / 1' }} aria-hidden={i !== slide}
+                    className={`relative self-center transition-all duration-500 ${i === slide ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'}`}>
+                    {s.node}
+                    {s.pills.map(pill => (
+                      <span key={pill.t} className={`hidden sm:inline-flex absolute ${pill.pos} items-center gap-2 h-10 px-4 rounded-full text-[13px] font-medium whitespace-nowrap`}
+                        style={{ backgroundColor: pill.lime ? LIME : '#ffffff', color: INK, boxShadow: '0 14px 34px -12px rgba(0,0,0,0.55)' }}>
+                        <pill.i className="w-4 h-4 shrink-0" strokeWidth={1.7} style={{ color: pill.lime ? INK : BLUE }} />
+                        {pill.t}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+
+              {/* which of the three is on, and what it says */}
+              <div className="mt-9 flex items-center justify-center gap-4">
+                <button type="button" onClick={() => goSlide(slide - 1)} aria-label={sl ? 'Prejšnja slika' : 'Previous picture'}
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-white/10" style={{ color: ON_DARK_MUTED }}>
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="flex items-center gap-2">
+                  {[0, 1, 2].map(i => (
+                    <button key={i} type="button" onClick={() => goSlide(i)} aria-label={`${i + 1}`}
+                      className="h-[3px] rounded-full transition-all duration-300"
+                      style={{ width: i === slide ? 34 : 18, backgroundColor: i === slide ? LIME : 'rgba(223,249,249,0.28)' }} />
+                  ))}
+                </span>
+                <button type="button" onClick={() => goSlide(slide + 1)} aria-label={sl ? 'Naslednja slika' : 'Next picture'}
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-white/10" style={{ color: ON_DARK_MUTED }}>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="mt-3 text-center text-[14.5px]" style={{ color: ON_DARK_MUTED }}>
+                {[sl ? 'Stranka skonfigurira okno na vaši spletni strani' : 'The customer configures the window on your website',
+                  sl ? 'Ponudba se izračuna in pripravi sama' : 'The quote is priced and prepared by itself',
+                  sl ? 'Vse ponudbe na eni tabli, po statusih' : 'Every quote on one board, by status'][slide]}
+              </p>
             </div>
           </div>
 
