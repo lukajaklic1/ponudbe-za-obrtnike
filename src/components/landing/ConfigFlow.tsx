@@ -238,7 +238,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
               <div key={label}>
                 <p className="text-[12px] mb-1" style={{ color: MUTED }}>{label}</p>
                 <div data-t={key} className="h-10 rounded-lg flex items-center px-3 text-[14px] tabular-nums"
-                  style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? `inset 0 0 0 1px ${INK}` : undefined, transition: 'border-color 200ms, box-shadow 200ms' }}>
+                  style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? '0 0 0 3px rgba(4,24,24,0.10)' : undefined, transition: 'border-color 200ms, box-shadow 200ms' }}>
                   <span className="font-medium">{val}</span>
                   {on && <span className="ml-[2px] w-[1.5px] h-[17px]" style={{ backgroundColor: INK, animation: 'fen-caret 1s steps(1, end) infinite' }} />}
                   <span className="ml-auto text-[12px]" style={{ color: MUTED }}>mm</span>
