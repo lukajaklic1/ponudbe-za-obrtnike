@@ -525,10 +525,9 @@ export default function LandingPage() {
       {/* ══ before / with ═════════════════════════════════════════════ */}
       <section style={{ backgroundColor: SOFT }}>
         <div className={`${WRAP} ${SECTION}`}>
-          <div className="max-w-[46ch]">
-            <Eyebrow>{sl ? 'Zakaj Fenestio' : 'Why Fenestio'}</Eyebrow>
-            <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Ista ponudba, dve poti' : 'The same quote, two ways'}</h2>
-          </div>
+          <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] font-medium tracking-[-0.025em]">
+            {sl ? 'Ista ponudba, dve poti' : 'The same quote, two ways'}
+          </h2>
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             <div className="rounded-[24px] bg-white p-8 sm:p-10" style={{ borderTop: '3px solid rgba(4,24,24,0.2)', boxShadow: SHADOW }}>
               <h3 className={H3}>{sl ? 'Brez Fenestia' : 'Without Fenestio'}</h3>
