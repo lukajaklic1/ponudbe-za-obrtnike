@@ -528,7 +528,7 @@ export default function LandingPage() {
           <div className="grid gap-14 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
               <span className="inline-flex items-center h-12 px-6 rounded-full text-[17px] font-medium"
-                style={{ color: INK, border: '1px solid #a9c9f2', backgroundColor: 'rgba(255,255,255,0.80)' }}>
+                style={{ color: INK, border: '1px solid #cfe1f8', backgroundColor: 'rgba(255,255,255,0.88)', boxShadow: '0 6px 18px rgba(60,79,109,0.10), 0 1px 3px rgba(60,79,109,0.06)' }}>
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
               <h1 className="mt-10 sm:mt-12 text-[44px] leading-[1.05] sm:text-[62px] lg:text-[78px] lg:leading-[1.02] tracking-[-0.038em]" style={{ color: INK, fontWeight: 400 }}>
