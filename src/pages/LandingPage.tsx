@@ -14,10 +14,10 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight, Check, X, MonitorSmartphone, FileText, Calculator, BarChart3, History, Users,
   Ruler, Layers, Globe, ShieldCheck, Database, Lock, Pencil, Send, Trophy, Inbox, Download, ChevronDown,
-  ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import AppLogo from '../components/ui/AppLogo'
 import WindowDrawing from '../components/WindowDrawing'
+import ConfigFlow from '../components/landing/ConfigFlow'
 import { useLanguage } from '../hooks/useLanguage'
 
 /* ── tokens ─────────────────────────────────────────────────────────── */
@@ -158,16 +158,8 @@ export default function LandingPage() {
     root.style.scrollBehavior = 'smooth'
     return () => { root.style.scrollBehavior = before }
   }, [])
-  // the hero turns its picture over by itself; a click on a dot or an arrow takes it from there
+  // which step of the configurator the hero graphic is on; the canvas follows it
   const [slide, setSlide] = useState(0)
-  const [held, setHeld] = useState(false)
-  const SLIDES = 3
-  useEffect(() => {
-    if (held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => setSlide(i => (i + 1) % SLIDES), 5200)
-    return () => clearInterval(id)
-  }, [held])
-  const goSlide = (n: number) => { setHeld(true); setSlide((n + SLIDES) % SLIDES) }
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 120)
     on()
@@ -216,43 +208,6 @@ export default function LandingPage() {
 
       <div className="mt-3.5 pt-3.5 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
         <span className="text-[13.5px]" style={{ color: MUTED }}>{sl ? 'Skupaj brez DDV' : 'Total excl. VAT'}</span>
-        <span className="text-[22px] font-medium tabular-nums tracking-[-0.02em]">1.284,00 €</span>
-      </div>
-    </div>
-  )
-
-  /** the configurator, as the customer meets it on the supplier's own website */
-  const ConfigCard = () => (
-    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[14px] font-medium">{sl ? 'Koliko kril naj ima vaše okno?' : 'How many sashes should it have?'}</span>
-        <span className="text-[11px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 2 od 15' : 'Step 2 of 15'}</span>
-      </div>
-
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
-        {([['tilt_turn', 'Enokrilno', 'Single sash'], ['double_mullion', 'Dvokrilno', 'Double sash'], ['triple', 'Trokrilno', 'Triple sash']] as const).map(([tpl, s, e], i) => (
-          <div key={tpl} className="rounded-xl py-3 px-2 flex flex-col items-center gap-2"
-            style={{ border: `1px solid ${i === 1 ? BLUE : HAIR}`, boxShadow: i === 1 ? `inset 0 0 0 1px ${BLUE}` : undefined, backgroundColor: i === 1 ? 'rgba(38,109,240,0.045)' : '#ffffff' }}>
-            <WindowDrawing template={tpl} width={tpl === 'tilt_turn' ? 900 : tpl === 'double_mullion' ? 1500 : 2100} height={1400} size={74} />
-            <span className="text-[12px] font-medium leading-4 text-center">{sl ? s : e}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4 pt-4 border-t" style={{ borderColor: HAIR }}>
-        {([[sl ? 'Mere' : 'Size', '1800 × 1400 mm'],
-           [sl ? 'Profil' : 'Profile', 'PVC 82 mm'],
-           [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in'],
-           [sl ? 'Steklo' : 'Glass', sl ? 'Troslojno, Ug 0,7 W/m²K' : 'Triple, Ug 0.7 W/m²K'],
-           [sl ? 'Senčilo' : 'Shading', sl ? 'Roleta z motorjem' : 'Roller shutter, motorised']] as const).map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-4 py-1.5 text-[13.5px]">
-            <span style={{ color: MUTED }}>{k}</span><span className="font-medium">{v}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4 pt-4 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
-        <span className="text-[13.5px]" style={{ color: MUTED }}>{sl ? 'Cena pozicije' : 'Position price'}</span>
         <span className="text-[22px] font-medium tabular-nums tracking-[-0.02em]">1.284,00 €</span>
       </div>
     </div>
@@ -517,7 +472,7 @@ export default function LandingPage() {
       {/* ══ hero on the green ═════════════════════════════════════════ */}
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
         {TINTS.map((c, i) => (
-          <div key={c.deep} className="pointer-events-none absolute inset-0 transition-opacity duration-[1200ms]" style={{ opacity: i === slide ? 1 : 0 }}>
+          <div key={c.deep} className="pointer-events-none absolute inset-0 transition-opacity duration-[1200ms]" style={{ opacity: i === ([0, 0, 1, 1, 2][slide] ?? 0) ? 1 : 0 }}>
             <div className="absolute inset-0" style={{ background: `linear-gradient(218deg, ${c.deep} 0%, ${c.deep} 14%, ${c.mid} 38%, ${c.pale} 62%, #f6fbff 80%, #ffffff 95%)` }} />
             <div className="absolute inset-0" style={{ background: `radial-gradient(1400px 1000px at 78% 18%, ${c.bloom}, rgba(255,255,255,0) 64%)` }} />
             <div className="absolute inset-0" style={{ background: 'radial-gradient(900px 520px at 6% 88%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%)' }} />
@@ -547,49 +502,8 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* the three steps of the work, each in turn: configure, price, follow */}
             <div className="relative w-full max-w-[560px] xl:ml-auto">
-              <div className="grid">
-                {([
-                  { k: 'config', node: <ConfigCard />, cap: sl ? 'Stranka skonfigurira okno na vaši spletni strani' : 'The customer configures the window on your website',
-                    pills: [{ t: sl ? 'Povpraševanje oddano' : 'Enquiry sent', i: Inbox, pos: '-top-5 -left-4 sm:-left-8', lime: false }] },
-                  { k: 'quote', node: <PositionCard />, cap: sl ? 'Ponudba se izračuna in pripravi sama' : 'The quote is priced and prepared by itself',
-                    pills: [{ t: sl ? 'Ponudba izdana · 1.284 €' : 'Quote issued · 1.284 €', i: Check, pos: '-bottom-6 -right-2 sm:-right-4', lime: true }] },
-                  { k: 'board', node: <BoardCard />, cap: sl ? 'Vse ponudbe na eni tabli, po statusih' : 'Every quote on one board, by status',
-                    pills: [{ t: sl ? 'Pridobljeno · 8.028 €' : 'Won · 8.028 €', i: Trophy, pos: '-bottom-6 -right-2 sm:-right-4', lime: true }] },
-                ] as const).map((s, i) => (
-                  <div key={s.k} style={{ gridArea: '1 / 1' }} aria-hidden={i !== slide}
-                    className={`relative self-center transition-all duration-500 ${i === slide ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'}`}>
-                    {s.node}
-                    {s.pills.map(pill => (
-                      <span key={pill.t} className={`hidden sm:inline-flex absolute ${pill.pos} items-center gap-2 h-10 px-4 rounded-full text-[13px] font-medium whitespace-nowrap`}
-                        style={{ backgroundColor: pill.lime ? LIME : '#ffffff', color: INK, border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-                        <pill.i className="w-4 h-4 shrink-0" strokeWidth={1.7} style={{ color: pill.lime ? INK : BLUE }} />
-                        {pill.t}
-                      </span>
-                    ))}
-                  </div>
-                ))}
-              </div>
-
-              {/* which of the three is on, and what it says */}
-              <div className="mt-9 flex items-center justify-center gap-4">
-                <button type="button" onClick={() => goSlide(slide - 1)} aria-label={sl ? 'Prejšnja slika' : 'Previous picture'}
-                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="flex items-center gap-2">
-                  {[0, 1, 2].map(i => (
-                    <button key={i} type="button" onClick={() => goSlide(i)} aria-label={`${i + 1}`}
-                      className="h-[3px] rounded-full transition-all duration-300"
-                      style={{ width: i === slide ? 34 : 18, backgroundColor: i === slide ? INK : 'rgba(4,24,24,0.18)' }} />
-                  ))}
-                </span>
-                <button type="button" onClick={() => goSlide(slide + 1)} aria-label={sl ? 'Naslednja slika' : 'Next picture'}
-                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
+              <ConfigFlow lang={sl ? 'sl' : 'en'} controls onScene={setSlide} />
             </div>
           </div>
 
@@ -733,7 +647,7 @@ export default function LandingPage() {
         </div>
 
         <div className="mt-20 sm:mt-28 grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-          <Shot className="lg:order-2" src="/slike/konfigurator-mere.jpg" alt={sl ? 'Mere in število kril' : 'Sizes and number of sashes'} />
+          <Reveal className="lg:order-2"><PositionCard /></Reveal>
           <div className="max-w-[52ch] lg:order-1">
             <Tag>{sl ? 'Mere in cena v živo' : 'Sizes and a live price'}</Tag>
             <h2 className={`mt-6 ${H2}`}>{sl ? 'Cena se spreminja, ko stranka izbira' : 'The price moves as the customer chooses'}</h2>
@@ -872,7 +786,7 @@ export default function LandingPage() {
                     : 'Drag a quote from column to column; the value and the count add up above each one. The same work can be done in a list, if that suits you better.'}
               </p>
             </div>
-            <Shot src="/slike/ponudbe-tabla.jpg" alt={sl ? 'Tabla ponudb po statusih' : 'The board of quotes by status'} />
+            <Reveal><BoardCard /></Reveal>
           </div>
 
           <div className="mt-20 sm:mt-28 grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
