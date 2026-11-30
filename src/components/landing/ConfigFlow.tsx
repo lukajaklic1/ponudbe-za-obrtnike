@@ -32,16 +32,16 @@ interface Beat { at: number; target: Target; click?: boolean }
 interface Scene { id: string; step: number; q: { sl: string; en: string }; dur: number; beats: Beat[] }
 
 const SCENES: Scene[] = [
-  { id: 'product', step: 1, dur: 3400,
+  { id: 'product', step: 1, dur: 4000,
     q: { sl: 'Kaj želite kupiti?', en: 'What would you like to buy?' },
     beats: [] },
-  { id: 'sashes', step: 2, dur: 3400,
+  { id: 'sashes', step: 2, dur: 4000,
     q: { sl: 'Koliko kril naj ima okno?', en: 'How many sashes?' },
     beats: [] },
-  { id: 'size', step: 3, dur: 6000,
+  { id: 'size', step: 3, dur: 6400,
     q: { sl: 'Vpišite mere okna', en: 'Enter the size of the window' },
     beats: [] },
-  { id: 'colour', step: 4, dur: 4000,
+  { id: 'colour', step: 4, dur: 4100,
     q: { sl: 'Kakšne barve naj bo okvir?', en: 'What colour should the frame be?' },
     beats: [] },
   { id: 'sent', step: 5, dur: 3400,
@@ -49,14 +49,14 @@ const SCENES: Scene[] = [
     beats: [] },
 ]
 
-SCENES[0].beats = [{ at: 600, target: 'pick' }, { at: 1400, target: 'pick', click: true }, { at: 2200, target: 'next' }, { at: 2900, target: 'next', click: true }]
-SCENES[1].beats = [{ at: 600, target: 'pick' }, { at: 1400, target: 'pick', click: true }, { at: 2200, target: 'next' }, { at: 2900, target: 'next', click: true }]
+SCENES[0].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2500, target: 'next' }, { at: 3300, target: 'next', click: true }]
+SCENES[1].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2500, target: 'next' }, { at: 3300, target: 'next', click: true }]
 SCENES[2].beats = [
   { at: 500, target: 'w' }, { at: 1150, target: 'w', click: true },
   { at: 2600, target: 'h' }, { at: 3200, target: 'h', click: true },
-  { at: 4900, target: 'next' }, { at: 5500, target: 'next', click: true },
+  { at: 4900, target: 'next' }, { at: 5700, target: 'next', click: true },
 ]
-SCENES[3].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2500, target: 'next' }, { at: 3200, target: 'next', click: true }]
+SCENES[3].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3400, target: 'next', click: true }]
 SCENES[4].beats = [{ at: 500, target: 'next' }, { at: 1300, target: 'next', click: true }]
 
 const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
@@ -134,22 +134,39 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
   const scene = SCENES[i]
   useEffect(() => { onScene?.(i) }, [i, onScene])
 
-  // the hand is put where the thing it points at actually is, so it keeps up while the steps slide
-  const hand = useRef<HTMLSpanElement | null>(null)
-  useEffect(() => {
-    const card = box.current, el = card?.querySelector<HTMLElement>(`[data-t="${target}"]`), p = hand.current
-    if (!card || !el || !p) return
-    const a = el.getBoundingClientRect(), b = card.getBoundingClientRect()
-    p.style.left = `${a.left - b.left + a.width / 2}px`
-    p.style.top = `${a.top - b.top + a.height / 2}px`
-  })
 
   const firstClick = (n: number) => SCENES[n].beats.find(b => b.click)?.at ?? 0
   const done = (n: number) => still || i > n || (i === n && local > firstClick(n))
 
   const beat = [...scene.beats].reverse().find(b => local >= b.at) ?? scene.beats[0]
-  const ringing = scene.beats.some(b => b.click && local >= b.at && local < b.at + 420)
+  const press = scene.beats.find(b => b.click && local >= b.at && local < b.at + 420)
+  const pressId = press ? `${i}-${press.at}` : null
   const target = beat?.target ?? 'next'
+
+  // the hand is put where the thing it points at actually is, so it keeps up while the steps slide
+  const hand = useRef<HTMLSpanElement | null>(null)
+  const ring = useRef<HTMLSpanElement | null>(null)
+  const spot = () => {
+    const card = box.current, el = card?.querySelector<HTMLElement>(`[data-t="${target}"]`)
+    if (!card || !el) return null
+    const a = el.getBoundingClientRect(), b = card.getBoundingClientRect()
+    return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 }
+  }
+  useEffect(() => {
+    const p = hand.current, s = spot()
+    if (!p || !s) return
+    p.style.left = `${s.x}px`
+    p.style.top = `${s.y}px`
+  })
+  // the ring is placed once, when the press happens, and stays there while it fades
+  useEffect(() => {
+    const r = ring.current, s = spot()
+    if (!r || !s) return
+    r.style.left = `${s.x}px`
+    r.style.top = `${s.y}px`
+    // only when a new press begins
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pressId])
 
   const w = still || i > 2 ? '1800' : i < 2 ? '' : typed('1800', 1200, 230, local)
   const h = still || i > 2 ? '1400' : i < 2 ? '' : typed('1400', 3300, 230, local)
@@ -331,10 +348,13 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
         </div>
 
         {/* the hand doing the clicking */}
+        {!still && pressId && (
+          <span key={pressId} ref={ring} className="absolute z-10 pointer-events-none -ml-4 -mt-4 w-8 h-8 rounded-full" aria-hidden
+            style={{ backgroundColor: 'rgba(4,24,24,0.16)', animation: 'fen-ping 420ms ease-out forwards' }} />
+        )}
         {!still && (
           <span ref={hand} className="absolute z-10 pointer-events-none" aria-hidden
             style={{ left: 0, top: 0, transition: `left 700ms ${EASE}, top 700ms ${EASE}` }}>
-            {ringing && <span className="absolute -left-4 -top-4 w-8 h-8 rounded-full" style={{ backgroundColor: 'rgba(4,24,24,0.16)', animation: 'fen-ping 420ms ease-out' }} />}
             <svg width="20" height="22" viewBox="0 0 20 22" className="relative" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.25))' }}>
               <path d="M2 1.4 L2 17.2 L6.2 13.4 L8.9 19.8 L11.6 18.6 L8.9 12.4 L14.4 12.1 Z" fill="#ffffff" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
             </svg>
