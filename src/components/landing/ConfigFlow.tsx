@@ -49,14 +49,14 @@ const SCENES: Scene[] = [
     beats: [] },
 ]
 
-SCENES[0].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2500, target: 'next' }, { at: 3300, target: 'next', click: true }]
-SCENES[1].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2500, target: 'next' }, { at: 3300, target: 'next', click: true }]
+SCENES[0].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2800, target: 'next' }, { at: 3800, target: 'next', click: true }]
+SCENES[1].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2800, target: 'next' }, { at: 3800, target: 'next', click: true }]
 SCENES[2].beats = [
   { at: 500, target: 'w' }, { at: 1150, target: 'w', click: true },
   { at: 2600, target: 'h' }, { at: 3200, target: 'h', click: true },
-  { at: 4900, target: 'next' }, { at: 5700, target: 'next', click: true },
+  { at: 5200, target: 'next' }, { at: 6200, target: 'next', click: true },
 ]
-SCENES[3].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3400, target: 'next', click: true }]
+SCENES[3].beats = [{ at: 600, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2900, target: 'next' }, { at: 3900, target: 'next', click: true }]
 SCENES[4].beats = [{ at: 500, target: 'next' }, { at: 1300, target: 'next', click: true }]
 
 const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
@@ -139,7 +139,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
   const done = (n: number) => still || i > n || (i === n && local > firstClick(n))
 
   const beat = [...scene.beats].reverse().find(b => local >= b.at) ?? scene.beats[0]
-  const press = scene.beats.find(b => b.click && local >= b.at && local < b.at + 420)
+  const press = scene.beats.find(b => b.click && local >= b.at && local < b.at + 340)
   const pressId = press ? `${i}-${press.at}` : null
   const target = beat?.target ?? 'next'
 
@@ -312,12 +312,12 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
 
         {/* the steps, stacked: the ones behind are folded onto one line each */}
         <div className="mt-4 overflow-hidden" style={{ height: BODY }}>
-          <div style={{ transform: `translateY(${-shift}px)`, transition: `transform 620ms ${EASE}` }}>
+          <div style={{ transform: `translateY(${-shift}px)`, transition: `transform 460ms ${EASE}` }}>
             {SCENES.map((s, n) => {
               const open = n === i
               const past = n < i
               return (
-                <div key={s.id} className="rounded-xl" style={{ height: open ? OPEN : ROW, transition: `height 560ms ${EASE}` }}>
+                <div key={s.id} className="rounded-xl" style={{ height: open ? OPEN : ROW, transition: `height 440ms ${EASE}` }}>
                   <div className="flex items-baseline justify-between gap-3" style={{ height: ROW - 14 }}>
                     <span className="text-[13px] font-medium truncate" style={{ color: open ? INK : past ? MUTED : FAINT, transition: 'color 400ms' }}>
                       {sl ? s.q.sl : s.q.en}
@@ -353,7 +353,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
         {/* the hand doing the clicking */}
         {!still && pressId && (
           <span key={pressId} ref={ring} className="absolute z-10 pointer-events-none rounded-full" aria-hidden
-            style={{ width: 32, height: 32, backgroundColor: 'rgba(4,24,24,0.16)', animation: 'fen-ping 420ms ease-out forwards' }} />
+            style={{ width: 32, height: 32, backgroundColor: 'rgba(4,24,24,0.16)', animation: 'fen-ping 340ms ease-out forwards' }} />
         )}
         {!still && (
           <span ref={hand} className="absolute z-10 pointer-events-none" aria-hidden
