@@ -164,8 +164,9 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
     const r = ring.current, s = spot()
     if (!r || !s) return
     // the arrow is drawn down and right from its tip, so the ring goes round the tip itself
-    r.style.left = `${s.x + 2}px`
-    r.style.top = `${s.y + 2}px`
+    // half the ring's own size, so its middle lands on the tip (margin classes do not reach here)
+    r.style.left = `${s.x + 2 - 16}px`
+    r.style.top = `${s.y + 2 - 16}px`
     // only when a new press begins
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pressId])
@@ -351,8 +352,8 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
 
         {/* the hand doing the clicking */}
         {!still && pressId && (
-          <span key={pressId} ref={ring} className="absolute z-10 pointer-events-none -ml-4 -mt-4 w-8 h-8 rounded-full" aria-hidden
-            style={{ backgroundColor: 'rgba(4,24,24,0.16)', animation: 'fen-ping 420ms ease-out forwards' }} />
+          <span key={pressId} ref={ring} className="absolute z-10 pointer-events-none rounded-full" aria-hidden
+            style={{ width: 32, height: 32, backgroundColor: 'rgba(4,24,24,0.16)', animation: 'fen-ping 420ms ease-out forwards' }} />
         )}
         {!still && (
           <span ref={hand} className="absolute z-10 pointer-events-none" aria-hidden
