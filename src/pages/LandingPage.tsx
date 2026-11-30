@@ -393,11 +393,11 @@ export default function LandingPage() {
   ]
 
   const before = sl
-    ? ['Povpraševanje pride kot e-pošta z opisom', 'Ponudbo tipkate v Word ali Excel', 'Cene po občutku in iz starih ponudb', 'Kje je katera ponudba, veste le vi', 'Spremembo cenika popravljate v vsaki datoteki posebej']
-    : ['The enquiry arrives as an e-mail with a description', 'You type the quote into Word or Excel', 'Prices from memory and from old quotes', 'Only you know where each quote stands', 'A price change means editing every file']
+    ? ['Nepopolna povpraševanja po e-pošti', 'Ročna priprava ponudb v Wordu ali Excelu', 'Zamudno izračunavanje cen', 'Nepregledno spremljanje ponudb in njihovih statusov', 'Ročno posodabljanje cenikov in predlog ponudb']
+    : ['Incomplete enquiries by e-mail', 'Quotes written by hand in Word or Excel', 'Working the prices out takes time', 'No clear view of the quotes and their statuses', 'Price lists and quote templates updated by hand']
   const after = sl
-    ? ['Povpraševanje pride kot skonfigurirana okna', 'Ponudba nastane iz povpraševanja', 'Cene iz vašega cenika, z vašo maržo', 'Tabla po statusih in zgodovina vsake spremembe', 'Cenik popravite enkrat, velja povsod']
-    : ['The enquiry arrives as configured windows', 'The quote is built from the enquiry', 'Prices from your list, with your margin', 'A board by status and a history of every change', 'Change the price list once, it applies everywhere']
+    ? ['Strukturirana povpraševanja prek spletnega konfiguratorja', 'Samodejna priprava ponudb', 'Natančen izračun cen na podlagi vašega cenika', 'Centraliziran pregled in upravljanje vseh ponudb', 'Enotno upravljanje cenikov in prodajnih marž']
+    : ['Structured enquiries through the online configurator', 'Quotes prepared automatically', 'Exact prices worked out from your own price list', 'Every quote seen and managed in one place', 'Price lists and margins kept in one place']
 
   const steps = [
     { n: '01', t: sl ? 'Vnesete svoj cenik' : 'Enter your price list', d: sl ? 'Skupine izdelkov, profili, barve, stekla, okovje, kljuke, police, senčila in storitve — z nabavnimi cenami in maržo. Pri vnosu vam pomagamo.' : 'Product groups, profiles, colours, glass, hardware, handles, sills, shading and services — with purchase prices and margin. We help you enter it.' },
@@ -526,11 +526,11 @@ export default function LandingPage() {
       <section className="bg-white">
         <div className={`${WRAP} ${SECTION}`}>
           <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">
-            {sl ? 'Kako lahko izgleda vaš prodajni proces oken' : 'What your window sales process could look like'}
+            {sl ? 'Manj administracije in več časa za prodajo' : 'Less admin and more time to sell'}
           </h2>
           <div className="mt-12 mx-auto max-w-[1180px] grid gap-5 md:grid-cols-2">
             <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: SOFT }}>
-              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'Brez uporabe Fenestia' : 'Without Fenestio'}</h3>
+              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'Brez Fenestia' : 'Without Fenestio'}</h3>
               <ul className="mt-6 space-y-3.5">
                 {before.map(x => (
                   <li key={x} className={`flex items-start gap-3 ${BODY}`} style={{ color: MUTED }}>
@@ -540,7 +540,7 @@ export default function LandingPage() {
               </ul>
             </div>
             <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: PANEL }}>
-              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'Z uporabo Fenestia' : 'With Fenestio'}</h3>
+              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'S Fenestiem' : 'With Fenestio'}</h3>
               <ul className="mt-6 space-y-3.5">
                 {after.map(x => (
                   <li key={x} className={`flex items-start gap-3 ${BODY}`}>
