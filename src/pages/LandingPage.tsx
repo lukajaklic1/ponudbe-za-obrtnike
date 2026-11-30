@@ -535,9 +535,9 @@ export default function LandingPage() {
                 {sl ? 'Konfigurator oken' : 'Window configurator'}
               </h1>
               {/* the reference stacks short lines here rather than running a paragraph */}
-              <p className="mt-7 text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5] max-w-[46ch]" style={{ color: INK }}>
-                {sl ? 'Stranke lahko same konfigurirajo okna na vaši spletni strani. Fenestio samodejno izračuna cene, pripravi in pošlje informativno ponudbo.'
-                    : 'Customers can configure the windows themselves on your website. Fenestio prices them automatically, prepares the offer and sends it.'}
+              <p className="mt-7 text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5] max-w-[46ch]" style={{ color: INK, fontWeight: 450 }}>
+                {sl ? 'Stranke lahko same skonfigurirajo okna na vaši spletni strani. Fenestio samodejno izračuna cene, ter pošlje informativno ponudbo vaši stranki.'
+                    : 'Customers can configure the windows themselves on your website. Fenestio prices them automatically and sends your customer an informative offer.'}
               </p>
               <div className="mt-10 flex flex-col sm:flex-row gap-3">
                 <Cta to="/register">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
