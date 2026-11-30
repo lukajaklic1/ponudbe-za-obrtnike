@@ -488,7 +488,7 @@ export default function LandingPage() {
       {/* ══ navbar: on the green, then light ══════════════════════════ */}
       <header className="sticky top-0 z-40 transition-colors duration-300"
         style={scrolled
-          ? { backgroundColor: 'rgba(255,255,255,0.68)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', borderBottom: `1px solid ${HAIR}` }
+          ? { backgroundColor: 'rgba(255,255,255,0.68)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', borderBottom: '1px solid transparent' }
           : { backgroundColor: 'transparent', borderBottom: '1px solid transparent' }}>
         <div className={`${WRAP} h-16 sm:h-20 flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-8 min-w-0">
@@ -524,11 +524,11 @@ export default function LandingPage() {
           </div>
         ))}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), #ffffff)' }} />
-        <section className={`relative ${WRAP} pt-14 sm:pt-24 pb-24 sm:pb-32`}>
-          <div className="grid gap-14 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
+        <section className={`relative ${WRAP} min-h-[92vh] flex items-center pt-10 sm:pt-14 pb-[112px] sm:pb-[132px]`}>
+          <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
-              <span className="inline-flex items-center h-12 px-6 rounded-full text-[17px] font-medium"
-                style={{ color: INK, border: '1px solid #cfe1f8', backgroundColor: 'rgba(255,255,255,0.88)', boxShadow: '0 6px 18px rgba(60,79,109,0.10), 0 1px 3px rgba(60,79,109,0.06)' }}>
+              <span className="inline-flex items-center h-[42px] px-5 rounded-full text-[17px] font-medium"
+                style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: 'rgba(255,255,255,0.90)', boxShadow: '0 4px 12px rgba(60,79,109,0.07)' }}>
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
               <h1 className="mt-10 sm:mt-12 text-[44px] leading-[1.05] sm:text-[62px] lg:text-[78px] lg:leading-[1.02] tracking-[-0.038em]" style={{ color: INK, fontWeight: 400 }}>
@@ -539,9 +539,11 @@ export default function LandingPage() {
                 {sl ? 'Stranke lahko same skonfigurirajo okna na vaši spletni strani. Fenestio samodejno izračuna cene, ter pošlje informativno ponudbo vaši stranki.'
                     : 'Customers can configure the windows themselves on your website. Fenestio prices them automatically and sends your customer an informative offer.'}
               </p>
-              <div className="mt-10 flex flex-col sm:flex-row gap-3">
+              <div className="mt-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-7">
                 <Cta to="/register">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
-                <Ghost href="#konfigurator">{sl ? 'Oglejte si konfigurator' : 'See the configurator'}</Ghost>
+                <a href="#konfigurator" className="inline-flex h-12 items-center gap-2 text-[16px] font-medium transition-opacity hover:opacity-60" style={{ color: INK }}>
+                  {sl ? 'Oglejte si konfigurator' : 'See the configurator'}<ArrowUpRight className="w-[18px] h-[18px]" />
+                </a>
               </div>
             </div>
 
@@ -588,24 +590,23 @@ export default function LandingPage() {
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-              <p className="mt-3 text-center text-[14.5px]" style={{ color: MUTED }}>
-                {[sl ? 'Stranka skonfigurira okno na vaši spletni strani' : 'The customer configures the window on your website',
-                  sl ? 'Ponudba se izračuna in pripravi sama' : 'The quote is priced and prepared by itself',
-                  sl ? 'Vse ponudbe na eni tabli, po statusih' : 'Every quote on one board, by status'][slide]}
-              </p>
             </div>
           </div>
 
-          <div className="mt-20 sm:mt-28 grid gap-10 sm:grid-cols-3 sm:gap-12">
-            {stats.map((st, i) => (
-              <Reveal key={st.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l' : ''}>
-                <p className="text-[52px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{st.n}</p>
-                <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch]" style={{ color: MUTED }}>{st.l}</p>
-              </Reveal>
-            ))}
-          </div>
         </section>
       </div>
+
+      {/* ══ the three numbers, under the hero and on their own ════════ */}
+      <section className={`${WRAP} py-20 sm:py-24`}>
+        <div className="grid gap-10 sm:grid-cols-3 sm:gap-12">
+          {stats.map((st, i) => (
+            <Reveal key={st.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l sm:border-[rgba(4,24,24,0.10)]' : ''}>
+              <p className="text-[52px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{st.n}</p>
+              <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch]" style={{ color: MUTED }}>{st.l}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
 
       {/* ══ before / with ═════════════════════════════════════════════ */}
       <section style={{ backgroundColor: SOFT }}>
