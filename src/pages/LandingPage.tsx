@@ -487,7 +487,7 @@ export default function LandingPage() {
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
               <h1 className="mt-10 sm:mt-12 text-[44px] leading-[1.05] sm:text-[62px] lg:text-[78px] lg:leading-[1.02] tracking-[-0.038em]" style={{ color: INK, fontWeight: 400 }}>
-                {sl ? <>Spletni konfigurator<br />oken</> : <>Online window<br />configurator</>}
+                {sl ? <>Spletni konfigurator<br />oken in vodenje prodaje</> : <>Online window configurator<br />and sales in one place</>}
               </h1>
               {/* the reference stacks short lines here rather than running a paragraph */}
               <p className="mt-7 text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5] max-w-[46ch]" style={{ color: INK, fontWeight: 450 }}>
