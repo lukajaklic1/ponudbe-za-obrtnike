@@ -63,13 +63,13 @@ const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
 const startOf = (n: number) => SCENES.slice(0, n).reduce((a, s) => a + s.dur, 0)
 
 const PRODUCTS = [
-  { k: 'win', sl: 'Okna', en: 'Windows', tpl: 'double_mullion' as WindowTemplate, w: 1500, h: 1200 },
+  { k: 'win', sl: 'Okna', en: 'Windows', tpl: 'double' as WindowTemplate, w: 1500, h: 1200 },
   { k: 'door', sl: 'Balkonska vrata', en: 'Balcony doors', tpl: 'door' as WindowTemplate, w: 900, h: 2100 },
   { k: 'roof', sl: 'Strešna okna', en: 'Roof windows', tpl: 'fixed' as WindowTemplate, w: 780, h: 1180 },
 ]
 const SASHES = [
   { k: 'one', sl: 'Enokrilno', en: 'Single', tpl: 'tilt_turn' as WindowTemplate, w: 900 },
-  { k: 'two', sl: 'Dvokrilno', en: 'Double', tpl: 'double_mullion' as WindowTemplate, w: 1500 },
+  { k: 'two', sl: 'Dvokrilno', en: 'Double', tpl: 'double' as WindowTemplate, w: 1500 },
   { k: 'three', sl: 'Trokrilno', en: 'Triple', tpl: 'triple' as WindowTemplate, w: 2100 },
 ]
 /** pct is the surcharge on the profiles, the same number the price list keeps for a colour */
@@ -180,6 +180,8 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
   const price = useMemo(() => {
     if (!sized) return null
     const spec = makeSpec(2, 'none', 'none', 'tilt_turn')
+    // the left sash opens, the right one opens and tilts — the same window the drawing shows
+    spec.main = [{ opening: 'turn', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }]
     const c = costWindow(specToLayout(spec), Number(w), Number(h), SAMPLE_PROFILE_PRICES.pvc, DEFAULT_PRICING, { colorPct: colour.pct })
     return c.price
   }, [w, h, sized, colour.pct])
@@ -248,7 +250,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
           })}
         </div>
         <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
-          <WindowDrawing template="double_mullion" width={Number(w) || 1200} height={Number(h) || 1000} size={128} frameColor={colour.hex} showDims />
+          <WindowDrawing template="double" width={Number(w) || 1200} height={Number(h) || 1000} size={128} frameColor={colour.hex} showDims />
         </div>
       </div>
     )
@@ -263,7 +265,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
           ))}
         </div>
         <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
-          <WindowDrawing template="double_mullion" width={1800} height={1400} size={128} frameColor={colour.hex} />
+          <WindowDrawing template="double" width={1800} height={1400} size={128} frameColor={colour.hex} />
         </div>
       </div>
     )
@@ -271,7 +273,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-5 items-center">
         <div className="rounded-xl p-4" style={{ backgroundColor: SOFT }}>
           {([[sl ? 'Mere' : 'Size', '1800 × 1400 mm'],
-             [sl ? 'Krila' : 'Sashes', sl ? 'Dvokrilno' : 'Double'],
+             [sl ? 'Krili' : 'Sashes', sl ? 'Odpiranje in kip / odpiranje' : 'Tilt & turn / turn'],
              [sl ? 'Barva' : 'Colour', sl ? 'Antracit' : 'Antracit'],
              [sl ? 'Steklo' : 'Glass', sl ? 'Troslojno' : 'Triple']] as const).map(([k, v]) => (
             <div key={k} className="flex items-baseline justify-between gap-4 py-1 text-[13px]">
@@ -280,7 +282,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
           ))}
         </div>
         <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
-          <WindowDrawing template="double_mullion" width={1800} height={1400} size={128} frameColor={colour.hex} showDims />
+          <WindowDrawing template="double" width={1800} height={1400} size={128} frameColor={colour.hex} showDims />
         </div>
       </div>
     )

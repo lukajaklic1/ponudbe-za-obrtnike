@@ -393,11 +393,31 @@ export default function LandingPage() {
   ]
 
   const before = sl
-    ? ['Nepopolna povpraševanja po e-pošti', 'Ročna priprava ponudb v Wordu ali Excelu', 'Zamudno izračunavanje cen', 'Nepregledno spremljanje ponudb in njihovih statusov', 'Ročno posodabljanje cenikov in predlog ponudb']
-    : ['Incomplete enquiries by e-mail', 'Quotes written by hand in Word or Excel', 'Working the prices out takes time', 'No clear view of the quotes and their statuses', 'Price lists and quote templates updated by hand']
+    ? ['Nepopolna povpraševanja po e-pošti',
+       'Zamudno usklajevanje zahtev s strankami',
+       'Ročna priprava in popravljanje ponudb',
+       'Zamudno izračunavanje cen',
+       'Nepregledno spremljanje ponudb in njihovih statusov',
+       'Ročno posodabljanje cenikov in predlog ponudb']
+    : ['Incomplete enquiries by e-mail',
+       'Working out what the customer wants takes time',
+       'Quotes written and corrected by hand',
+       'Working the prices out takes time',
+       'No clear view of the quotes and their statuses',
+       'Price lists and quote templates updated by hand']
   const after = sl
-    ? ['Strukturirana povpraševanja prek spletnega konfiguratorja', 'Samodejna priprava ponudb', 'Natančen izračun cen na podlagi vašega cenika', 'Centraliziran pregled in upravljanje vseh ponudb', 'Enotno upravljanje cenikov in prodajnih marž']
-    : ['Structured enquiries through the online configurator', 'Quotes prepared automatically', 'Exact prices worked out from your own price list', 'Every quote seen and managed in one place', 'Price lists and margins kept in one place']
+    ? ['Strukturirana povpraševanja prek spletnega konfiguratorja',
+       'Več časa za stranke, ki jih ponudba dejansko zanima',
+       'Samodejna priprava in enostavno urejanje ponudb',
+       'Avtomatiziran izračun cen na podlagi vašega cenika',
+       'Centraliziran pregled in upravljanje vseh ponudb',
+       'Enotno upravljanje cenikov in prodajnih marž']
+    : ['Structured enquiries through the online configurator',
+       'More time for the customers who are actually buying',
+       'Quotes prepared for you and easy to adjust',
+       'Prices worked out automatically from your own price list',
+       'Every quote seen and managed in one place',
+       'Price lists and margins kept in one place']
 
   const steps = [
     { n: '01', t: sl ? 'Vnesete svoj cenik' : 'Enter your price list', d: sl ? 'Skupine izdelkov, profili, barve, stekla, okovje, kljuke, police, senčila in storitve — z nabavnimi cenami in maržo. Pri vnosu vam pomagamo.' : 'Product groups, profiles, colours, glass, hardware, handles, sills, shading and services — with purchase prices and margin. We help you enter it.' },
