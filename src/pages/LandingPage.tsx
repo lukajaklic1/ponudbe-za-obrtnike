@@ -523,13 +523,13 @@ export default function LandingPage() {
       </section>
 
       {/* ══ before / with ═════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: SOFT }}>
+      <section className="bg-white">
         <div className={`${WRAP} ${SECTION}`}>
-          <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] font-medium tracking-[-0.025em]">
-            {sl ? 'Ista ponudba, dve poti' : 'The same quote, two ways'}
+          <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">
+            {sl ? 'Kako lahko izgleda vaš prodajni proces oken' : 'What your window sales process could look like'}
           </h2>
           <div className="mt-12 grid gap-5 md:grid-cols-2">
-            <div className="rounded-[24px] bg-white p-8 sm:p-10" style={{ borderTop: '3px solid rgba(4,24,24,0.2)', boxShadow: SHADOW }}>
+            <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: SOFT }}>
               <h3 className={H3}>{sl ? 'Brez Fenestia' : 'Without Fenestio'}</h3>
               <ul className="mt-6 space-y-3.5">
                 {before.map(x => (
@@ -539,7 +539,7 @@ export default function LandingPage() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: PANEL, borderTop: `3px solid ${GREEN}` }}>
+            <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: SOFT }}>
               <h3 className={H3}>{sl ? 'S Fenestiom' : 'With Fenestio'}</h3>
               <ul className="mt-6 space-y-3.5">
                 {after.map(x => (
