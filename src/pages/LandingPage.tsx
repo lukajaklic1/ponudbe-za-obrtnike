@@ -486,10 +486,11 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       {/* ══ navbar: on the green, then light ══════════════════════════ */}
-      <header className="sticky top-0 z-40 pt-3 sm:pt-5 pb-2">
-        <div className={`${WRAP}`}>
-        <div className="h-16 sm:h-[68px] px-4 sm:px-6 rounded-2xl flex items-center justify-between gap-4 transition-shadow duration-300"
-          style={{ backgroundColor: 'rgba(255,255,255,0.94)', backdropFilter: 'blur(14px)', border: `1px solid ${HAIR}`, boxShadow: scrolled ? SHADOW : '0 2px 10px rgba(60,79,109,0.06)' }}>
+      <header className="sticky top-0 z-40 transition-colors duration-300"
+        style={scrolled
+          ? { backgroundColor: 'rgba(255,255,255,0.68)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', borderBottom: `1px solid ${HAIR}` }
+          : { backgroundColor: 'transparent', borderBottom: '1px solid transparent' }}>
+        <div className={`${WRAP} h-16 sm:h-20 flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-8 min-w-0">
             <Link to="/" className="shrink-0" onClick={e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><AppLogo size="md" showName /></Link>
             <nav className="hidden lg:flex items-center gap-7">
@@ -511,11 +512,10 @@ export default function LandingPage() {
             <Cta to="/register" tone="ink" small>{sl ? 'Preizkusite' : 'Try it'}</Cta>
           </div>
         </div>
-        </div>
       </header>
 
       {/* ══ hero on the green ═════════════════════════════════════════ */}
-      <div className="relative overflow-hidden -mt-[92px] sm:-mt-[114px] pt-[92px] sm:pt-[114px] bg-white">
+      <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
         {TINTS.map((c, i) => (
           <div key={c.deep} className="pointer-events-none absolute inset-0 transition-opacity duration-[1200ms]" style={{ opacity: i === slide ? 1 : 0 }}>
             <div className="absolute inset-0" style={{ background: `linear-gradient(218deg, ${c.deep} 0%, ${c.deep} 14%, ${c.mid} 38%, ${c.pale} 62%, #f6fbff 80%, #ffffff 95%)` }} />
