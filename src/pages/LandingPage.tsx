@@ -480,13 +480,13 @@ export default function LandingPage() {
         ))}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), #ffffff)' }} />
         <section className={`relative ${WRAP} min-h-[92vh] flex items-center pt-10 sm:pt-14 pb-[112px] sm:pb-[132px]`}>
-          <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
+          <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
               <span className="inline-flex items-center h-[42px] px-7 rounded-full text-[17px] font-medium"
                 style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: 'rgba(255,255,255,0.90)', boxShadow: '0 4px 12px rgba(60,79,109,0.07)' }}>
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
-              <h1 className="mt-10 sm:mt-12 text-[34px] leading-[1.08] sm:text-[58px] sm:leading-[1.05] lg:text-[78px] lg:leading-[1.02] tracking-[-0.038em]" style={{ color: INK, fontWeight: 400 }}>
+              <h1 className="mt-10 sm:mt-12 text-[34px] leading-[1.08] sm:text-[58px] sm:leading-[1.05] lg:text-[74px] lg:leading-[1.03] tracking-[-0.036em]" style={{ color: INK, fontWeight: 400 }}>
                 {sl ? <>Spletni konfigurator{' '}<br className="hidden sm:inline" />oken in avtomatizirana{' '}<br className="hidden sm:inline" />priprava ponudb</> : <>Online window{' '}<br className="hidden sm:inline" />configurator and{' '}<br className="hidden sm:inline" />automatic quotes</>}
               </h1>
               {/* the reference stacks short lines here rather than running a paragraph */}
