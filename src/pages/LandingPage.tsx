@@ -527,7 +527,7 @@ export default function LandingPage() {
         <section className={`relative ${WRAP} min-h-[92vh] flex items-center pt-10 sm:pt-14 pb-[112px] sm:pb-[132px]`}>
           <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
-              <span className="inline-flex items-center h-[42px] px-5 rounded-full text-[17px] font-medium"
+              <span className="inline-flex items-center h-[42px] px-7 rounded-full text-[17px] font-medium"
                 style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: 'rgba(255,255,255,0.90)', boxShadow: '0 4px 12px rgba(60,79,109,0.07)' }}>
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
