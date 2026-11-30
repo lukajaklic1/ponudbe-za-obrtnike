@@ -6,7 +6,7 @@
 // One clock drives everything: the elapsed time inside the loop decides which step is open, where
 // the pointer stands and how many digits are typed, so nothing can drift out of step. It stops when
 // it is off screen and holds still for anyone who asked their system not to animate.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Check, Inbox } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
 import { costWindow, specToLayout, makeSpec, DEFAULT_PRICING, SAMPLE_PROFILE_PRICES } from '../../lib/costing'
@@ -152,18 +152,20 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
     const a = el.getBoundingClientRect(), b = card.getBoundingClientRect()
     return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 }
   }
-  useEffect(() => {
+  // placed before the browser paints, so neither of them is ever seen in the corner first
+  useLayoutEffect(() => {
     const p = hand.current, s = spot()
     if (!p || !s) return
     p.style.left = `${s.x}px`
     p.style.top = `${s.y}px`
   })
   // the ring is placed once, when the press happens, and stays there while it fades
-  useEffect(() => {
+  useLayoutEffect(() => {
     const r = ring.current, s = spot()
     if (!r || !s) return
-    r.style.left = `${s.x}px`
-    r.style.top = `${s.y}px`
+    // the arrow is drawn down and right from its tip, so the ring goes round the tip itself
+    r.style.left = `${s.x + 2}px`
+    r.style.top = `${s.y + 2}px`
     // only when a new press begins
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pressId])
