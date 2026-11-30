@@ -12,7 +12,7 @@ import '@fontsource-variable/geist'
 import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowUpRight, Check, X, MonitorSmartphone, FileText, Calculator, BarChart3, History, Users,
+  ArrowRight, Check, X, MonitorSmartphone, FileText, Calculator, BarChart3, History, Users,
   Ruler, Layers, Globe, ShieldCheck, Database, Lock, Pencil, Send, Trophy, Inbox, Download, ChevronDown,
 } from 'lucide-react'
 import AppLogo from '../components/ui/AppLogo'
@@ -65,7 +65,7 @@ function Cta({ to, children, tone = 'green', small = false }: { to: string; chil
   return (
     <Link to={to} style={style}
       className={`inline-flex items-center gap-2 rounded-lg font-medium transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#266df0] ${small ? 'h-10 pl-4 pr-3.5 text-[15px]' : 'h-12 pl-6 pr-5 text-[16px]'}`}>
-      {children}<ArrowUpRight className={small ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />
+      {children}<ArrowRight className={small ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />
     </Link>
   )
 }
@@ -74,7 +74,7 @@ function Ghost({ href, children, on = 'light' }: { href: string; children: React
   return (
     <a href={href} className="inline-flex h-12 items-center gap-2 rounded-lg px-6 text-[16px] font-medium border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#266df0]"
       style={on === 'dark' ? { borderColor: 'rgba(223,249,249,0.28)', color: ON_DARK } : { borderColor: 'rgba(4,24,24,0.18)', color: INK }}>
-      {children}<ArrowUpRight className="w-[18px] h-[18px]" />
+      {children}<ArrowRight className="w-[18px] h-[18px]" />
     </a>
   )
 }
@@ -487,7 +487,7 @@ export default function LandingPage() {
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
               <h1 className="mt-10 sm:mt-12 text-[44px] leading-[1.05] sm:text-[62px] lg:text-[78px] lg:leading-[1.02] tracking-[-0.038em]" style={{ color: INK, fontWeight: 400 }}>
-                {sl ? 'Konfigurator oken' : 'Window configurator'}
+                {sl ? <>Spletni konfigurator<br />oken</> : <>Online window<br />configurator</>}
               </h1>
               {/* the reference stacks short lines here rather than running a paragraph */}
               <p className="mt-7 text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5] max-w-[46ch]" style={{ color: INK, fontWeight: 450 }}>
@@ -495,9 +495,9 @@ export default function LandingPage() {
                     : 'Customers can configure the windows themselves on your website. Fenestio prices them automatically and sends your customer an informative offer.'}
               </p>
               <div className="mt-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-7">
-                <Cta to="/register">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
+                <Cta to="/register" tone="ink">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
                 <a href="#konfigurator" className="inline-flex h-12 items-center gap-2 text-[16px] font-medium transition-opacity hover:opacity-60" style={{ color: INK }}>
-                  {sl ? 'Oglejte si konfigurator' : 'See the configurator'}<ArrowUpRight className="w-[18px] h-[18px]" />
+                  {sl ? 'Oglejte si konfigurator' : 'See the configurator'}<ArrowRight className="w-[18px] h-[18px]" />
                 </a>
               </div>
             </div>
