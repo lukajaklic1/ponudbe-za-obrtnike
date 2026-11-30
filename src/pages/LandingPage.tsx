@@ -38,7 +38,14 @@ const SHADOW = '0 12px 40px rgba(60,79,109,0.10), 0 2px 8px rgba(60,79,109,0.05)
 const SHADOW_LIFT = '0 40px 90px rgba(0,0,0,0.45)'
 const FONT = "'Geist Variable', Inter, ui-sans-serif, system-ui, sans-serif"
 
-const WRAP = 'max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16'
+/** the hero canvas: deepest in the top right corner, gone by the bottom left; a different hue per picture */
+const TINTS = [
+  { deep: '#74b0f6', mid: '#a8d0fb', pale: '#dcecfd', bloom: 'rgba(104,165,246,0.46)' },
+  { deep: '#6fc4de', mid: '#a4dcef', pale: '#dcf1f8', bloom: 'rgba(88,190,219,0.44)' },
+  { deep: '#7fd0a9', mid: '#aee0ca', pale: '#dff4ea', bloom: 'rgba(100,198,152,0.42)' },
+]
+
+const WRAP = 'max-w-[1730px] mx-auto px-6 sm:px-10 lg:px-16'
 const SECTION = 'py-20 sm:py-28'
 const H2 = 'text-[30px] leading-[1.14] sm:text-[40px] sm:leading-[1.12] font-medium tracking-[-0.025em]'
 const H3 = 'text-[20px] leading-7 sm:text-[24px] sm:leading-8 font-medium tracking-[-0.015em]'
@@ -170,7 +177,7 @@ export default function LandingPage() {
 
   /* ── drawn pieces of the interface ──────────────────────────────── */
   const PositionCard = () => (
-    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW_LIFT }}>
+    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
       {/* header: which position this is, and where it stands */}
       <div className="flex items-center justify-between gap-3">
         <span className="text-[14px] font-medium">{sl ? 'Pozicija 1 od 3' : 'Position 1 of 3'}</span>
@@ -216,7 +223,7 @@ export default function LandingPage() {
 
   /** the configurator, as the customer meets it on the supplier's own website */
   const ConfigCard = () => (
-    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW_LIFT }}>
+    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[14px] font-medium">{sl ? 'Koliko kril naj ima vaše okno?' : 'How many sashes should it have?'}</span>
         <span className="text-[11px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 2 od 15' : 'Step 2 of 15'}</span>
@@ -253,7 +260,7 @@ export default function LandingPage() {
 
   /** every quote of the business on one board, by status */
   const BoardCard = () => (
-    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW_LIFT }}>
+    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
       <div className="flex items-baseline justify-between gap-3 mb-4">
         <span className="text-[14px] font-medium">{sl ? 'Ponudbe' : 'Quotes'}</span>
         <span className="text-[11px]" style={{ color: MUTED }}>{sl ? '9 ponudb · 34.120 €' : '9 quotes · 34.120 €'}</span>
@@ -479,62 +486,62 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       {/* ══ navbar: on the green, then light ══════════════════════════ */}
-      <header className="sticky top-0 z-40 transition-colors duration-300"
-        style={scrolled
-          ? { backgroundColor: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(12px)', borderBottom: `1px solid ${HAIR}` }
-          : { backgroundColor: 'transparent', borderBottom: '1px solid transparent' }}>
-        <div className={`${WRAP} h-16 sm:h-20 flex items-center justify-between gap-4`}>
-          <Link to="/" className="shrink-0" onClick={e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><AppLogo size="md" showName dark={!scrolled} /></Link>
-          <div className="flex items-center gap-1 sm:gap-3">
-            <LangMenu lang={sl ? 'sl' : 'en'} setLang={setLang} onDark={!scrolled} />
-            <Link to="/login" className="hidden sm:inline-flex h-10 px-3 items-center rounded-lg text-[15px] font-medium transition-colors"
-              style={{ color: scrolled ? INK : ON_DARK }}>{sl ? 'Prijava' : 'Log in'}</Link>
-            <Cta to="/register" tone={scrolled ? 'ink' : 'green'} small>{sl ? 'Preizkusite' : 'Try it'}</Cta>
+      <header className="sticky top-0 z-40 pt-3 sm:pt-5 pb-2">
+        <div className={`${WRAP}`}>
+        <div className="h-16 sm:h-[68px] px-4 sm:px-6 rounded-2xl flex items-center justify-between gap-4 transition-shadow duration-300"
+          style={{ backgroundColor: 'rgba(255,255,255,0.94)', backdropFilter: 'blur(14px)', border: `1px solid ${HAIR}`, boxShadow: scrolled ? SHADOW : '0 2px 10px rgba(60,79,109,0.06)' }}>
+          <div className="flex items-center gap-8 min-w-0">
+            <Link to="/" className="shrink-0" onClick={e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><AppLogo size="md" showName /></Link>
+            <nav className="hidden lg:flex items-center gap-7">
+              {([['#konfigurator', 'Konfigurator', 'Configurator'],
+                 ['#ponudbe', 'Ponudbe', 'Quotes'],
+                 ['#kalkulacija', 'Kalkulacija', 'Calculation'],
+                 ['#porocila', 'Poročila', 'Reports'],
+                 ['#cena', 'Cena', 'Pricing']] as const).map(([href, s, e]) => (
+                <a key={href} href={href} className="text-[15px] font-medium whitespace-nowrap transition-opacity hover:opacity-60" style={{ color: INK }}>
+                  {sl ? s : e}
+                </a>
+              ))}
+            </nav>
           </div>
+          <div className="flex items-center gap-1 sm:gap-3">
+            <LangMenu lang={sl ? 'sl' : 'en'} setLang={setLang} onDark={false} />
+            <Link to="/login" className="hidden sm:inline-flex h-10 px-3 items-center rounded-lg text-[15px] font-medium transition-colors"
+              style={{ color: INK }}>{sl ? 'Prijava' : 'Log in'}</Link>
+            <Cta to="/register" tone="ink" small>{sl ? 'Preizkusite' : 'Try it'}</Cta>
+          </div>
+        </div>
         </div>
       </header>
 
       {/* ══ hero on the green ═════════════════════════════════════════ */}
-      <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20" style={{ backgroundColor: DARK }}>
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(1200px 620px at 78% 2%, rgba(161,237,134,0.20), rgba(7,41,40,0) 70%)' }} />
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(1000px 560px at 10% 96%, rgba(96,214,202,0.14), rgba(7,41,40,0) 68%)' }} />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56" style={{ background: 'linear-gradient(180deg, rgba(7,41,40,0), rgba(4,26,26,0.55))' }} />
-        <section className={`relative ${WRAP} pt-8 sm:pt-12 pb-20 sm:pb-24`}>
+      <div className="relative overflow-hidden -mt-[92px] sm:-mt-[114px] pt-[92px] sm:pt-[114px] bg-white">
+        {TINTS.map((c, i) => (
+          <div key={c.deep} className="pointer-events-none absolute inset-0 transition-opacity duration-[1200ms]" style={{ opacity: i === slide ? 1 : 0 }}>
+            <div className="absolute inset-0" style={{ background: `linear-gradient(218deg, ${c.deep} 0%, ${c.deep} 14%, ${c.mid} 38%, ${c.pale} 62%, #f6fbff 80%, #ffffff 95%)` }} />
+            <div className="absolute inset-0" style={{ background: `radial-gradient(1400px 1000px at 78% 18%, ${c.bloom}, rgba(255,255,255,0) 64%)` }} />
+            <div className="absolute inset-0" style={{ background: 'radial-gradient(900px 520px at 6% 88%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%)' }} />
+          </div>
+        ))}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), #ffffff)' }} />
+        <section className={`relative ${WRAP} pt-14 sm:pt-24 pb-24 sm:pb-32`}>
           <div className="grid gap-14 xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
-              <span className="inline-flex items-center h-9 px-4 rounded-full text-[11.5px] font-medium uppercase tracking-[0.12em]"
-                style={{ color: ON_DARK, border: `1px solid ${ON_DARK_HAIR}`, backgroundColor: 'rgba(223,249,249,0.06)' }}>
-                {sl ? 'Programska oprema za ponudnike oken' : 'Software for window suppliers'}
+              <span className="inline-flex items-center h-12 px-6 rounded-full text-[17px] font-medium"
+                style={{ color: INK, border: '1px solid #a9c9f2', backgroundColor: 'rgba(255,255,255,0.80)' }}>
+                {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
-              <h1 className="mt-6 text-[36px] leading-[1.08] sm:text-[48px] lg:text-[58px] lg:leading-[1.06] tracking-[-0.03em]" style={{ color: ON_DARK, fontWeight: 450 }}>
-                {sl ? 'Spletni konfigurator oken, avtomatizirana priprava ponudb in upravljanje prodaje'
-                    : 'An online window configurator, automated quotes and sales management'}
+              <h1 className="mt-10 sm:mt-12 text-[44px] leading-[1.05] sm:text-[62px] lg:text-[78px] lg:leading-[1.02] tracking-[-0.038em]" style={{ color: INK, fontWeight: 400 }}>
+                {sl ? 'Konfigurator oken' : 'Window configurator'}
               </h1>
               {/* the reference stacks short lines here rather than running a paragraph */}
-              <div className="mt-7 space-y-2 text-[18px] leading-[1.5] sm:text-[20px] sm:leading-[1.5] max-w-[56ch]" style={{ color: 'rgba(223,249,249,0.88)' }}>
-                {(sl ? [
-                  'Stranke lahko same konfigurirajo okna na vaši spletni strani.',
-                  'Fenestio samodejno izračuna cene in pripravi informativno ponudbo.',
-                  'Vse pripravljene ponudbe so dostopne v spletni aplikaciji.',
-                  'Ponudbe lahko urejate, prilagajate in spremljate njihov status.',
-                ] : [
-                  'Customers can configure the windows themselves on your website.',
-                  'Fenestio prices them automatically and prepares an informative offer.',
-                  'Every prepared quote is available in the web app.',
-                  'You can edit and adjust the quotes and follow their status.',
-                ]).map(line => <p key={line}>{line}</p>)}
-              </div>
+              <p className="mt-7 text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5] max-w-[46ch]" style={{ color: INK }}>
+                {sl ? 'Stranke lahko same konfigurirajo okna na vaši spletni strani. Fenestio samodejno izračuna cene, pripravi in pošlje informativno ponudbo.'
+                    : 'Customers can configure the windows themselves on your website. Fenestio prices them automatically, prepares the offer and sends it.'}
+              </p>
               <div className="mt-10 flex flex-col sm:flex-row gap-3">
                 <Cta to="/register">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
-                <Ghost href="#konfigurator" on="dark">{sl ? 'Oglejte si konfigurator' : 'See the configurator'}</Ghost>
-              </div>
-              <div className="mt-9 inline-flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl px-4 py-3" style={{ backgroundColor: 'rgba(223,249,249,0.07)' }}>
-                {(sl ? ['14 dni brezplačno', 'Brez kreditne kartice', 'Brez stroškov namestitve']
-                     : ['14 days free', 'No credit card', 'No setup cost']).map(x => (
-                  <span key={x} className="flex items-center gap-2 text-[13px]" style={{ color: ON_DARK }}>
-                    <Check className="w-3.5 h-3.5" style={{ color: LIME }} />{x}
-                  </span>
-                ))}
+                <Ghost href="#konfigurator">{sl ? 'Oglejte si konfigurator' : 'See the configurator'}</Ghost>
               </div>
             </div>
 
@@ -554,7 +561,7 @@ export default function LandingPage() {
                     {s.node}
                     {s.pills.map(pill => (
                       <span key={pill.t} className={`hidden sm:inline-flex absolute ${pill.pos} items-center gap-2 h-10 px-4 rounded-full text-[13px] font-medium whitespace-nowrap`}
-                        style={{ backgroundColor: pill.lime ? LIME : '#ffffff', color: INK, boxShadow: '0 14px 34px -12px rgba(0,0,0,0.55)' }}>
+                        style={{ backgroundColor: pill.lime ? LIME : '#ffffff', color: INK, border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
                         <pill.i className="w-4 h-4 shrink-0" strokeWidth={1.7} style={{ color: pill.lime ? INK : BLUE }} />
                         {pill.t}
                       </span>
@@ -566,22 +573,22 @@ export default function LandingPage() {
               {/* which of the three is on, and what it says */}
               <div className="mt-9 flex items-center justify-center gap-4">
                 <button type="button" onClick={() => goSlide(slide - 1)} aria-label={sl ? 'Prejšnja slika' : 'Previous picture'}
-                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-white/10" style={{ color: ON_DARK_MUTED }}>
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <span className="flex items-center gap-2">
                   {[0, 1, 2].map(i => (
                     <button key={i} type="button" onClick={() => goSlide(i)} aria-label={`${i + 1}`}
                       className="h-[3px] rounded-full transition-all duration-300"
-                      style={{ width: i === slide ? 34 : 18, backgroundColor: i === slide ? LIME : 'rgba(223,249,249,0.28)' }} />
+                      style={{ width: i === slide ? 34 : 18, backgroundColor: i === slide ? INK : 'rgba(4,24,24,0.18)' }} />
                   ))}
                 </span>
                 <button type="button" onClick={() => goSlide(slide + 1)} aria-label={sl ? 'Naslednja slika' : 'Next picture'}
-                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-white/10" style={{ color: ON_DARK_MUTED }}>
+                  className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-              <p className="mt-3 text-center text-[14.5px]" style={{ color: ON_DARK_MUTED }}>
+              <p className="mt-3 text-center text-[14.5px]" style={{ color: MUTED }}>
                 {[sl ? 'Stranka skonfigurira okno na vaši spletni strani' : 'The customer configures the window on your website',
                   sl ? 'Ponudba se izračuna in pripravi sama' : 'The quote is priced and prepared by itself',
                   sl ? 'Vse ponudbe na eni tabli, po statusih' : 'Every quote on one board, by status'][slide]}
@@ -592,8 +599,8 @@ export default function LandingPage() {
           <div className="mt-20 sm:mt-28 grid gap-10 sm:grid-cols-3 sm:gap-12">
             {stats.map((st, i) => (
               <Reveal key={st.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l' : ''}>
-                <p className="text-[52px] leading-none font-medium tracking-[-0.04em] whitespace-nowrap" style={{ color: LIME }}>{st.n}</p>
-                <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch]" style={{ color: ON_DARK_MUTED }}>{st.l}</p>
+                <p className="text-[52px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{st.n}</p>
+                <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch]" style={{ color: MUTED }}>{st.l}</p>
               </Reveal>
             ))}
           </div>
@@ -853,7 +860,7 @@ export default function LandingPage() {
       </section>
 
       {/* ══ quotes ════════════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: PANEL }}>
+      <section id="ponudbe" className="scroll-mt-24" style={{ backgroundColor: PANEL }}>
         <div className={`${WRAP} ${SECTION}`}>
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
             <div className="max-w-[52ch]">
@@ -930,7 +937,7 @@ export default function LandingPage() {
       </section>
 
       {/* ══ reports ═══════════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: SOFT }}>
+      <section id="porocila" className="scroll-mt-24" style={{ backgroundColor: SOFT }}>
         <div className={`${WRAP} ${SECTION}`}>
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
             <div className="max-w-[52ch]">
