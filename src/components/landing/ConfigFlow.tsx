@@ -247,7 +247,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
             )
           })}
         </div>
-        <div className="w-[146px] h-[158px] flex items-center justify-center">
+        <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
           <WindowDrawing template="double_mullion" width={Number(w) || 1200} height={Number(h) || 1000} size={128} frameColor={colour.hex} showDims />
         </div>
       </div>
@@ -262,7 +262,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
             </div>
           ))}
         </div>
-        <div className="w-[146px] h-[158px] flex items-center justify-center">
+        <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
           <WindowDrawing template="double_mullion" width={1800} height={1400} size={128} frameColor={colour.hex} />
         </div>
       </div>
@@ -279,7 +279,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
             </div>
           ))}
         </div>
-        <div className="w-[146px] h-[158px] flex items-center justify-center">
+        <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
           <WindowDrawing template="double_mullion" width={1800} height={1400} size={128} frameColor={colour.hex} showDims />
         </div>
       </div>
