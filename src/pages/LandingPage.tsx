@@ -549,7 +549,7 @@ export default function LandingPage() {
             { h: sl ? 'Spletni konfigurator' : 'Online configurator',
               p: sl ? 'Omogočite strankam, da samostojno konfigurirajo okna in pridobijo informativno ponudbo neposredno na vaši spletni strani. Konfigurator prilagodite svoji blagovni znamki, ponudbi izdelkov in ceniku.'
                     : 'Let your customers configure windows themselves and get an informative offer straight from your own website. The configurator takes your branding, your range and your price list.' },
-            { h: sl ? 'Ponudbe in prodaja' : 'Quotes and sales',
+            { h: sl ? 'Upravljanje ponudb' : 'Managing the quotes',
               p: sl ? 'Samodejno pripravite ponudbe na podlagi prejetih povpraševanj, jih enostavno posodabljajte in prilagajajte zahtevam strank. Spremljajte statuse ponudb, usklajevanje s strankami in realizacijo prodaje na enem mestu.'
                     : 'Quotes are prepared for you from the enquiries that come in, and they stay easy to update and adjust to what the customer asks for. Follow the statuses, the back and forth and the jobs won, all in one place.' },
             { h: sl ? 'Ceniki in kalkulacije' : 'Price lists and calculations',
