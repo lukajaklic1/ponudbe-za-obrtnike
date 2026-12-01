@@ -18,6 +18,7 @@ import {
 import AppLogo from '../components/ui/AppLogo'
 import WindowDrawing from '../components/WindowDrawing'
 import ConfigFlow from '../components/landing/ConfigFlow'
+import ConfigWide from '../components/landing/ConfigWide'
 import { useLanguage } from '../hooks/useLanguage'
 
 /* ── tokens ─────────────────────────────────────────────────────────── */
@@ -570,43 +571,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ══ before / with ═════════════════════════════════════════════ */}
-      <section className="bg-white">
-        <div className={`${WRAP} ${SECTION}`}>
-          <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">
-            {sl ? 'Manj administracije in več časa za prodajo' : 'Less admin and more time to sell'}
-          </h2>
-          <div className="mt-12 mx-auto max-w-[1180px] grid gap-5 md:grid-cols-2">
-            <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: SOFT }}>
-              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'Brez Fenestia' : 'Without Fenestio'}</h3>
-              <ul className="mt-6 space-y-3.5">
-                {before.map(x => (
-                  <li key={x} className={`flex items-start gap-3 ${BODY}`} style={{ color: MUTED }}>
-                    <X className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: 'rgba(4,24,24,0.35)' }} />{x}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: PANEL }}>
-              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'S Fenestiem' : 'With Fenestio'}</h3>
-              <ul className="mt-6 space-y-3.5">
-                {after.map(x => (
-                  <li key={x} className={`flex items-start gap-3 ${BODY}`}>
-                    <Check className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: '#00a35f' }} />{x}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ══ chapter: the configurator ════════════════════════════════════════════ */}
       <section id="konfigurator" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
-        <div className="h-px w-full mb-14 sm:mb-20" style={{ backgroundColor: HAIR }} />
-        <p className="text-center text-[12px] font-medium uppercase tracking-[0.14em]" style={{ color: MUTED }}>{sl ? 'Spletni konfigurator' : 'Online configurator'}</p>
-        <h2 className="mx-auto mt-6 max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Vaša spletna stran začne prodajati' : 'Your website starts doing the selling'}</h2>
+        <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Naj vaša spletna stran začne prodajati sama' : 'Let your website start doing the selling'}</h2>
         <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Konfigurator stoji na vaši spletni strani, dela po vašem ceniku in nosi vaš logotip.' : 'The configurator sits on your own website, works from your price list and carries your logo.'}</p>
+      </section>
+
+      {/* ══ the configurator, right across the screen ════════════════ */}
+      <section className="pt-12 sm:pt-16 pb-6 sm:pb-10">
+        <ConfigWide lang={sl ? 'sl' : 'en'} />
       </section>
 
       {/* ══ configurator ══════════════════════════════════════════════ */}
@@ -752,9 +725,7 @@ export default function LandingPage() {
 
       {/* ══ chapter: the quotes ════════════════════════════════════════════ */}
       <section id="ponudbe" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
-        <div className="h-px w-full mb-14 sm:mb-20" style={{ backgroundColor: HAIR }} />
-        <p className="text-center text-[12px] font-medium uppercase tracking-[0.14em]" style={{ color: MUTED }}>{sl ? 'Ponudbe' : 'Quotes'}</p>
-        <h2 className="mx-auto mt-6 max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Od povpraševanja do izdane ponudbe' : 'From the enquiry to the issued quote'}</h2>
+        <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Od povpraševanja do izdane ponudbe' : 'From the enquiry to the issued quote'}</h2>
         <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Ponudba nastane iz povpraševanja, vi jo uredite in izdate — in ves čas veste, kje stoji.' : 'The quote comes out of the enquiry, you adjust it and issue it — and you always know where it stands.'}</p>
       </section>
 
@@ -863,9 +834,7 @@ export default function LandingPage() {
 
       {/* ══ chapter: the price list ════════════════════════════════════════════ */}
       <section id="kalkulacija" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
-        <div className="h-px w-full mb-14 sm:mb-20" style={{ backgroundColor: HAIR }} />
-        <p className="text-center text-[12px] font-medium uppercase tracking-[0.14em]" style={{ color: MUTED }}>{sl ? 'Cenik in kalkulacija' : 'Price list and calculation'}</p>
-        <h2 className="mx-auto mt-6 max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Vaše cene, vaša marža, vsaka številka preverljiva' : 'Your prices, your margin, every number checkable'}</h2>
+        <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Vaše cene, vaša marža, vsaka številka preverljiva' : 'Your prices, your margin, every number checkable'}</h2>
         <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Cenik nastavite enkrat; po njem se računa vsaka ponudba, vi pa vidite, iz česa je cena sestavljena.' : 'Set the price list once; every quote is priced from it, and you can see what each price is made of.'}</p>
       </section>
 
@@ -908,6 +877,37 @@ export default function LandingPage() {
               {sl ? 'Konfigurator in ponudbe računajo iz istega cenika — spremenite ga enkrat in velja povsod.'
                   : 'The configurator and the quotes price from the same list — change it once and it applies everywhere.'}
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ══ before / with ═════════════════════════════════════════════ */}
+      <section className="bg-white">
+        <div className={`${WRAP} ${SECTION}`}>
+          <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">
+            {sl ? 'Manj administracije in več časa za prodajo' : 'Less admin and more time to sell'}
+          </h2>
+          <div className="mt-12 mx-auto max-w-[1180px] grid gap-5 md:grid-cols-2">
+            <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: SOFT }}>
+              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'Brez Fenestia' : 'Without Fenestio'}</h3>
+              <ul className="mt-6 space-y-3.5">
+                {before.map(x => (
+                  <li key={x} className={`flex items-start gap-3 ${BODY}`} style={{ color: MUTED }}>
+                    <X className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: 'rgba(4,24,24,0.35)' }} />{x}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-[24px] p-8 sm:p-10" style={{ backgroundColor: PANEL }}>
+              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'S Fenestiem' : 'With Fenestio'}</h3>
+              <ul className="mt-6 space-y-3.5">
+                {after.map(x => (
+                  <li key={x} className={`flex items-start gap-3 ${BODY}`}>
+                    <Check className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: '#00a35f' }} />{x}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </section>
