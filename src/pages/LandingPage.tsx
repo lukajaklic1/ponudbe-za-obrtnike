@@ -547,14 +547,14 @@ export default function LandingPage() {
         <div className="mt-6 sm:mt-10 px-2 sm:px-6 grid gap-12 md:grid-cols-3 md:gap-20 lg:gap-28">
           {([
             { h: sl ? 'Spletni konfigurator' : 'Online configurator',
-              p: sl ? 'Stranka sama sestavi okno na vaši spletni strani: izdelek, število kril, mere, barvo, steklo, okovje in senčila. Konfigurator dela po vašem ceniku in nosi vaš logotip, zato povpraševanje pride skonfigurirano in že ovrednoteno — ne kot opis v e-pošti.'
-                    : 'The customer builds the window on your own website: the product, the sashes, the sizes, the colour, the glass, the hardware and the shading. The configurator works from your price list and carries your logo, so the enquiry arrives configured and already priced — not as a description in an e-mail.' },
-            { h: sl ? 'Ponudbe' : 'Quotes',
-              p: sl ? 'Iz povpraševanja nastane ponudba s pozicijami, cenami in popusti; vi jo samo pregledate, po potrebi popravite in izdate. Kje stoji katera, vidite na tabli po osmih statusih, vsaka sprememba pa ostane zapisana z imenom in uro — tudi čez pol leta veste, kdo je kaj spremenil.'
-                    : 'The enquiry becomes a quote with its positions, prices and discounts; you check it, adjust what you want and issue it. Where each one stands is on a board of eight statuses, and every change stays on the record with a name and a time — six months later you still know who changed what.' },
-            { h: sl ? 'Cenik in kalkulacija' : 'Price list and calculation',
-              p: sl ? 'Vaše nabavne cene in marže na enem mestu: profili, barve, stekla, okovje, kljuke, police, senčila in storitve. Vsaka cena se izračuna iz njih — profil po metrih, steklo po kvadratih, okovje po krilih — in vsako postavko lahko preverite do zadnjega centa.'
-                    : 'Your purchase prices and margins in one place: profiles, colours, glass, hardware, handles, sills, shading and services. Every price is worked out from them — the profile by the metre, the glass by the square metre, the hardware by the sash — and every line can be checked to the last cent.' },
+              p: sl ? 'Omogočite strankam, da samostojno konfigurirajo okna in pridobijo informativno ponudbo neposredno na vaši spletni strani. Konfigurator prilagodite svoji blagovni znamki, ponudbi izdelkov in ceniku.'
+                    : 'Let your customers configure windows themselves and get an informative offer straight from your own website. The configurator takes your branding, your range and your price list.' },
+            { h: sl ? 'Upravljanje ponudb in prodaje' : 'Quotes and sales',
+              p: sl ? 'Samodejno pripravite ponudbe na podlagi prejetih povpraševanj, jih enostavno posodabljajte in prilagajajte zahtevam strank. Spremljajte statuse ponudb, usklajevanje s strankami in realizacijo prodaje na enem mestu.'
+                    : 'Quotes are prepared for you from the enquiries that come in, and they stay easy to update and adjust to what the customer asks for. Follow the statuses, the back and forth and the jobs won, all in one place.' },
+            { h: sl ? 'Ceniki in kalkulacije' : 'Price lists and calculations',
+              p: sl ? 'Upravljajte nabavne cene, prodajne marže, materiale, dodatke in storitve na enem mestu. Avtomatizirajte izračun prodajnih cen in ohranite popoln pregled nad kalkulacijami.'
+                    : 'Keep your purchase prices, margins, materials, extras and services in one place. The sale prices are worked out for you, and every calculation stays open to look at.' },
           ] as const).map(x => (
             <Reveal key={x.h}>
               <h3 className="text-[24px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{x.h}</h3>
