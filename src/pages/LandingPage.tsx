@@ -459,7 +459,7 @@ export default function LandingPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       {/* ══ navbar: on the green, then light ══════════════════════════ */}
       <header className="sticky top-0 z-40 transition-colors duration-300"
         style={scrolled

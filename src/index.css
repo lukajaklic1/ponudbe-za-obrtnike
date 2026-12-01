@@ -104,6 +104,14 @@ html {
   font-feature-settings: 'cv01', 'cv02', 'cv03', 'cv04', 'cv09', 'cv10';
 }
 
+/* The public pages are set in Geist. The rule above is a universal selector, which overrides
+   inheritance on every element, so the public page needs a rule of its own to win it back. */
+.fen-public,
+.fen-public * {
+  font-family: 'Geist Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: normal;
+}
+
 /* Browsers dim disabled selects (opacity .7) and keep the arrow — read-only selects
    should look exactly like the read-only inputs next to them. */
 select:disabled {
