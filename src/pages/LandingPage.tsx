@@ -573,6 +573,54 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ══ the three things it does, one panel under the other ══════ */}
+      <section className={`${WRAP} ${SECTION}`}>
+        <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">
+          {sl ? 'Od povpraševanja do izdane ponudbe' : 'From the enquiry to the issued quote'}
+        </h2>
+        <p className={`mx-auto mt-6 max-w-[62ch] text-center ${LEAD}`} style={{ color: MUTED }}>
+          {sl ? 'Vse, kar se zgodi med tem, ko stranka pride na vašo spletno stran, in tem, ko ji pošljete ponudbo.'
+              : 'Everything that happens between the customer landing on your website and the quote going out.'}
+        </p>
+
+        <div className="mt-14 sm:mt-16 space-y-5">
+          {([
+            { k: 'config',
+              tag: sl ? 'Spletni konfigurator' : 'Online configurator',
+              h: sl ? 'Stranka sestavi okno, vi dobite vse podatke' : 'The customer builds the window, you get every detail',
+              p: sl ? 'Konfigurator stoji na vaši spletni strani. Stranka izbere izdelek, število kril, mere, barvo, steklo in senčila — povpraševanje pride kot skonfigurirano okno in ne kot opis v e-pošti.'
+                    : 'The configurator sits on your own website. The customer picks the product, the sashes, the sizes, the colour, the glass and the shading — the enquiry arrives as a configured window, not as a description in an e-mail.',
+              art: <Shot src="/slike/konfigurator-izbira.jpg" alt={sl ? 'Konfigurator na spletni strani' : 'The configurator on the website'} /> },
+            { k: 'quotes',
+              tag: sl ? 'Ponudbe' : 'Quotes',
+              h: sl ? 'Ponudba nastane iz povpraševanja' : 'The quote is built from the enquiry',
+              p: sl ? 'Vsako povpraševanje je že ponudba: pozicije, cene in popusti so pripravljeni, vi jih samo pregledate in izdate. Kje stoji katera ponudba, vidite na eni tabli, vsaka sprememba pa ostane zapisana.'
+                    : 'Every enquiry is already a quote: the positions, the prices and the discounts are prepared, you only check them and issue it. Where each quote stands is on one board, and every change stays on the record.',
+              art: <BoardCard /> },
+            { k: 'prices',
+              tag: sl ? 'Cenik in kalkulacija' : 'Price list and calculation',
+              h: sl ? 'Cene iz vašega cenika, z vašo maržo' : 'Prices from your own list, with your margin',
+              p: sl ? 'Vsaka cena se izračuna iz vaših nabavnih cen — profili po metrih, steklo po kvadratih, okovje po krilih — in vsako postavko lahko preverite do zadnjega centa. Cenik popravite enkrat in velja povsod.'
+                    : 'Every price is worked out from your own purchase prices — profiles by the metre, glass by the square metre, hardware by the sash — and every line can be checked to the last cent. Change the price list once and it applies everywhere.',
+              art: <CalcCard /> },
+          ] as const).map(x => (
+            <Reveal key={x.k}>
+              <div className="rounded-[24px] p-7 sm:p-10 lg:p-14" style={{ backgroundColor: PANEL }}>
+                <div className="grid gap-10 lg:grid-cols-[minmax(0,42%)_minmax(0,1fr)] lg:gap-16 lg:items-center">
+                  <div>
+                    <span className="inline-flex items-center h-9 px-4 rounded-full text-[13px] font-medium"
+                      style={{ color: INK, border: '1px solid #a9c9f2', backgroundColor: 'rgba(255,255,255,0.75)' }}>{x.tag}</span>
+                    <h3 className="mt-6 text-[26px] leading-9 sm:text-[34px] sm:leading-[1.15] tracking-[-0.022em]">{x.h}</h3>
+                    <p className={`mt-5 ${BODY}`} style={{ color: MUTED }}>{x.p}</p>
+                  </div>
+                  <div className="lg:max-w-[560px] lg:ml-auto w-full">{x.art}</div>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       {/* ══ four parts, as cards on the band ══════════════════════════ */}
       <section style={{ backgroundColor: DARK, color: ON_DARK }}>
         <div className={`${WRAP} pb-20 sm:pb-28`}>
