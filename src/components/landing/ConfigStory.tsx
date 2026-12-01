@@ -1,7 +1,8 @@
-// Janez's story, told as you scroll past it: he lands on the supplier's website, opens the
-// configurator, builds his window and gets the offer. The stage is pinned while the page moves
-// behind it, so each scene drives up and out and the next one comes up from below — the surfaces
-// are the same ones the app draws, not pictures of them.
+// Janez's story, playing itself: he lands on the supplier's website, opens the configurator,
+// builds his window and gets the offer. Each scene comes in from below and the one before it
+// drives up and out — the surfaces are the ones the app draws, not pictures of them. It stops
+// when it is off screen, holds still for anyone who asked their system not to animate, and the
+// four marks underneath are both the progress and the way to jump.
 import { useEffect, useRef, useState } from 'react'
 import { Check, Download, MousePointer2 } from 'lucide-react'
 import ConfigWide from './ConfigWide'
@@ -27,21 +28,24 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   const wrap = useRef<HTMLDivElement | null>(null)
   const [at, setAt] = useState(0)
 
-  // how far through the section we are decides which scene is on the stage
+  const [live, setLive] = useState(false)
+  const [held, setHeld] = useState(false)
+  const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // it only runs while someone can see it
   useEffect(() => {
     const el = wrap.current
     if (!el) return
-    const on = () => {
-      const r = el.getBoundingClientRect()
-      const run = r.height - window.innerHeight
-      const p = run > 0 ? Math.min(1, Math.max(0, -r.top / run)) : 0
-      setAt(Math.min(3, Math.floor(p * 4.0)))
-    }
-    on()
-    window.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
+    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting), { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
   }, [])
+
+  useEffect(() => {
+    if (!live || held || still) return
+    const id = setInterval(() => setAt(i => (i + 1) % 4), 4800)
+    return () => clearInterval(id)
+  }, [live, held, still])
 
   /** the scenes are stacked in one cell: the one before has driven up, the one after waits below */
   const Scene = ({ n, children }: { n: number; children: React.ReactNode }) => (
@@ -55,11 +59,11 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   )
 
   return (
-    <div ref={wrap} className="relative" style={{ height: '340vh' }}>
-      <div className="sticky top-24 overflow-hidden" style={{ height: 'calc(100vh - 7rem)' }}>
-        <div className="h-full flex flex-col justify-center">
+    <div ref={wrap}>
+      <div className="overflow-hidden">
+        <div>
 
-          <div className="grid">
+          <div className="grid items-center" style={{ minHeight: 'min(620px, 62vw)' }}>
             {/* 1 · the supplier's own website, with the button that starts it */}
             <Scene n={0}>
               <div className="overflow-hidden">
@@ -155,14 +159,14 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             </Scene>
           </div>
 
-          {/* where the story has got to */}
-          <div className="mt-10 sm:mt-12 px-6">
+          {/* where the story has got to, and a way to take it somewhere else */}
+          <div className="mt-14 sm:mt-16 px-6">
             <div className="mx-auto max-w-[1180px] grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-5">
               {BEATS[lang].map((b, i) => (
-                <div key={b}>
+                <button key={b} type="button" className="text-left" onClick={() => { setHeld(true); setAt(i) }}>
                   <span className="block h-[3px] rounded-full" style={{ backgroundColor: i <= at ? INK : 'rgba(4,24,24,0.14)', transition: 'background-color 500ms' }} />
                   <p className="mt-3 text-[13.5px] leading-[1.45]" style={{ color: i === at ? INK : FAINT, transition: 'color 500ms' }}>{b}</p>
-                </div>
+                </button>
               ))}
             </div>
           </div>
