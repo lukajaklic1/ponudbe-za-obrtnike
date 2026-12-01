@@ -539,8 +539,8 @@ export default function LandingPage() {
           {sl ? 'Ena platforma za celoten prodajni proces oken' : 'One platform for the whole window sales process'}
         </h2>
         <p className="mx-auto mt-8 max-w-[104ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK }}>
-          {sl ? 'Od trenutka, ko stranka pride na vašo spletno stran, do izdane ponudbe in posla — brez prepisovanja iz ene datoteke v drugo.'
-              : 'From the moment a customer lands on your website to the issued quote and the job — with nothing retyped from one file into another.'}
+          {sl ? 'Povežite povpraševanja z vaše spletne strani, pripravo ponudb in upravljanje prodaje v eni digitalni rešitvi.'
+              : 'Bring the enquiries from your website, the quotes you prepare and the way you manage sales together in one place.'}
         </p>
         </div>
 
