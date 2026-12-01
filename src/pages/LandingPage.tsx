@@ -575,18 +575,18 @@ export default function LandingPage() {
 
       {/* ══ what the platform is made of: the three chapters named ═══ */}
       <section className={`${WRAP} ${SECTION}`}>
-        <p className="text-center text-[12px] font-medium uppercase tracking-[0.14em]" style={{ color: MUTED }}>
+        <p className="text-center text-[14px] font-medium uppercase tracking-[0.12em]" style={{ color: INK }}>
           {sl ? 'Platforma Fenestio' : 'The Fenestio platform'}
         </p>
-        <h2 className="mx-auto mt-6 max-w-[22ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">
+        <h2 className="mx-auto mt-8 max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]">
           {sl ? 'Ena platforma za celoten prodajni proces' : 'One platform for the whole sales process'}
         </h2>
-        <p className={`mx-auto mt-6 max-w-[70ch] text-center ${LEAD}`} style={{ color: MUTED }}>
+        <p className="mx-auto mt-7 max-w-[76ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK }}>
           {sl ? 'Od trenutka, ko stranka pride na vašo spletno stran, do izdane ponudbe in posla — brez prepisovanja iz ene datoteke v drugo.'
               : 'From the moment a customer lands on your website to the issued quote and the job — with nothing retyped from one file into another.'}
         </p>
 
-        <div className="mt-16 grid gap-10 md:grid-cols-3 md:gap-12">
+        <div className="mt-20 sm:mt-24 grid gap-12 md:grid-cols-3 md:gap-16">
           {([
             { h: sl ? 'Spletni konfigurator' : 'Online configurator',
               p: sl ? 'Stranka sama sestavi okno na vaši spletni strani: izdelek, krila, mere, barvo, steklo in senčila. Povpraševanje pride skonfigurirano, s cenami po vašem ceniku.'
@@ -599,15 +599,16 @@ export default function LandingPage() {
                     : 'Your purchase prices and margins in one place. Every price is worked out from them, and every line can be checked to the last cent.' },
           ] as const).map(x => (
             <Reveal key={x.h}>
-              <h3 className="text-[22px] leading-8 sm:text-[26px] sm:leading-9 tracking-[-0.02em]">{x.h}</h3>
-              <p className={`mt-4 ${BODY}`} style={{ color: MUTED }}>{x.p}</p>
+              <h3 className="text-[24px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{x.h}</h3>
+              <p className="mt-5 max-w-[44ch] text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK }}>{x.p}</p>
             </Reveal>
           ))}
         </div>
       </section>
 
       {/* ══ chapter: the configurator ════════════════════════════════════════════ */}
-      <section id="konfigurator" className={`${WRAP} pt-20 sm:pt-28 pb-2 scroll-mt-24`}>
+      <section id="konfigurator" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
+        <div className="h-px w-full mb-14 sm:mb-20" style={{ backgroundColor: HAIR }} />
         <p className="text-center text-[12px] font-medium uppercase tracking-[0.14em]" style={{ color: MUTED }}>{sl ? 'Spletni konfigurator' : 'Online configurator'}</p>
         <h2 className="mx-auto mt-6 max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Vaša spletna stran začne prodajati' : 'Your website starts doing the selling'}</h2>
         <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Konfigurator stoji na vaši spletni strani, dela po vašem ceniku in nosi vaš logotip.' : 'The configurator sits on your own website, works from your price list and carries your logo.'}</p>
@@ -738,8 +739,25 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ══ what the configurator comes to, in three numbers ════════ */}
+      <section className={`${WRAP} pb-4`}>
+        <div className="mx-auto max-w-[1180px] grid gap-10 sm:grid-cols-3 sm:gap-12">
+          {([
+            { n: '15', l: sl ? 'korakov od izbire izdelka do oddanega povpraševanja' : 'steps from picking the product to sending the enquiry' },
+            { n: sl ? '24 ur' : '24 hours', l: sl ? 'na dan sprejema povpraševanja — tudi ponoči in čez vikend' : 'a day taking enquiries — at night and at the weekend too' },
+            { n: sl ? '5 minut' : '5 minutes', l: sl ? 'od obiska stranke na vaši spletni strani do ponudbe' : 'from the customer landing on your website to the offer' },
+          ] as const).map((x, i) => (
+            <Reveal key={x.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l sm:border-[rgba(4,24,24,0.10)]' : ''}>
+              <p className="text-[44px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{x.n}</p>
+              <p className="mt-4 text-[15px] leading-[1.5] max-w-[28ch]" style={{ color: MUTED }}>{x.l}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       {/* ══ chapter: the quotes ════════════════════════════════════════════ */}
-      <section id="ponudbe" className={`${WRAP} pt-20 sm:pt-28 pb-2 scroll-mt-24`}>
+      <section id="ponudbe" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
+        <div className="h-px w-full mb-14 sm:mb-20" style={{ backgroundColor: HAIR }} />
         <p className="text-center text-[12px] font-medium uppercase tracking-[0.14em]" style={{ color: MUTED }}>{sl ? 'Ponudbe' : 'Quotes'}</p>
         <h2 className="mx-auto mt-6 max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Od povpraševanja do izdane ponudbe' : 'From the enquiry to the issued quote'}</h2>
         <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Ponudba nastane iz povpraševanja, vi jo uredite in izdate — in ves čas veste, kje stoji.' : 'The quote comes out of the enquiry, you adjust it and issue it — and you always know where it stands.'}</p>
@@ -849,7 +867,8 @@ export default function LandingPage() {
       </section>
 
       {/* ══ chapter: the price list ════════════════════════════════════════════ */}
-      <section id="kalkulacija" className={`${WRAP} pt-20 sm:pt-28 pb-2 scroll-mt-24`}>
+      <section id="kalkulacija" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
+        <div className="h-px w-full mb-14 sm:mb-20" style={{ backgroundColor: HAIR }} />
         <p className="text-center text-[12px] font-medium uppercase tracking-[0.14em]" style={{ color: MUTED }}>{sl ? 'Cenik in kalkulacija' : 'Price list and calculation'}</p>
         <h2 className="mx-auto mt-6 max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Vaše cene, vaša marža, vsaka številka preverljiva' : 'Your prices, your margin, every number checkable'}</h2>
         <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Cenik nastavite enkrat; po njem se računa vsaka ponudba, vi pa vidite, iz česa je cena sestavljena.' : 'Set the price list once; every quote is priced from it, and you can see what each price is made of.'}</p>
