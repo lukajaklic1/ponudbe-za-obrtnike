@@ -547,11 +547,11 @@ export default function LandingPage() {
         <div className="mt-6 sm:mt-10 px-2 sm:px-6 grid gap-12 md:grid-cols-3 md:gap-20 lg:gap-28">
           {([
             { h: sl ? 'Spletni konfigurator' : 'Online configurator',
-              p: sl ? 'Omogočite strankam, da samostojno konfigurirajo okna in pridobijo informativno ponudbo neposredno na vaši spletni strani. Konfigurator prilagodite svoji blagovni znamki, ponudbi izdelkov in ceniku.'
+              p: sl ? 'Strankam omogočite, da samostojno konfigurirajo okna in pridobijo informativno ponudbo neposredno na vaši spletni strani. Konfigurator prilagodite svoji blagovni znamki, ponudbi izdelkov in ceniku.'
                     : 'Let your customers configure windows themselves and get an informative offer straight from your own website. The configurator takes your branding, your range and your price list.' },
             { h: sl ? 'Upravljanje ponudb' : 'Managing the quotes',
-              p: sl ? 'Samodejno pripravite ponudbe na podlagi prejetih povpraševanj, jih enostavno posodabljajte in prilagajajte zahtevam strank. Spremljajte statuse ponudb, usklajevanje s strankami in realizacijo prodaje na enem mestu.'
-                    : 'Quotes are prepared for you from the enquiries that come in, and they stay easy to update and adjust to what the customer asks for. Follow the statuses, the back and forth and the jobs won, all in one place.' },
+              p: sl ? 'Ponudbe obravnavajte šele takrat, ko stranke izrazijo zanimanje za prejeto informativno ponudbo. Enostavno jih posodabljajte, prilagajajte zahtevam strank in spremljajte njihov status vse do realizacije prodaje.'
+                    : 'Spend your time on a quote only once the customer shows interest in the offer they received. Update it, adjust it to what they ask for and follow its status all the way to the job.' },
             { h: sl ? 'Ceniki in kalkulacije' : 'Price lists and calculations',
               p: sl ? 'Upravljajte nabavne cene, prodajne marže, materiale, dodatke in storitve na enem mestu. Avtomatizirajte izračun prodajnih cen in ohranite popoln pregled nad kalkulacijami.'
                     : 'Keep your purchase prices, margins, materials, extras and services in one place. The sale prices are worked out for you, and every calculation stays open to look at.' },
