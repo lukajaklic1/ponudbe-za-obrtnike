@@ -18,7 +18,7 @@ import {
 import AppLogo from '../components/ui/AppLogo'
 import WindowDrawing from '../components/WindowDrawing'
 import ConfigFlow from '../components/landing/ConfigFlow'
-import ConfigWide from '../components/landing/ConfigWide'
+import ConfigStory from '../components/landing/ConfigStory'
 import { useLanguage } from '../hooks/useLanguage'
 
 /* ── tokens ─────────────────────────────────────────────────────────── */
@@ -574,12 +574,11 @@ export default function LandingPage() {
       {/* ══ chapter: the configurator ════════════════════════════════════════════ */}
       <section id="konfigurator" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
         <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Naj vaša spletna stran začne prodajati sama' : 'Let your website start doing the selling'}</h2>
-        <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Konfigurator stoji na vaši spletni strani, dela po vašem ceniku in nosi vaš logotip.' : 'The configurator sits on your own website, works from your price list and carries your logo.'}</p>
       </section>
 
-      {/* ══ the configurator, right across the screen ════════════════ */}
-      <section className="pt-12 sm:pt-16 pb-6 sm:pb-10">
-        <ConfigWide lang={sl ? 'sl' : 'en'} />
+      {/* ══ Janez's way through, told as you scroll past it ═══════════ */}
+      <section className="pt-8 sm:pt-10">
+        <ConfigStory lang={sl ? 'sl' : 'en'} />
       </section>
 
       {/* ══ configurator ══════════════════════════════════════════════ */}
@@ -726,7 +725,6 @@ export default function LandingPage() {
       {/* ══ chapter: the quotes ════════════════════════════════════════════ */}
       <section id="ponudbe" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
         <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Od povpraševanja do izdane ponudbe' : 'From the enquiry to the issued quote'}</h2>
-        <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Ponudba nastane iz povpraševanja, vi jo uredite in izdate — in ves čas veste, kje stoji.' : 'The quote comes out of the enquiry, you adjust it and issue it — and you always know where it stands.'}</p>
       </section>
 
       {/* ══ quotes ════════════════════════════════════════════════════ */}
@@ -835,7 +833,6 @@ export default function LandingPage() {
       {/* ══ chapter: the price list ════════════════════════════════════════════ */}
       <section id="kalkulacija" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
         <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Vaše cene, vaša marža, vsaka številka preverljiva' : 'Your prices, your margin, every number checkable'}</h2>
-        <p className={`mx-auto mt-6 max-w-[64ch] text-center ${LEAD}`} style={{ color: MUTED }}>{sl ? 'Cenik nastavite enkrat; po njem se računa vsaka ponudba, vi pa vidite, iz česa je cena sestavljena.' : 'Set the price list once; every quote is priced from it, and you can see what each price is made of.'}</p>
       </section>
 
       {/* ══ calculation ═══════════════════════════════════════════════ */}
