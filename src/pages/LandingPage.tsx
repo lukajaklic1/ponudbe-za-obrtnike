@@ -538,7 +538,7 @@ export default function LandingPage() {
         <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]">
           {sl ? 'Ena platforma za celoten prodajni proces oken' : 'One platform for the whole window sales process'}
         </h2>
-        <p className="mx-auto mt-8 max-w-[104ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK }}>
+        <p className="mx-auto mt-8 max-w-[104ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK, fontWeight: 450 }}>
           {sl ? 'Od prvega obiska vaše spletne strani, konfiguracije oken in priprave ponudbe do usklajevanja s stranko ter realizacije prodaje.'
               : 'From the first visit to your website, the window configured and the quote prepared, through to agreeing it with the customer and winning the job.'}
         </p>
@@ -558,7 +558,7 @@ export default function LandingPage() {
           ] as const).map(x => (
             <Reveal key={x.h}>
               <h3 className="text-[24px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{x.h}</h3>
-              <p className="mt-5 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK }}>{x.p}</p>
+              <p className="mt-5 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{x.p}</p>
             </Reveal>
           ))}
           </div>
