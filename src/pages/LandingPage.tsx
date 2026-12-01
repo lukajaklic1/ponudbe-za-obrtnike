@@ -536,7 +536,7 @@ export default function LandingPage() {
         <div className="rounded-[32px] px-6 pt-16 pb-14 sm:pt-20 sm:pb-16"
           style={{ background: 'linear-gradient(180deg, #e7eef7 0%, #f2f6fb 48%, #ffffff 100%)' }}>
         <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]">
-          {sl ? 'Ena platforma za celoten prodajni proces' : 'One platform for the whole sales process'}
+          {sl ? 'Ena platforma za celoten prodajni proces oken' : 'One platform for the whole window sales process'}
         </h2>
         <p className="mx-auto mt-8 max-w-[104ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK }}>
           {sl ? 'Od trenutka, ko stranka pride na vašo spletno stran, do izdane ponudbe in posla — brez prepisovanja iz ene datoteke v drugo.'
