@@ -531,30 +531,30 @@ export default function LandingPage() {
       </div>
 
       {/* ══ what the platform is made of: the three chapters named ═══ */}
-      <section className={`${WRAP} pt-20 sm:pt-24 pb-20 sm:pb-24`}>
-        <div className="mx-auto max-w-[1180px]">
-        <p className="text-center text-[14px] font-medium uppercase tracking-[0.12em]" style={{ color: INK }}>
-          {sl ? 'Platforma Fenestio' : 'The Fenestio platform'}
-        </p>
-        <h2 className="mx-auto mt-8 max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]">
+      <section className={`${WRAP} pt-14 sm:pt-16 pb-20 sm:pb-24`}>
+        <div className="mx-auto max-w-[1480px]">
+        <div className="rounded-[32px] px-6 pt-16 pb-14 sm:pt-20 sm:pb-16"
+          style={{ background: 'linear-gradient(180deg, #e7eef7 0%, #f2f6fb 48%, #ffffff 100%)' }}>
+        <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]">
           {sl ? 'Ena platforma za celoten prodajni proces' : 'One platform for the whole sales process'}
         </h2>
-        <p className="mx-auto mt-7 max-w-[76ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK }}>
+        <p className="mx-auto mt-8 max-w-[104ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK }}>
           {sl ? 'Od trenutka, ko stranka pride na vašo spletno stran, do izdane ponudbe in posla — brez prepisovanja iz ene datoteke v drugo.'
               : 'From the moment a customer lands on your website to the issued quote and the job — with nothing retyped from one file into another.'}
         </p>
+        </div>
 
-        <div className="mt-20 sm:mt-24 grid gap-12 md:grid-cols-3 md:gap-16">
+        <div className="mt-6 sm:mt-10 px-2 sm:px-6 grid gap-12 md:grid-cols-3 md:gap-20 lg:gap-28">
           {([
             { h: sl ? 'Spletni konfigurator' : 'Online configurator',
-              p: sl ? 'Stranka sama sestavi okno na vaši spletni strani: izdelek, število kril, mere, barvo, steklo, okovje in senčila. Konfigurator dela po vašem ceniku in nosi vaš logotip, zato povpraševanje pride skonfigurirano in že ovrednoteno — ne kot opis v e-pošti, ki ga morate šele razvozlati.'
-                    : 'The customer builds the window on your own website: the product, the sashes, the sizes, the colour, the glass, the hardware and the shading. The configurator works from your price list and carries your logo, so the enquiry arrives configured and already priced — not as a description in an e-mail you have to decipher.' },
+              p: sl ? 'Stranka sama sestavi okno na vaši spletni strani: izdelek, število kril, mere, barvo, steklo, okovje in senčila. Konfigurator dela po vašem ceniku in nosi vaš logotip, zato povpraševanje pride skonfigurirano in že ovrednoteno — ne kot opis v e-pošti.'
+                    : 'The customer builds the window on your own website: the product, the sashes, the sizes, the colour, the glass, the hardware and the shading. The configurator works from your price list and carries your logo, so the enquiry arrives configured and already priced — not as a description in an e-mail.' },
             { h: sl ? 'Ponudbe' : 'Quotes',
               p: sl ? 'Iz povpraševanja nastane ponudba s pozicijami, cenami in popusti; vi jo samo pregledate, po potrebi popravite in izdate. Kje stoji katera, vidite na tabli po osmih statusih, vsaka sprememba pa ostane zapisana z imenom in uro — tudi čez pol leta veste, kdo je kaj spremenil.'
                     : 'The enquiry becomes a quote with its positions, prices and discounts; you check it, adjust what you want and issue it. Where each one stands is on a board of eight statuses, and every change stays on the record with a name and a time — six months later you still know who changed what.' },
             { h: sl ? 'Cenik in kalkulacija' : 'Price list and calculation',
-              p: sl ? 'Vaše nabavne cene in marže na enem mestu: profili, barve, stekla, okovje, kljuke, police, senčila in storitve. Vsaka cena se izračuna iz njih — profil po metrih, steklo po kvadratih, okovje po krilih — in vsako postavko lahko preverite do zadnjega centa. Cenik popravite enkrat in velja povsod.'
-                    : 'Your purchase prices and margins in one place: profiles, colours, glass, hardware, handles, sills, shading and services. Every price is worked out from them — the profile by the metre, the glass by the square metre, the hardware by the sash — and every line can be checked to the last cent. Change the list once and it applies everywhere.' },
+              p: sl ? 'Vaše nabavne cene in marže na enem mestu: profili, barve, stekla, okovje, kljuke, police, senčila in storitve. Vsaka cena se izračuna iz njih — profil po metrih, steklo po kvadratih, okovje po krilih — in vsako postavko lahko preverite do zadnjega centa.'
+                    : 'Your purchase prices and margins in one place: profiles, colours, glass, hardware, handles, sills, shading and services. Every price is worked out from them — the profile by the metre, the glass by the square metre, the hardware by the sash — and every line can be checked to the last cent.' },
           ] as const).map(x => (
             <Reveal key={x.h}>
               <h3 className="text-[24px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{x.h}</h3>
