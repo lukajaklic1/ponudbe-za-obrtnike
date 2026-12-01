@@ -467,7 +467,12 @@ export default function LandingPage() {
           : { backgroundColor: 'transparent', borderBottom: '1px solid transparent' }}>
         <div className={`${WRAP} h-16 sm:h-20 flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-8 min-w-0">
-            <Link to="/" className="shrink-0" onClick={e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><AppLogo size="md" showName /></Link>
+            <Link to="/" className="shrink-0" onClick={e => {
+              e.preventDefault()
+              // the address keeps the last anchor otherwise, and a reload would drop the reader back down the page
+              window.history.replaceState(null, '', window.location.pathname + window.location.search)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}><AppLogo size="md" showName /></Link>
             <nav className="hidden lg:flex items-center gap-7">
               {([['#konfigurator', 'Konfigurator', 'Configurator'],
                  ['#ponudbe', 'Ponudbe', 'Quotes'],
@@ -503,7 +508,7 @@ export default function LandingPage() {
           <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
               <span className="inline-flex items-center h-[42px] px-7 rounded-full text-[17px] font-medium"
-                style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: 'rgba(255,255,255,0.90)', boxShadow: '0 4px 12px rgba(60,79,109,0.07)' }}>
+                style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: 'rgba(255,255,255,0.90)' }}>
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
               <h1 className="mt-10 sm:mt-12 text-[34px] leading-[1.08] sm:text-[58px] sm:leading-[1.05] lg:text-[74px] lg:leading-[1.03] tracking-[-0.036em]" style={{ color: INK, fontWeight: 400 }}>
@@ -550,7 +555,7 @@ export default function LandingPage() {
               p: sl ? 'Strankam omogočite, da samostojno konfigurirajo okna in pridobijo informativno ponudbo neposredno na vaši spletni strani. Konfigurator prilagodite svoji blagovni znamki, ponudbi izdelkov in ceniku.'
                     : 'Let your customers configure windows themselves and get an informative offer straight from your own website. The configurator takes your branding, your range and your price list.' },
             { h: sl ? 'Upravljanje ponudb' : 'Managing the quotes',
-              p: sl ? 'Ponudbe obravnavajte šele takrat, ko stranke izrazijo zanimanje za prejeto informativno ponudbo. Enostavno jih posodabljajte, prilagajajte zahtevam strank in spremljajte njihov status vse do realizacije prodaje.'
+              p: sl ? 'Ponudbe prvič obravnavajte šele takrat, ko stranke izrazijo zanimanje za prejeto informativno ponudbo. Enostavno jih posodabljajte, prilagajajte novim zahtevam strank in spremljajte njihov status vse do realizacije prodaje.'
                     : 'Spend your time on a quote only once the customer shows interest in the offer they received. Update it, adjust it to what they ask for and follow its status all the way to the job.' },
             { h: sl ? 'Ceniki in kalkulacije' : 'Price lists and calculations',
               p: sl ? 'Upravljajte nabavne cene, prodajne marže, materiale, dodatke in storitve na enem mestu. Avtomatizirajte izračun prodajnih cen in ohranite popoln pregled nad kalkulacijami.'
