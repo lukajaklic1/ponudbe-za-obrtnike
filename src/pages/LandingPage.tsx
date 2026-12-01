@@ -498,12 +498,12 @@ export default function LandingPage() {
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
         {TINTS.map((c, i) => (
           <div key={c.deep} className="pointer-events-none absolute inset-0 transition-opacity duration-[1200ms]" style={{ opacity: i === ([0, 0, 1, 1, 2][slide] ?? 0) ? 1 : 0 }}>
-            <div className="absolute inset-0" style={{ background: `linear-gradient(218deg, ${c.deep} 0%, ${c.deep} 14%, ${c.mid} 38%, ${c.pale} 62%, #f6fbff 80%, #ffffff 95%)` }} />
+            <div className="absolute inset-0" style={{ background: `linear-gradient(218deg, ${c.deep} 0%, ${c.deep} 12%, ${c.mid} 34%, ${c.pale} 56%, #f2f8ff 72%, #ffffff 86%)` }} />
             <div className="absolute inset-0" style={{ background: `radial-gradient(1400px 1000px at 78% 18%, ${c.bloom}, rgba(255,255,255,0) 64%)` }} />
             <div className="absolute inset-0" style={{ background: 'radial-gradient(900px 520px at 6% 88%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%)' }} />
           </div>
         ))}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), #ffffff)' }} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.72) 46%, #ffffff 86%)' }} />
         <section className={`relative ${WRAP} min-h-[92vh] flex items-center pt-10 sm:pt-14 pb-[112px] sm:pb-[132px]`}>
           <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
@@ -539,7 +539,7 @@ export default function LandingPage() {
       <section className={`${WRAP} pt-14 sm:pt-16 pb-20 sm:pb-24`}>
         <div className="mx-auto max-w-[1480px]">
         <div className="rounded-[32px] px-6 pt-16 pb-14 sm:pt-20 sm:pb-16"
-          style={{ background: 'linear-gradient(180deg, #e7eef7 0%, #f2f6fb 48%, #ffffff 100%)' }}>
+          style={{ background: 'linear-gradient(180deg, #e2ecfa 0%, #eef4fd 34%, #f9fbfe 62%, #ffffff 86%)' }}>
         <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]">
           {sl ? 'Ena platforma za celoten prodajni proces oken' : 'One platform for the whole window sales process'}
         </h2>
