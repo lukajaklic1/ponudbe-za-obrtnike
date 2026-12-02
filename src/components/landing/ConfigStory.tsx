@@ -248,7 +248,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(161,237,134,0.22), rgba(7,41,40,0) 66%)' }} />
                 <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(96,214,202,0.16), rgba(7,41,40,0) 64%)' }} />
 
-                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] gap-10 lg:gap-14 items-stretch px-10 sm:px-14">
+                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] gap-10 lg:gap-12 items-stretch px-10 sm:px-14">
                   <div className="min-w-0 pt-16 sm:pt-20">
                     <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: LIME }}>
                       {sl ? 'Okna in vrata po meri' : 'Windows and doors made to measure'}
@@ -272,11 +272,25 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </span>
                   </div>
 
-                  {/* the window, in a panel that nearly fills the height */}
+                  {/* the window set into a wall, with the facts floating over it */}
                   <div className="hidden lg:block h-full py-8">
-                    <div className="h-full rounded-[22px] flex items-center justify-center px-6"
+                    <div className="relative h-full rounded-[22px] overflow-hidden flex items-center justify-center px-6"
                       style={{ background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
-                      <RealWindow width={330} />
+                      {/* the light that comes through the glass */}
+                      <span className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(340px 300px at 50% 36%, rgba(201,228,247,0.26), rgba(7,41,40,0) 70%)' }} />
+                      <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[16%] w-[74%] h-[18%] rounded-full"
+                        style={{ background: 'radial-gradient(closest-side, rgba(201,228,247,0.22), rgba(7,41,40,0))' }} />
+
+                      <RealWindow width={372} className="relative" />
+
+                      <span className="absolute left-5 top-7 inline-flex items-center h-8 px-3.5 rounded-full text-[12.5px] font-medium whitespace-nowrap"
+                        style={{ backgroundColor: '#ffffff', color: INK, boxShadow: '0 10px 26px -10px rgba(0,0,0,0.5)' }}>
+                        {sl ? 'Antracit · PVC 82 mm' : 'Anthracite · PVC 82 mm'}
+                      </span>
+                      <span className="absolute right-5 bottom-8 inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-[12.5px] font-medium whitespace-nowrap"
+                        style={{ backgroundColor: LIME, color: DARK, boxShadow: '0 10px 26px -10px rgba(0,0,0,0.5)' }}>
+                        1800 × 1400 mm
+                      </span>
                     </div>
                   </div>
                 </div>
