@@ -35,7 +35,7 @@ const SCENES: Scene[] = [
   { dur: 5000, beats: [{ at: 400, target: 'size' }, { at: 1100, target: 'size', click: true }, { at: 3400, target: 'next' }, { at: 4500, target: 'next', click: true }] },
   { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
   { dur: 4800, beats: [{ at: 450, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
-  { dur: 5400, beats: [] },
+  { dur: 6600, beats: [] },
 ]
 const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
 const startOf = (n: number) => SCENES.slice(0, n).reduce((a, s) => a + s.dur, 0)
@@ -154,10 +154,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
       <>
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{title}</h3>
-          <span className="text-[12px] whitespace-nowrap tabular-nums" style={{ color: MUTED }}>{sl ? `Korak ${n} od 15` : `Step ${n} of 15`}</span>
-        </div>
-        <div className="mt-3 h-[3px] rounded-full overflow-hidden" style={{ backgroundColor: HAIR }}>
-          <span className="block h-full rounded-full" style={{ width: `${(n / 15) * 100}%`, backgroundColor: INK, transition: `width 220ms ${EASE}` }} />
+          <span className="flex items-center gap-2.5 shrink-0">
+            <span className="w-[64px] h-[3px] rounded-full overflow-hidden" style={{ backgroundColor: HAIR }}>
+              <span className="block h-full rounded-full" style={{ width: `${(n / 15) * 100}%`, backgroundColor: 'rgba(4,24,24,0.45)', transition: `width 220ms ${EASE}` }} />
+            </span>
+            <span className="text-[12px] whitespace-nowrap tabular-nums" style={{ color: MUTED }}>{sl ? `Korak ${n} od 15` : `Step ${n} of 15`}</span>
+          </span>
         </div>
       </>
     )
