@@ -156,7 +156,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{title}</h3>
           <span className="flex items-center gap-2.5 shrink-0">
             <span className="w-[64px] h-[3px] rounded-full overflow-hidden" style={{ backgroundColor: HAIR }}>
-              <span className="block h-full rounded-full" style={{ width: `${(n / 15) * 100}%`, backgroundColor: 'rgba(4,24,24,0.45)', transition: `width 220ms ${EASE}` }} />
+              <span className="block h-full rounded-full" style={{ width: `${(n / 15) * 100}%`, backgroundColor: INK, transition: `width 220ms ${EASE}` }} />
             </span>
             <span className="text-[12px] whitespace-nowrap tabular-nums" style={{ color: MUTED }}>{sl ? `Korak ${n} od 15` : `Step ${n} of 15`}</span>
           </span>
@@ -481,7 +481,19 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                       <p className="text-[12px] mt-2" style={{ color: MUTED }}>{sl ? 'Za Janeza Novaka · velja 30 dni' : 'For Janez Novak · valid 30 days'}</p>
                     </div>
                     <div className="flex flex-col items-end gap-2.5">
-                      <span className="text-[14px] font-medium tracking-[-0.01em]">vitrea</span>
+                      <span className="flex items-center gap-2">
+                        <svg width="20" height="20" viewBox="2.6 2.6 18.8 18.8" fill="none" aria-hidden>
+                          <defs>
+                            <mask id="vitrea-cut-sheet" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                              <rect width="24" height="24" fill="#ffffff" />
+                              <path d="M0 17.8 L24 12.6" stroke="#000000" strokeWidth="2" />
+                              <path d="M0 11.4 L24 6.2" stroke="#000000" strokeWidth="2" />
+                            </mask>
+                          </defs>
+                          <rect mask="url(#vitrea-cut-sheet)" x="3.4" y="3.4" width="17.2" height="17.2" rx="5.4" fill={INK} />
+                        </svg>
+                        <span className="text-[16px] font-medium tracking-[-0.035em] leading-none">vitrea</span>
+                      </span>
                       <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-medium" style={{ backgroundColor: '#e7f6ed', color: DEEP_GREEN }}>
                         <Check className="w-3.5 h-3.5" strokeWidth={2.4} />{sl ? 'Poslano po e-pošti' : 'Sent by e-mail'}
                       </span>
