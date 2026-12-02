@@ -257,8 +257,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                       {sl ? 'Okna, ki jih izdelamo po vaši meri' : 'Windows made to your own measure'}
                     </h4>
                     <ul className="mt-6 space-y-[9px]">
-                      {(sl ? ['Ceno svojega okna izveste takoj, brez čakanja', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih od naročila', 'Garancija 10 let na okna in vgradnjo']
-                           : ['The price of your window at once, with no waiting', 'Free measuring at your address', 'Fitted within three weeks of the order', 'Ten-year guarantee on the windows and the fitting']).map((x, i) => (
+                      {(sl ? ['Ceno vašega okna pridobite v 5 minutah', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih od naročila', 'Garancija 10 let na okna in vgradnjo']
+                           : ['The price of your window in five minutes', 'Free measuring at your address', 'Fitted within three weeks of the order', 'Ten-year guarantee on the windows and the fitting']).map((x, i) => (
                         <li key={x} className={`items-start gap-3 text-[14px] leading-[1.4] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: ON_DARK }}>
                           <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 mt-[1px]" style={{ backgroundColor: LIME }}>
                             <Check className="w-[11px] h-[11px]" strokeWidth={3} style={{ color: DARK }} />
