@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Download, ChevronLeft, ChevronRight, ChevronDown, Pause, Play } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
+import SpecDrawing from '../SpecDrawing'
+import { makeSpec } from '../../lib/costing'
 
 const INK = '#041818'
 const MUTED = 'rgba(4,24,24,0.66)'
@@ -273,8 +275,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
                   {/* the window, in a square panel that keeps clear of the figures below */}
                   <div className="hidden lg:flex justify-center pt-12">
-                    <div className="relative w-full rounded-[22px] overflow-hidden" style={{ maxWidth: 372, aspectRatio: '1 / 1', backgroundColor: '#f7f9fb', border: '1px solid rgba(223,249,249,0.16)' }}>
-                      <WindowDrawing template="double_mullion" width={1800} height={1400} hinge="left" size={258} showDims className="absolute inset-0 m-auto" />
+                    <div className="relative w-full rounded-[22px] overflow-hidden" style={{ maxWidth: 372, aspectRatio: '1 / 1', background: 'linear-gradient(165deg, #0f403b 0%, #0a2f2d 100%)', border: '1px solid rgba(223,249,249,0.16)' }}>
+                      <div className="absolute inset-0 flex items-center justify-center" style={{ filter: 'saturate(0.8) brightness(0.9) contrast(0.95)' }}>
+                        <SpecDrawing spec={{ ...makeSpec(2), main: [{ opening: 'passive', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }] }}
+                          width={1800} height={1400} size={272} frameColor="#3b3f44" photo />
+                      </div>
+                      <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(165deg, rgba(10,47,45,0.24), rgba(10,47,45,0.08))' }} />
                     </div>
                   </div>
                 </div>
