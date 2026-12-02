@@ -288,8 +288,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                        ['1.800', sl ? 'vgrajenih oken' : 'windows fitted'],
                        ['10', sl ? 'let garancije' : 'years of guarantee']] as const).map(([n, l], i) => (
                       <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'lg:pl-8 lg:border-l' : ''}`} style={i > 0 ? { borderColor: 'rgba(223,249,249,0.12)' } : undefined}>
-                        <span className="text-[38px] leading-none tabular-nums tracking-[-0.03em]" style={{ color: LIME }}>{n}</span>
-                        <span className="text-[15px] leading-[1.35] max-w-[14ch]" style={{ color: ON_DARK_MUTED }}>{l}</span>
+                        <span className="text-[46px] leading-none tabular-nums tracking-[-0.035em]" style={{ color: LIME }}>{n}</span>
+                        <span className="text-[16px] leading-[1.35] max-w-[13ch]" style={{ color: ON_DARK_MUTED }}>{l}</span>
                       </div>
                     ))}
                   </div>

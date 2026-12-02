@@ -15,9 +15,9 @@ export default function RealWindow({ frame = '#3b3f44', width = 320, className }
     <svg width={width} height={width * 0.76} viewBox="0 0 320 243" fill="none" className={className} aria-hidden>
       <defs>
         <linearGradient id={`sky-${k}`} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stopColor="#cfe3f6" />
-          <stop offset="46%" stopColor="#e6eff7" />
-          <stop offset="100%" stopColor="#dfe7e2" />
+          <stop offset="0%" stopColor="#a9ccea" />
+          <stop offset="48%" stopColor="#cfe2f3" />
+          <stop offset="100%" stopColor="#bcd6ec" />
         </linearGradient>
         <linearGradient id={`frame-${k}`} x1="0" y1="0" x2="0.5" y2="1">
           <stop offset="0%" stopColor={frame} stopOpacity="0.92" />
@@ -46,11 +46,7 @@ export default function RealWindow({ frame = '#3b3f44', width = 320, className }
           <rect x={x} y="26" width="114" height="178" rx="3" fill={`url(#frame-${k})`} />
           <rect x={x + 0.8} y="26.8" width="112.4" height="176.4" rx="2.4" stroke="#ffffff" strokeOpacity="0.18" strokeWidth="1.4" />
           <rect x={x + 10} y="36" width="94" height="158" rx="2" fill={`url(#sky-${k})`} />
-          {/* what is behind the glass: a horizon and a hint of green */}
           <g clipPath={`url(#glass${side}-${k})`}>
-            <rect x={x + 10} y="150" width="94" height="44" fill="#cbd9c9" opacity="0.75" />
-            <circle cx={x + 34} cy="150" r="22" fill="#b9cdb6" opacity="0.7" />
-            <circle cx={x + 74} cy="156" r="16" fill="#c3d4bf" opacity="0.6" />
             {/* the reflection across the pane */}
             <path d={`M${x + 4} 120 L${x + 64} 30 L${x + 86} 30 L${x + 4} 152 Z`} fill="#ffffff" opacity="0.34" />
             <path d={`M${x + 70} 30 L${x + 98} 30 L${x + 14} 158 L${x + 4} 158 Z`} fill="#ffffff" opacity="0.18" />
