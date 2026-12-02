@@ -35,7 +35,7 @@ const SCENES: Scene[] = [
   { dur: 5000, beats: [{ at: 400, target: 'size' }, { at: 1100, target: 'size', click: true }, { at: 3400, target: 'next' }, { at: 4500, target: 'next', click: true }] },
   { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
   { dur: 4800, beats: [{ at: 450, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
-  { dur: 6600, beats: [] },
+  { dur: 8800, beats: [] },
 ]
 const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
 const startOf = (n: number) => SCENES.slice(0, n).reduce((a, s) => a + s.dur, 0)
@@ -469,7 +469,18 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
             {/* 6 · the offer, in Janez's hands */}
             <Layer n={5}>
-              <div className="h-full px-10 sm:px-14 py-8 flex flex-col justify-center">
+              <div className="relative h-full px-10 sm:px-14 py-8 flex flex-col justify-center">
+                <span className="absolute left-10 sm:left-14 bottom-6 z-10 inline-flex items-center gap-2.5 h-10 pl-3 pr-4 rounded-xl text-[13px] font-medium"
+                  style={{ backgroundColor: INK, color: '#ffffff', boxShadow: '0 10px 28px rgba(4,24,24,0.22)',
+                    opacity: at === 5 && local > 240 ? 1 : 0,
+                    transform: at === 5 && local > 240 ? 'translateY(0)' : 'translateY(8px)',
+                    transition: `opacity 320ms ${EASE}, transform 420ms ${EASE}` }}>
+                  <span className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: LIME }}>
+                    <Check className="w-3.5 h-3.5" strokeWidth={2.6} style={{ color: '#072928' }} />
+                  </span>
+                  {sl ? 'Ponudba prenesena' : 'Offer downloaded'}
+                  <span className="font-normal tabular-nums" style={{ color: 'rgba(255,255,255,0.62)' }}>ponudba-P-2026-0031.pdf</span>
+                </span>
                 <div className="flex items-start justify-between gap-6 pb-5" style={{ borderBottom: `1px solid ${HAIR}` }}>
                   <div>
                     <p className="text-[12.5px]" style={{ color: MUTED }}>{sl ? 'Informativna ponudba' : 'Informative offer'}</p>

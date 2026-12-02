@@ -60,7 +60,7 @@ export default function ConfigWide({ lang, step = 'colour', still = false }: { l
               <span className="text-[15px] font-medium">Okna Novak d.o.o.</span>
             </div>
             <div className="hidden sm:flex items-center gap-7 text-[13px]" style={{ color: MUTED }}>
-              <span>041 555 123</span><span>info@okna-novak.si</span>
+              <span>041 555 XXX</span><span>info@okna-novak.si</span>
             </div>
           </div>
 
