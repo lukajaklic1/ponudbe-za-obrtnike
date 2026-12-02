@@ -234,27 +234,43 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           <div className="grid h-[calc(100%-68px)]">
             {/* 1 · the supplier's own page, in the supplier's own colour */}
             <Layer n={0}>
-              <div className="relative h-full" style={{ backgroundColor: DARK, color: ON_DARK }}>
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(900px 460px at 86% 0%, rgba(161,237,134,0.20), rgba(7,41,40,0) 70%)' }} />
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(700px 400px at 4% 100%, rgba(96,214,202,0.14), rgba(7,41,40,0) 68%)' }} />
-                <div className="relative h-full grid lg:grid-cols-[minmax(0,1fr)_auto] gap-10 items-center px-10 sm:px-14">
-                  <div>
+              <div className="relative h-full overflow-hidden" style={{ backgroundColor: DARK, color: ON_DARK }}>
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(900px 480px at 88% -4%, rgba(161,237,134,0.22), rgba(7,41,40,0) 68%)' }} />
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(740px 420px at 2% 104%, rgba(96,214,202,0.16), rgba(7,41,40,0) 66%)' }} />
+
+                <div className="relative h-full grid lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] gap-10 lg:gap-14 items-center pl-10 sm:pl-14 pr-10 sm:pr-14">
+                  <div className="min-w-0">
                     <p className="text-[11.5px] font-medium uppercase tracking-[0.14em]" style={{ color: LIME }}>
-                      {sl ? 'Vitrea · Kranj' : 'Vitrea · Kranj'}
+                      {sl ? 'Okna in vrata po meri · Kranj' : 'Windows and doors made to measure · Kranj'}
                     </p>
-                    <h4 className="mt-5 text-[30px] sm:text-[42px] leading-[1.06] tracking-[-0.028em] max-w-[15ch]" style={{ color: ON_DARK, fontWeight: 400 }}>
-                      {sl ? 'PVC in aluminijasta okna po meri' : 'PVC and aluminium windows made to measure'}
+                    <h4 className="mt-4 text-[28px] sm:text-[38px] leading-[1.06] tracking-[-0.028em] max-w-[17ch]" style={{ color: ON_DARK, fontWeight: 400 }}>
+                      {sl ? 'Okna, ki jih izdelamo po vaši meri' : 'Windows made to your own measure'}
                     </h4>
-                    <p className="mt-5 text-[15px] sm:text-[16px] leading-[1.55] max-w-[46ch]" style={{ color: ON_DARK_MUTED }}>
-                      {sl ? 'Izdelujemo in vgrajujemo okna na Gorenjskem že od leta 1998. Ceno svojega okna izveste takoj.'
-                          : 'We have been making and fitting windows since 1998. You get the price of your window at once.'}
-                    </p>
-                    <span data-t="cta" className="mt-8 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: GREEN, color: INK }}>
+                    <ul className="mt-5 space-y-2">
+                      {(sl ? ['Ceno svojega okna izveste takoj', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih, garancija 10 let']
+                           : ['You get the price of your window at once', 'Free measuring at your address', 'Fitted within three weeks, ten-year guarantee']).map(x => (
+                        <li key={x} className="flex items-start gap-2.5 text-[13.5px] sm:text-[14px] leading-[1.45]" style={{ color: ON_DARK_MUTED }}>
+                          <span className="w-[17px] h-[17px] rounded-full flex items-center justify-center shrink-0 mt-[2px]" style={{ backgroundColor: 'rgba(161,237,134,0.18)' }}>
+                            <Check className="w-3 h-3" strokeWidth={2.6} style={{ color: LIME }} />
+                          </span>
+                          {x}
+                        </li>
+                      ))}
+                    </ul>
+                    <span data-t="cta" className="mt-7 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: GREEN, color: INK }}>
                       {sl ? 'Pridobite ponudbo' : 'Get your offer'}
                     </span>
                   </div>
-                  <div className="hidden lg:flex w-[300px] justify-center">
-                    <WindowDrawing template="double" width={1800} height={1400} size={230} />
+
+                  {/* the window, shown in a panel of its own */}
+                  <div className="hidden lg:block h-full py-9">
+                    <div className="h-full rounded-[20px] flex flex-col items-center justify-center gap-4 px-6"
+                      style={{ backgroundColor: 'rgba(223,249,249,0.07)', border: '1px solid rgba(223,249,249,0.14)' }}>
+                      <WindowDrawing template="double" width={1800} height={1400} size={210} />
+                      <p className="text-[12.5px] text-center" style={{ color: ON_DARK_MUTED }}>
+                        {sl ? 'PVC 82 mm · troslojno steklo · antracit' : 'PVC 82 mm · triple glazed · anthracite'}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -435,7 +451,6 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
-        <p className="mt-4 text-center text-[14.5px]" style={{ color: MUTED }}>{BEATS[lang][at]}</p>
       </div>
     </div>
   )
