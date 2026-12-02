@@ -423,8 +423,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     <span className="text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 15 od 15' : 'Step 15 of 15'}</span>
                   </div>
                   <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4">
-                    {([[sl ? 'Ime in priimek' : 'Name', 'Janez Kovač'],
-                       [sl ? 'E-pošta' : 'E-mail', 'janez.kovac@gmail.com'],
+                    {([[sl ? 'Ime in priimek' : 'Name', 'Janez Novak'],
+                       [sl ? 'E-pošta' : 'E-mail', 'janez.novak@email.com'],
                        [sl ? 'Telefon' : 'Phone', '041 234 567'],
                        [sl ? 'Kraj vgradnje' : 'Where it goes', 'Kranj']] as const).map(([k, v], i) => {
                       const on = i === 1 && at === 4 && local > 1400
@@ -468,7 +468,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     <WindowDrawing template="double" width={1800} height={1400} size={140} frameColor="#3b3f44" showDims />
                   </div>
                   <div className="text-[13.5px]">
-                    {([[sl ? 'Stranka' : 'Customer', 'Janez Kovač'],
+                    {([[sl ? 'Stranka' : 'Customer', 'Janez Novak'],
                        [sl ? 'Pozicija 1' : 'Position 1', sl ? 'Okno 1800 × 1400 mm' : 'Window 1800 × 1400 mm'],
                        [sl ? 'Krili' : 'Sashes', sl ? 'Odpiranje in kip / odpiranje' : 'Tilt & turn / turn'],
                        [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in']] as const).map(([k, v]) => (
