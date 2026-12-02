@@ -469,7 +469,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
             {/* 6 · the offer, in Janez's hands — a sheet on the screen, and a quiet notice that it came down */}
             <Layer n={5}>
-              <div className="relative h-full px-6 sm:px-10 py-6 flex items-center justify-center" style={{ backgroundColor: '#f5f6f5' }}>
+              <div className="relative h-full px-6 sm:px-10 py-6 flex items-center justify-center" style={{ backgroundColor: '#ffffff' }}>
 
                 <div className="w-full rounded-[18px] overflow-hidden" style={{ maxWidth: 640, backgroundColor: '#ffffff', border: `1px solid ${HAIR}`, boxShadow: '0 20px 44px -26px rgba(4,24,24,0.30)' }}>
 
