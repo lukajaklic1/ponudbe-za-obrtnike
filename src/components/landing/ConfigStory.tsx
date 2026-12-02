@@ -188,7 +188,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
       <div className="mx-auto" style={{ width: 'min(1570px, 84vw)' }}>
         <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
           style={{
-            border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '1.95 / 1',
+            border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '2.25 / 1',
             opacity: here ? 1 : 0,
             transform: here ? 'none' : 'translateY(44px) scale(1.055)',
             transition: `opacity 900ms ${EASE}, transform 1400ms ${EASE}`,
