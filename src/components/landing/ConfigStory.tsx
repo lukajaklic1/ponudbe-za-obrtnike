@@ -8,7 +8,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Download, ChevronLeft, ChevronRight, ChevronDown, Pause, Play } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
-import WindowScene from './WindowScene'
 
 const INK = '#041818'
 const MUTED = 'rgba(4,24,24,0.66)'
@@ -272,12 +271,10 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </span>
                   </div>
 
-                  {/* the window, in a landscape panel the way the reference sets it */}
-                  <div className="hidden lg:block pt-14">
-                    <div className="relative w-full rounded-[22px] overflow-hidden"
-                      style={{ aspectRatio: '3 / 2', background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
-                      <WindowScene className="relative w-full h-full" />
-
+                  {/* the window, in a square panel that keeps clear of the figures below */}
+                  <div className="hidden lg:flex justify-center pt-12">
+                    <div className="relative w-full rounded-[22px] overflow-hidden" style={{ maxWidth: 372, aspectRatio: '1 / 1', backgroundColor: '#f7f9fb', border: '1px solid rgba(223,249,249,0.16)' }}>
+                      <WindowDrawing template="double_mullion" width={1800} height={1400} hinge="left" size={258} showDims className="absolute inset-0 m-auto" />
                     </div>
                   </div>
                 </div>
