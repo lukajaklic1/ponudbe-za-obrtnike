@@ -25,13 +25,14 @@ const DEEP_GREEN = '#267a47'
 const SHADOW = '0 50px 130px -34px rgba(60,79,109,0.32), 0 10px 28px rgba(60,79,109,0.08)'
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
-type Target = 'cta' | 'pick' | 'next' | 'mail' | 'dl'
+type Target = 'cta' | 'pick' | 'size' | 'next' | 'mail' | 'dl'
 interface Beat { at: number; target: Target; click?: boolean }
 interface Scene { dur: number; beats: Beat[] }
 
 const SCENES: Scene[] = [
   { dur: 2600, beats: [{ at: 600, target: 'cta' }, { at: 2100, target: 'cta', click: true }] },
   { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
+  { dur: 5000, beats: [{ at: 400, target: 'size' }, { at: 1100, target: 'size', click: true }, { at: 3400, target: 'next' }, { at: 4500, target: 'next', click: true }] },
   { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
   { dur: 4800, beats: [{ at: 450, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
   { dur: 3400, beats: [] },
@@ -40,8 +41,8 @@ const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
 const startOf = (n: number) => SCENES.slice(0, n).reduce((a, s) => a + s.dur, 0)
 
 const BEATS = {
-  sl: ['Janez pride na vašo spletno stran', 'Odpre konfigurator in izbere okno', 'Izbere barvo okvirja', 'Pusti svoje podatke', 'Prenese informativno ponudbo'],
-  en: ['Janez lands on your website', 'He opens the configurator and picks a window', 'He picks the frame colour', 'He leaves his details', 'He downloads the informative offer'],
+  sl: ['Janez pride na vašo spletno stran', 'Odpre konfigurator in izbere okno', 'Vpiše mere okna', 'Izbere barvo okvirja', 'Pusti svoje podatke', 'Prenese informativno ponudbo'],
+  en: ['Janez lands on your website', 'He opens the configurator and picks a window', 'He types the sizes', 'He picks the frame colour', 'He leaves his details', 'He downloads the informative offer'],
 }
 const STEPS = {
   sl: ['Izdelek', 'Število kril', 'Mere', 'Profil', 'Barva okvirja', 'Steklo', 'Odpiranje', 'Kljuke', 'Police', 'Senčila'],
@@ -160,13 +161,15 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
     </div>
   )
 
-  const price = (full: boolean) => (
+  const price = (level: 1 | 2 | 3) => (
     <div className="hidden lg:block py-7 px-7 h-full" style={{ borderLeft: `1px solid ${HAIR}`, backgroundColor: '#fcfdfe' }}>
       <p className="text-[11px] font-medium uppercase tracking-[0.12em]" style={{ color: FAINT }}>{sl ? 'Pozicija 1' : 'Position 1'}</p>
       <div className="mt-5 space-y-2.5 text-[13px]">
-        {(full
+        {(level === 3
           ? [[sl ? 'Izdelek' : 'Product', sl ? 'Okno' : 'Window'], [sl ? 'Krila' : 'Sashes', sl ? 'Dvokrilno' : 'Double'],
              [sl ? 'Mere' : 'Size', '1800 × 1400 mm'], [sl ? 'Barva' : 'Colour', sl ? 'Antracit' : 'Anthracite']] as const
+          : level === 2
+          ? [[sl ? 'Izdelek' : 'Product', sl ? 'Okno' : 'Window'], [sl ? 'Krila' : 'Sashes', sl ? 'Dvokrilno' : 'Double']] as const
           : [[sl ? 'Izdelek' : 'Product', sl ? 'Okno' : 'Window']] as const
         ).map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-4">
@@ -176,7 +179,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
       </div>
       <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${HAIR}` }}>
         <p className="text-[11px]" style={{ color: MUTED }}>{sl ? 'Cena pozicije' : 'Position price'}</p>
-        <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{full ? '615,16 €' : '—'}</p>
+        <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{level === 3 ? '615,16 €' : '—'}</p>
         <span data-t="next" className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
           {sl ? 'Naprej' : 'Next'}
         </span>
@@ -328,12 +331,54 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     })}
                   </div>
                 </div>
-                {price(false)}
+                {price(1)}
               </div>
             </Layer>
 
-            {/* 3 · the colour, and the window taking it */}
+            {/* 3 · the sizes, typed in */}
             <Layer n={2}>
+              <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
+                {rail(2)}
+                <div className="py-7 px-8">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{sl ? 'Kakšne mere potrebujete?' : 'What sizes do you need?'}</h3>
+                    <span className="text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 3 od 15' : 'Step 3 of 15'}</span>
+                  </div>
+                  <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-8 items-start">
+                    <div className="grid grid-cols-2 gap-4">
+                      {([[sl ? 'Širina' : 'Width', '1800', 1100], [sl ? 'Višina' : 'Height', '1400', 2300]] as const).map(([k, v, from], i) => {
+                        const typed = at === 2 ? v.slice(0, Math.max(0, Math.min(v.length, Math.floor((local - from) / 190)))) : v
+                        const on = at === 2 && local >= from && typed.length < v.length
+                        const done = typed.length === v.length
+                        return (
+                          <div key={k}>
+                            <p className="text-[12px] mb-1.5" style={{ color: MUTED }}>{k}</p>
+                            <div data-t={i === 0 ? 'size' : undefined} className="h-11 rounded-lg flex items-center justify-between gap-2 px-3.5 text-[14px]"
+                              style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? '0 0 0 3px rgba(4,24,24,0.10)' : undefined, transition: 'border-color 220ms, box-shadow 220ms' }}>
+                              <span className="flex items-center font-medium tabular-nums">
+                                {typed}
+                                {on && <span className="ml-[2px] w-[1.5px] h-[17px]" style={{ backgroundColor: INK, animation: 'fen-caret 1s steps(1, end) infinite' }} />}
+                              </span>
+                              <span className="text-[12.5px]" style={{ color: done ? MUTED : FAINT }}>mm</span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                      <p className="col-span-2 text-[12.5px] leading-[1.5]" style={{ color: MUTED }}>
+                        {sl ? 'Mere so zunanje mere okna. Cena se preračuna sproti.' : 'These are the outer sizes. The price recalculates as you go.'}
+                      </p>
+                    </div>
+                    <div className="w-[200px] flex items-center justify-center">
+                      <WindowDrawing template="double" width={1800} height={1400} size={178} showDims />
+                    </div>
+                  </div>
+                </div>
+                {price(2)}
+              </div>
+            </Layer>
+
+            {/* 4 · the colour, and the window taking it */}
+            <Layer n={3}>
               <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
                 {rail(4)}
                 <div className="py-7 px-8">
@@ -344,7 +389,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                   <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-8 items-start">
                     <div className="grid grid-cols-2 gap-3">
                       {COLOURS.map((c, i) => {
-                        const on = i === 1 && at === 2 && chose
+                        const on = i === 1 && at === 3 && chose
                         return (
                           <div key={c.hex} data-t={i === 1 ? 'pick' : undefined} className="relative rounded-xl p-3.5 flex items-center gap-3"
                             style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? `inset 0 0 0 1px ${INK}` : undefined, backgroundColor: on ? 'rgba(4,24,24,0.035)' : '#ffffff', transition: `all 260ms ${EASE}` }}>
@@ -360,16 +405,16 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                       })}
                     </div>
                     <div className="w-[200px] flex items-center justify-center">
-                      <WindowDrawing template="double" width={1800} height={1400} size={178} frameColor={at === 2 && chose ? '#3b3f44' : '#fbfbfa'} showDims />
+                      <WindowDrawing template="double" width={1800} height={1400} size={178} frameColor={at === 3 && chose ? '#3b3f44' : '#fbfbfa'} showDims />
                     </div>
                   </div>
                 </div>
-                {price(true)}
+                {price(3)}
               </div>
             </Layer>
 
-            {/* 4 · the details he leaves */}
-            <Layer n={3}>
+            {/* 5 · the details he leaves */}
+            <Layer n={4}>
               <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
                 {rail(10)}
                 <div className="py-7 px-8">
@@ -382,7 +427,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                        [sl ? 'E-pošta' : 'E-mail', 'janez.kovac@gmail.com'],
                        [sl ? 'Telefon' : 'Phone', '041 234 567'],
                        [sl ? 'Kraj vgradnje' : 'Where it goes', 'Kranj']] as const).map(([k, v], i) => {
-                      const on = i === 1 && at === 3 && local > 1400
+                      const on = i === 1 && at === 4 && local > 1400
                       return (
                         <div key={k}>
                           <p className="text-[12px] mb-1.5" style={{ color: MUTED }}>{k}</p>
@@ -402,12 +447,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     <span className="text-[12.5px]" style={{ color: MUTED }}>{sl ? 'Ponudbo prejmete tudi po e-pošti.' : 'The offer also comes by e-mail.'}</span>
                   </div>
                 </div>
-                {price(true)}
+                {price(3)}
               </div>
             </Layer>
 
-            {/* 5 · the offer, in Janez's hands */}
-            <Layer n={4}>
+            {/* 6 · the offer, in Janez's hands */}
+            <Layer n={5}>
               <div className="h-full px-10 sm:px-14 py-8 flex flex-col justify-center">
                 <div className="flex items-start justify-between gap-6 pb-5" style={{ borderBottom: `1px solid ${HAIR}` }}>
                   <div>
