@@ -220,9 +220,11 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           }}>
 
           {/* the supplier's own bar, the one constant through the whole story */}
+          <div className="pointer-events-none absolute inset-0" aria-hidden style={{ opacity: at === 0 ? 1 : 0, transition: `opacity 700ms ${EASE}`,
+            background: 'linear-gradient(218deg, #f1f6fd 0%, #f1f6fd 12%, #f6f9fe 34%, #fafcff 56%, #fdfeff 72%, #ffffff 86%), radial-gradient(900px 520px at 6% 88%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%), radial-gradient(1400px 1000px at 78% 18%, rgba(104,165,246,0.06), rgba(255,255,255,0) 64%)' }} />
           <div className="relative z-10 flex items-center justify-between gap-6 px-7 sm:px-8 h-[68px]"
             style={{
-              backgroundColor: '#ffffff',
+              backgroundColor: at === 0 ? 'transparent' : '#ffffff',
               borderBottom: `1px solid ${HAIR}`,
               color: INK,
               transition: `background-color 700ms ${EASE}, color 700ms ${EASE}, border-color 700ms ${EASE}`,
@@ -269,9 +271,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           <div className="grid h-[calc(100%-68px)]">
             {/* 1 · the supplier's own page, in the supplier's own colour */}
             <Layer n={0}>
-              <div className="relative h-full overflow-hidden flex flex-col" style={{ backgroundColor: '#ffffff', color: INK }}>
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(38,109,240,0.26), rgba(219,232,255,0) 68%)' }} />
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(38,109,240,0.16), rgba(230,240,255,0) 64%)' }} />
+              <div className="relative h-full overflow-hidden flex flex-col" style={{ color: INK }}>
 
                 <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] gap-10 lg:gap-10 items-start px-10 sm:px-14">
                   <div className="min-w-0 pt-16 sm:pt-20">
@@ -310,7 +310,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 </div>
 
                 {/* the band of figures that closes the hero off */}
-                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: '#ffffff', borderTop: `1px solid ${HAIR}` }}>
+                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: 'transparent' }}>
                   <div className="grid grid-cols-3 gap-6">
                     {([['25', sl ? 'let izkušenj' : 'years of experience'],
                        ['1.800', sl ? 'vgrajenih oken' : 'windows fitted'],
