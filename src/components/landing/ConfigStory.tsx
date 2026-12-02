@@ -248,7 +248,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(161,237,134,0.22), rgba(7,41,40,0) 66%)' }} />
                 <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(96,214,202,0.16), rgba(7,41,40,0) 64%)' }} />
 
-                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] gap-10 lg:gap-14 items-start px-10 sm:px-14 pt-9 sm:pt-11">
+                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] gap-10 lg:gap-14 items-start px-10 sm:px-14 pt-12 sm:pt-16">
                   <div className="min-w-0">
                     <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: LIME }}>
                       {sl ? 'Okna in vrata po meri' : 'Windows and doors made to measure'}
