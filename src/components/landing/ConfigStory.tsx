@@ -16,11 +16,7 @@ const MUTED = 'rgba(4,24,24,0.66)'
 const FAINT = 'rgba(4,24,24,0.34)'
 const HAIR = 'rgba(4,24,24,0.10)'
 const SOFT = '#f4f3f0'
-const DARK = '#072928'
-const ON_DARK = '#dff9f9'
-const ON_DARK_MUTED = 'rgba(223,249,249,0.70)'
-const LIME = '#a1ed86'
-const GREEN = '#81de60'
+const BLUE = '#266df0'
 const DEEP_GREEN = '#267a47'
 const SHADOW = '0 26px 54px -30px rgba(60,79,109,0.22), 0 6px 16px rgba(60,79,109,0.05)'
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -227,9 +223,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           {/* the supplier's own bar, the one constant through the whole story */}
           <div className="relative z-10 flex items-center justify-between gap-6 px-7 sm:px-8 h-[68px]"
             style={{
-              backgroundColor: at === 0 ? DARK : '#ffffff',
-              borderBottom: `1px solid ${at === 0 ? 'rgba(223,249,249,0.14)' : HAIR}`,
-              color: at === 0 ? ON_DARK : INK,
+              backgroundColor: '#ffffff',
+              borderBottom: `1px solid ${HAIR}`,
+              color: INK,
               transition: `background-color 700ms ${EASE}, color 700ms ${EASE}, border-color 700ms ${EASE}`,
             }}>
             <div className="flex items-center gap-7 lg:gap-9 min-w-0">
@@ -243,27 +239,27 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </mask>
                   </defs>
                   <rect mask="url(#vitrea-cut)" x="3.4" y="3.4" width="17.2" height="17.2" rx="5.4"
-                    fill={at === 0 ? LIME : INK} style={{ transition: `fill 700ms ${EASE}` }} />
+                    fill={at === 0 ? BLUE : INK} style={{ transition: `fill 700ms ${EASE}` }} />
                 </svg>
                 <span className="text-[19px] font-medium tracking-[-0.035em] leading-none">vitrea</span>
               </div>
               <nav className="hidden lg:flex items-center gap-6 text-[13.5px] font-medium whitespace-nowrap"
-                style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, opacity: at === 0 ? 1 : 0.25, transition: `opacity 700ms ${EASE}, color 700ms ${EASE}` }}>
+                style={{ color: MUTED, opacity: at === 0 ? 1 : 0.25, transition: `opacity 700ms ${EASE}, color 700ms ${EASE}` }}>
                 {(sl ? ['Okna', 'Vrata', 'Senčila', 'Reference', 'Kontakt'] : ['Windows', 'Doors', 'Shading', 'Our work', 'Contact']).map(x => (
                   <span key={x}>{x}</span>
                 ))}
               </nav>
             </div>
             <div className="hidden sm:flex items-center gap-3 sm:gap-5 shrink-0">
-              <span className="text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>041 555 XXX</span>
-              <span className="hidden lg:flex items-center gap-1.5 text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>
+              <span className="text-[13.5px] font-medium whitespace-nowrap" style={{ color: MUTED, transition: `color 700ms ${EASE}` }}>041 555 XXX</span>
+              <span className="hidden lg:flex items-center gap-1.5 text-[13.5px] font-medium whitespace-nowrap" style={{ color: MUTED, transition: `color 700ms ${EASE}` }}>
                 SL<ChevronDown className="w-3.5 h-3.5" />
               </span>
               <span className="inline-flex h-9 items-center px-4 rounded-lg text-[13.5px] font-medium whitespace-nowrap"
                 style={{
-                  backgroundColor: at === 0 ? GREEN : SOFT,
+                  backgroundColor: SOFT,
                   color: INK,
-                  border: at === 0 ? 'none' : `1px solid ${HAIR}`,
+                  border: `1px solid ${HAIR}`,
                   transition: `background-color 700ms ${EASE}`,
                 }}>
                 {sl ? 'Povpraševanje' : 'Enquiry'}
@@ -274,30 +270,30 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           <div className="grid h-[calc(100%-68px)]">
             {/* 1 · the supplier's own page, in the supplier's own colour */}
             <Layer n={0}>
-              <div className="relative h-full overflow-hidden flex flex-col" style={{ backgroundColor: DARK, color: ON_DARK }}>
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(161,237,134,0.22), rgba(7,41,40,0) 66%)' }} />
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(96,214,202,0.16), rgba(7,41,40,0) 64%)' }} />
+              <div className="relative h-full overflow-hidden flex flex-col" style={{ backgroundColor: '#ffffff', color: INK }}>
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(38,109,240,0.09), rgba(255,255,255,0) 66%)' }} />
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(38,109,240,0.06), rgba(255,255,255,0) 64%)' }} />
 
                 <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] gap-10 lg:gap-10 items-start px-10 sm:px-14">
                   <div className="min-w-0 pt-16 sm:pt-20">
-                    <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: LIME }}>
+                    <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: BLUE }}>
                       {sl ? 'Okna in vrata po meri' : 'Windows and doors made to measure'}
                     </p>
-                    <h4 className="mt-4 text-[32px] sm:text-[44px] leading-[1.04] tracking-[-0.03em] max-w-[15ch]" style={{ color: ON_DARK, fontWeight: 450 }}>
+                    <h4 className="mt-4 text-[32px] sm:text-[44px] leading-[1.04] tracking-[-0.03em] max-w-[15ch]" style={{ color: INK, fontWeight: 450 }}>
                       {sl ? 'Okna, ki jih izdelamo po vaši meri' : 'Windows made to your own measure'}
                     </h4>
                     <ul className="mt-6 space-y-[9px]">
                       {(sl ? ['Ceno vašega okna pridobite v 5 minutah', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih od naročila', 'Garancija 10 let na okna in vgradnjo']
                            : ['The price of your window in five minutes', 'Free measuring at your address', 'Fitted within three weeks of the order', 'Ten-year guarantee on the windows and the fitting']).map((x, i) => (
-                        <li key={x} className={`items-start gap-3 text-[14px] leading-[1.4] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: ON_DARK }}>
-                          <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 mt-[1px]" style={{ backgroundColor: LIME }}>
-                            <Check className="w-[11px] h-[11px]" strokeWidth={3} style={{ color: DARK }} />
+                        <li key={x} className={`items-start gap-3 text-[14px] leading-[1.4] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: INK }}>
+                          <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 mt-[1px]" style={{ backgroundColor: BLUE }}>
+                            <Check className="w-[11px] h-[11px]" strokeWidth={3} style={{ color: '#ffffff' }} />
                           </span>
                           {x}
                         </li>
                       ))}
                     </ul>
-                    <span data-t="cta" className="mt-7 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: GREEN, color: INK }}>
+                    <span data-t="cta" className="mt-7 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: BLUE, color: '#ffffff' }}>
                       {sl ? 'Pridobite ponudbo' : 'Get your offer'}
                     </span>
                   </div>
@@ -305,7 +301,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                   {/* the window, on a frosted square that lets the hero through */}
                   <div className="hidden lg:flex justify-center pt-12">
                     <div className="relative w-full rounded-[22px] overflow-hidden flex items-center justify-center"
-                      style={{ maxWidth: 372, aspectRatio: '1 / 1', backgroundColor: 'rgba(223,249,249,0.04)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1px solid rgba(223,249,249,0.10)' }}>
+                      style={{ maxWidth: 372, aspectRatio: '1 / 1', backgroundColor: '#f3f7fd', border: '1px solid rgba(38,109,240,0.12)' }}>
                       <div className="flex items-center justify-center" style={{ filter: 'saturate(0.86) brightness(0.88)' }}>
                         <SpecDrawing spec={{ ...makeSpec(2), main: [{ opening: 'passive', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }] }}
                           width={1800} height={1400} size={286} frameColor="#2c3034" photo className="max-w-full h-auto" />
@@ -315,14 +311,14 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 </div>
 
                 {/* the band of figures that closes the hero off */}
-                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: 'rgba(223,249,249,0.05)', borderTop: '1px solid rgba(223,249,249,0.10)' }}>
+                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: '#f7f9fc', borderTop: `1px solid ${HAIR}` }}>
                   <div className="grid grid-cols-3 gap-6">
                     {([['25', sl ? 'let izkušenj' : 'years of experience'],
                        ['1.800', sl ? 'vgrajenih oken' : 'windows fitted'],
                        ['10', sl ? 'let garancije' : 'years of guarantee']] as const).map(([n, l], i) => (
-                      <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'lg:pl-8 lg:border-l' : ''}`} style={i > 0 ? { borderColor: 'rgba(223,249,249,0.12)' } : undefined}>
-                        <span className="text-[46px] leading-none tabular-nums tracking-[-0.035em]" style={{ color: LIME }}>{n}</span>
-                        <span className="text-[16px] leading-[1.35] max-w-[13ch]" style={{ color: ON_DARK_MUTED }}>{l}</span>
+                      <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'lg:pl-8 lg:border-l' : ''}`} style={i > 0 ? { borderColor: HAIR } : undefined}>
+                        <span className="text-[46px] leading-none tabular-nums tracking-[-0.035em]" style={{ color: BLUE }}>{n}</span>
+                        <span className="text-[16px] leading-[1.35] max-w-[13ch]" style={{ color: MUTED }}>{l}</span>
                       </div>
                     ))}
                   </div>
