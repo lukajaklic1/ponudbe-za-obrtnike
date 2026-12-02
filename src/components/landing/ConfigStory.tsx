@@ -30,7 +30,7 @@ const SCENES: Scene[] = [
   { dur: 5000, beats: [{ at: 400, target: 'size' }, { at: 1100, target: 'size', click: true }, { at: 3400, target: 'next' }, { at: 4500, target: 'next', click: true }] },
   { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
   { dur: 4800, beats: [{ at: 450, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
-  { dur: 6600, beats: [] },
+  { dur: 4800, beats: [] },
 ]
 const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
 const startOf = (n: number) => SCENES.slice(0, n).reduce((a, s) => a + s.dur, 0)
@@ -285,8 +285,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                       {(sl ? ['Ceno vašega okna pridobite v 5 minutah', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih od naročila', 'Garancija 10 let na okna in vgradnjo']
                            : ['The price of your window in five minutes', 'Free measuring at your address', 'Fitted within three weeks of the order', 'Ten-year guarantee on the windows and the fitting']).map((x, i) => (
                         <li key={x} className={`items-start gap-3 text-[14px] leading-[1.4] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: INK }}>
-                          <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 mt-[1px]" style={{ backgroundColor: 'rgba(4,24,24,0.12)' }}>
-                            <Check className="w-[11px] h-[11px]" strokeWidth={3} style={{ color: INK }} />
+                          <span className="w-[18px] h-[18px] flex items-center justify-center shrink-0 mt-[1px]">
+                            <Check className="w-[14px] h-[14px]" strokeWidth={2.6} style={{ color: INK }} />
                           </span>
                           {x}
                         </li>
