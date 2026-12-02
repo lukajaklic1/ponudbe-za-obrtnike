@@ -6,8 +6,9 @@
 // same way as the one in the hero: one clock decides which scene is on, where the hand is and when
 // it presses, and the hand is placed from the page itself so it lands on the real thing.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Download, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { Check, Download, ChevronLeft, ChevronRight, ChevronDown, Pause, Play } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
+import RealWindow from './RealWindow'
 
 const INK = '#041818'
 const MUTED = 'rgba(4,24,24,0.66)'
@@ -187,7 +188,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
       <div className="mx-auto" style={{ width: 'min(1570px, 84vw)' }}>
         <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
           style={{
-            border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '2.25 / 1',
+            border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '1.95 / 1',
             opacity: here ? 1 : 0,
             transform: here ? 'none' : 'translateY(44px) scale(1.055)',
             transition: `opacity 900ms ${EASE}, transform 1400ms ${EASE}`,
@@ -224,7 +225,10 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
               </nav>
             </div>
             <div className="hidden sm:flex items-center gap-3 sm:gap-5 shrink-0">
-              <span className="text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>041 555 123</span>
+              <span className="text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>041 555 XXX</span>
+              <span className="hidden lg:flex items-center gap-1.5 text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>
+                SL<ChevronDown className="w-3.5 h-3.5" />
+              </span>
               <span className="inline-flex h-9 items-center px-4 rounded-lg text-[13.5px] font-medium whitespace-nowrap"
                 style={{
                   backgroundColor: at === 0 ? GREEN : SOFT,
@@ -240,24 +244,24 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           <div className="grid h-[calc(100%-68px)]">
             {/* 1 · the supplier's own page, in the supplier's own colour */}
             <Layer n={0}>
-              <div className="relative h-full overflow-hidden" style={{ backgroundColor: DARK, color: ON_DARK }}>
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(900px 480px at 88% -4%, rgba(161,237,134,0.22), rgba(7,41,40,0) 68%)' }} />
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(740px 420px at 2% 104%, rgba(96,214,202,0.16), rgba(7,41,40,0) 66%)' }} />
+              <div className="relative h-full overflow-hidden flex flex-col" style={{ backgroundColor: DARK, color: ON_DARK }}>
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(161,237,134,0.22), rgba(7,41,40,0) 66%)' }} />
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(96,214,202,0.16), rgba(7,41,40,0) 64%)' }} />
 
-                <div className="relative h-full grid lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] gap-10 lg:gap-14 items-center pl-10 sm:pl-14 pr-10 sm:pr-14">
+                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] gap-10 lg:gap-14 items-start px-10 sm:px-14 pt-9 sm:pt-11">
                   <div className="min-w-0">
-                    <p className="text-[11.5px] font-medium uppercase tracking-[0.14em]" style={{ color: LIME }}>
-                      {sl ? 'Okna in vrata po meri · Kranj' : 'Windows and doors made to measure · Kranj'}
+                    <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: LIME }}>
+                      {sl ? 'Okna in vrata po meri' : 'Windows and doors made to measure'}
                     </p>
-                    <h4 className="mt-4 text-[28px] sm:text-[38px] leading-[1.06] tracking-[-0.028em] max-w-[17ch]" style={{ color: ON_DARK, fontWeight: 400 }}>
+                    <h4 className="mt-4 text-[32px] sm:text-[44px] leading-[1.04] tracking-[-0.03em] max-w-[15ch]" style={{ color: ON_DARK, fontWeight: 450 }}>
                       {sl ? 'Okna, ki jih izdelamo po vaši meri' : 'Windows made to your own measure'}
                     </h4>
-                    <ul className="mt-5 space-y-2">
-                      {(sl ? ['Ceno svojega okna izveste takoj', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih, garancija 10 let']
-                           : ['You get the price of your window at once', 'Free measuring at your address', 'Fitted within three weeks, ten-year guarantee']).map(x => (
-                        <li key={x} className="flex items-start gap-2.5 text-[13.5px] sm:text-[14px] leading-[1.45]" style={{ color: ON_DARK_MUTED }}>
-                          <span className="w-[17px] h-[17px] rounded-full flex items-center justify-center shrink-0 mt-[2px]" style={{ backgroundColor: 'rgba(161,237,134,0.18)' }}>
-                            <Check className="w-3 h-3" strokeWidth={2.6} style={{ color: LIME }} />
+                    <ul className="mt-6 space-y-[9px]">
+                      {(sl ? ['Ceno svojega okna izveste takoj, brez čakanja', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih od naročila', 'Garancija 10 let na okna in vgradnjo']
+                           : ['The price of your window at once, with no waiting', 'Free measuring at your address', 'Fitted within three weeks of the order', 'Ten-year guarantee on the windows and the fitting']).map((x, i) => (
+                        <li key={x} className={`items-start gap-3 text-[14px] leading-[1.4] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: ON_DARK }}>
+                          <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 mt-[1px]" style={{ backgroundColor: LIME }}>
+                            <Check className="w-[11px] h-[11px]" strokeWidth={3} style={{ color: DARK }} />
                           </span>
                           {x}
                         </li>
@@ -268,15 +272,30 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </span>
                   </div>
 
-                  {/* the window, shown in a panel of its own */}
-                  <div className="hidden lg:block h-full py-9">
-                    <div className="h-full rounded-[20px] flex flex-col items-center justify-center gap-4 px-6"
-                      style={{ backgroundColor: 'rgba(223,249,249,0.07)', border: '1px solid rgba(223,249,249,0.14)' }}>
-                      <WindowDrawing template="double" width={1800} height={1400} size={210} />
-                      <p className="text-[12.5px] text-center" style={{ color: ON_DARK_MUTED }}>
-                        {sl ? 'PVC 82 mm · troslojno steklo · antracit' : 'PVC 82 mm · triple glazed · anthracite'}
-                      </p>
+                  {/* the window, in a panel that nearly fills the height */}
+                  <div className="hidden lg:block h-full py-5">
+                    <div className="h-full rounded-[22px] flex flex-col items-center justify-center gap-5 px-6"
+                      style={{ background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
+                      <RealWindow width={300} />
+                      <div className="text-center">
+                        <p className="text-[13.5px] font-medium" style={{ color: ON_DARK }}>{sl ? 'Dvokrilno okno 1800 × 1400 mm' : 'Double window 1800 × 1400 mm'}</p>
+                        <p className="text-[13px] mt-1" style={{ color: ON_DARK_MUTED }}>{sl ? 'PVC 82 mm · troslojno · antracit' : 'PVC 82 mm · triple glazed · anthracite'}</p>
+                      </div>
                     </div>
+                  </div>
+                </div>
+
+                {/* the band of figures that closes the hero off */}
+                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: 'rgba(223,249,249,0.05)', borderTop: '1px solid rgba(223,249,249,0.10)' }}>
+                  <div className="grid grid-cols-3 gap-6">
+                    {([['25', sl ? 'let izkušenj z okni' : 'years of making windows'],
+                       ['1.800', sl ? 'vgrajenih oken' : 'windows fitted'],
+                       ['10', sl ? 'let garancije' : 'years of guarantee']] as const).map(([n, l], i) => (
+                      <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'lg:pl-8 lg:border-l' : ''}`} style={i > 0 ? { borderColor: 'rgba(223,249,249,0.12)' } : undefined}>
+                        <span className="text-[32px] leading-none tabular-nums tracking-[-0.03em]" style={{ color: LIME }}>{n}</span>
+                        <span className="text-[14px] leading-[1.35] max-w-[14ch]" style={{ color: ON_DARK_MUTED }}>{l}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
