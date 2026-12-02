@@ -30,10 +30,10 @@ interface Beat { at: number; target: Target; click?: boolean }
 interface Scene { dur: number; beats: Beat[] }
 
 const SCENES: Scene[] = [
-  { dur: 3800, beats: [{ at: 700, target: 'cta' }, { at: 1800, target: 'cta', click: true }] },
-  { dur: 4400, beats: [{ at: 500, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
-  { dur: 4400, beats: [{ at: 500, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
-  { dur: 5000, beats: [{ at: 500, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
+  { dur: 2600, beats: [{ at: 600, target: 'cta' }, { at: 2100, target: 'cta', click: true }] },
+  { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
+  { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
+  { dur: 4800, beats: [{ at: 450, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
   { dur: 3400, beats: [] },
 ]
 const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
@@ -134,7 +134,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
       gridArea: '1 / 1',
       opacity: n === at ? 1 : 0,
       transform: n === at ? 'none' : `scale(${n < at ? 1.03 : 0.985})`,
-      transition: `opacity 700ms ${EASE}, transform 980ms ${EASE}`,
+      transition: `opacity 380ms ${EASE}, transform 560ms ${EASE}`,
       pointerEvents: 'none',
     }} aria-hidden={n !== at}>{children}</div>
   )
