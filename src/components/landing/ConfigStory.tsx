@@ -258,9 +258,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
               </span>
               <span className="inline-flex h-9 items-center px-4 rounded-lg text-[13.5px] font-medium whitespace-nowrap"
                 style={{
-                  backgroundColor: SOFT,
-                  color: INK,
-                  border: `1px solid ${HAIR}`,
+                  backgroundColor: INK,
+                  color: '#ffffff',
+                  border: 'none',
                   transition: `background-color 700ms ${EASE}`,
                 }}>
                 {sl ? 'Povpraševanje' : 'Enquiry'}
