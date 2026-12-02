@@ -1,7 +1,7 @@
-// A window drawn to look like a window, not like a technical sketch: a frame with depth, glass
-// with a sky in it and a reflection across it, a handle and a sill. The app's WindowDrawing stays
-// what it is — a measured schematic — and this one is for the public page, where a picture has to
-// look like the thing it is selling.
+// A window for the public page: schematic rather than photographic — flat fills, clean edges, a
+// sky in the glass and a reflection across it, a handle and a sill. The photographic version with
+// blurred cloud and cast shadow read as heavy next to the rest of the page, so this stays plain.
+// The app's WindowDrawing remains the measured drawing used where measurements matter.
 interface Props {
   /** the frame's colour; the default is the anthracite the story picks */
   frame?: string
@@ -10,7 +10,6 @@ interface Props {
 }
 
 export default function RealWindow({ frame = '#3b3f44', width = 320, className }: Props) {
-  // one id per colour is enough: two windows of the same colour can share their gradients
   const k = frame.replace('#', '')
   return (
     <svg width={width} height={width * 0.76} viewBox="0 0 320 243" fill="none" className={className} aria-hidden>
@@ -33,7 +32,7 @@ export default function RealWindow({ frame = '#3b3f44', width = 320, className }
         <clipPath id={`glassR-${k}`}><rect x="180" y="36" width="94" height="158" rx="2" /></clipPath>
       </defs>
 
-      {/* the sill it sits on */}
+      {/* the sill it stands on */}
       <rect x="14" y="212" width="292" height="15" rx="3" fill={`url(#sill-${k})`} />
       <rect x="14" y="225" width="292" height="3" rx="1.5" fill="#aab1b8" opacity="0.55" />
 

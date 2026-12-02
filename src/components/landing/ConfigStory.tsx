@@ -274,13 +274,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
                   {/* the window, in a panel that nearly fills the height */}
                   <div className="hidden lg:block h-full py-8">
-                    <div className="h-full rounded-[22px] flex flex-col items-center justify-center gap-5 px-6"
+                    <div className="h-full rounded-[22px] flex items-center justify-center px-6"
                       style={{ background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
-                      <RealWindow width={300} />
-                      <div className="text-center">
-                        <p className="text-[13.5px] font-medium" style={{ color: ON_DARK }}>{sl ? 'Dvokrilno okno 1800 × 1400 mm' : 'Double window 1800 × 1400 mm'}</p>
-                        <p className="text-[13px] mt-1" style={{ color: ON_DARK_MUTED }}>{sl ? 'PVC 82 mm · troslojno · antracit' : 'PVC 82 mm · triple glazed · anthracite'}</p>
-                      </div>
+                      <RealWindow width={330} />
                     </div>
                   </div>
                 </div>
@@ -288,12 +284,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 {/* the band of figures that closes the hero off */}
                 <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: 'rgba(223,249,249,0.05)', borderTop: '1px solid rgba(223,249,249,0.10)' }}>
                   <div className="grid grid-cols-3 gap-6">
-                    {([['25', sl ? 'let izkušenj z okni' : 'years of making windows'],
+                    {([['25', sl ? 'let izkušenj' : 'years of experience'],
                        ['1.800', sl ? 'vgrajenih oken' : 'windows fitted'],
                        ['10', sl ? 'let garancije' : 'years of guarantee']] as const).map(([n, l], i) => (
                       <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'lg:pl-8 lg:border-l' : ''}`} style={i > 0 ? { borderColor: 'rgba(223,249,249,0.12)' } : undefined}>
-                        <span className="text-[32px] leading-none tabular-nums tracking-[-0.03em]" style={{ color: LIME }}>{n}</span>
-                        <span className="text-[14px] leading-[1.35] max-w-[14ch]" style={{ color: ON_DARK_MUTED }}>{l}</span>
+                        <span className="text-[38px] leading-none tabular-nums tracking-[-0.03em]" style={{ color: LIME }}>{n}</span>
+                        <span className="text-[15px] leading-[1.35] max-w-[14ch]" style={{ color: ON_DARK_MUTED }}>{l}</span>
                       </div>
                     ))}
                   </div>
