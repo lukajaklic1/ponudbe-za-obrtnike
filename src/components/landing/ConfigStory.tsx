@@ -273,15 +273,11 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </span>
                   </div>
 
-                  {/* the window, in a square panel that keeps clear of the figures below */}
-                  <div className="hidden lg:flex justify-center pt-12">
-                    <div className="relative w-full rounded-[22px] overflow-hidden" style={{ maxWidth: 372, aspectRatio: '1 / 1', background: 'linear-gradient(165deg, #0f403b 0%, #0a2f2d 100%)', border: '1px solid rgba(223,249,249,0.16)' }}>
-                      <div className="absolute inset-0 flex items-center justify-center" style={{ filter: 'saturate(0.8) brightness(0.9) contrast(0.95)' }}>
-                        <SpecDrawing spec={{ ...makeSpec(2), main: [{ opening: 'passive', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }] }}
-                          width={1800} height={1400} size={272} frameColor="#3b3f44" photo />
-                      </div>
-                      <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(165deg, rgba(10,47,45,0.24), rgba(10,47,45,0.08))' }} />
-                    </div>
+                  {/* the window, standing in the hero itself */}
+                  <div className="hidden lg:flex items-center justify-center pt-10" style={{ filter: 'saturate(0.86) brightness(0.88)' }}>
+                    <SpecDrawing spec={{ ...makeSpec(2), main: [{ opening: 'passive', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }] }}
+                      width={1800} height={1400} size={338} frameColor="#2c3034" photo
+                      className="max-w-full h-auto" />
                   </div>
                 </div>
 
