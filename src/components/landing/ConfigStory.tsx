@@ -15,7 +15,6 @@ const INK = '#041818'
 const MUTED = 'rgba(4,24,24,0.66)'
 const FAINT = 'rgba(4,24,24,0.34)'
 const HAIR = 'rgba(4,24,24,0.10)'
-const SOFT = '#f4f3f0'
 const DEEP_GREEN = '#267a47'
 const SHADOW = '0 26px 54px -30px rgba(60,79,109,0.22), 0 6px 16px rgba(60,79,109,0.05)'
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -221,7 +220,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
           {/* the supplier's own bar, the one constant through the whole story */}
           <div className="pointer-events-none absolute inset-0" aria-hidden style={{ opacity: at === 0 ? 1 : 0, transition: `opacity 700ms ${EASE}`,
-            background: 'linear-gradient(218deg, #f1f6fd 0%, #f1f6fd 12%, #f6f9fe 34%, #fafcff 56%, #fdfeff 72%, #ffffff 86%), radial-gradient(900px 520px at 6% 88%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%), radial-gradient(1400px 1000px at 78% 18%, rgba(104,165,246,0.06), rgba(255,255,255,0) 64%)' }} />
+            background: 'linear-gradient(218deg, #dce9fc 0%, #dce9fc 12%, #e6f0fd 34%, #f1f7fe 56%, #f8fbff 72%, #ffffff 86%), radial-gradient(900px 520px at 6% 88%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%), radial-gradient(1400px 1000px at 78% 18%, rgba(104,165,246,0.16), rgba(255,255,255,0) 64%)' }} />
           <div className="relative z-10 flex items-center justify-between gap-6 px-7 sm:px-8 h-[68px]"
             style={{
               backgroundColor: at === 0 ? 'transparent' : '#ffffff',
