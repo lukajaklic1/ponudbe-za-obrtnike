@@ -203,25 +203,29 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             }}>
             <div className="flex items-center gap-7 lg:gap-9 min-w-0">
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: at === 0 ? LIME : INK, transition: `background-color 700ms ${EASE}` }}>
-                  <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden>
-                    <rect x="2.2" y="2.2" width="12.6" height="12.6" rx="1.8" stroke={at === 0 ? DARK : '#ffffff'} strokeWidth="1.5" />
-                    <path d="M8.5 2.2 V14.8" stroke={at === 0 ? DARK : '#ffffff'} strokeWidth="1.5" />
-                  </svg>
-                </span>
-                <span className="text-[15.5px] font-medium tracking-[-0.015em] whitespace-nowrap">Vitrea</span>
+                <svg width="23" height="23" viewBox="2.6 2.6 18.8 18.8" fill="none" aria-hidden>
+                  <defs>
+                    <mask id="vitrea-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                      <rect width="24" height="24" fill="#ffffff" />
+                      <path d="M0 17.8 L24 12.6" stroke="#000000" strokeWidth="2" />
+                      <path d="M0 11.4 L24 6.2" stroke="#000000" strokeWidth="2" />
+                    </mask>
+                  </defs>
+                  <rect mask="url(#vitrea-cut)" x="3.4" y="3.4" width="17.2" height="17.2" rx="5.4"
+                    fill={at === 0 ? LIME : INK} style={{ transition: `fill 700ms ${EASE}` }} />
+                </svg>
+                <span className="text-[19px] font-medium tracking-[-0.035em] leading-none">vitrea</span>
               </div>
-              <nav className="hidden lg:flex items-center gap-6 text-[13px] whitespace-nowrap"
+              <nav className="hidden lg:flex items-center gap-6 text-[13.5px] font-medium whitespace-nowrap"
                 style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, opacity: at === 0 ? 1 : 0.25, transition: `opacity 700ms ${EASE}, color 700ms ${EASE}` }}>
                 {(sl ? ['Okna', 'Vrata', 'Senčila', 'Reference', 'Kontakt'] : ['Windows', 'Doors', 'Shading', 'Our work', 'Contact']).map(x => (
                   <span key={x}>{x}</span>
                 ))}
               </nav>
             </div>
-            <div className="hidden sm:flex items-center gap-5 shrink-0">
-              <span className="text-[13px] whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>041 555 123</span>
-              <span className="inline-flex h-9 items-center px-4 rounded-lg text-[13px] font-medium whitespace-nowrap"
+            <div className="hidden sm:flex items-center gap-3 sm:gap-5 shrink-0">
+              <span className="text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>041 555 123</span>
+              <span className="inline-flex h-9 items-center px-4 rounded-lg text-[13.5px] font-medium whitespace-nowrap"
                 style={{
                   backgroundColor: at === 0 ? GREEN : SOFT,
                   color: INK,
