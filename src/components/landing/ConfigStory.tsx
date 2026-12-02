@@ -467,50 +467,71 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
               </div>
             </Layer>
 
-            {/* 6 · the offer, in Janez's hands */}
+            {/* 6 · the offer, in Janez's hands — a sheet on the screen, and a quiet notice that it came down */}
             <Layer n={5}>
-              <div className="relative h-full px-10 sm:px-14 py-8 flex flex-col justify-center">
-                <span className="absolute left-10 sm:left-14 bottom-6 z-10 inline-flex items-center gap-2.5 h-10 pl-3 pr-4 rounded-xl text-[13px] font-medium"
-                  style={{ backgroundColor: INK, color: '#ffffff', boxShadow: '0 10px 28px rgba(4,24,24,0.22)',
+              <div className="relative h-full px-6 sm:px-10 py-6 flex items-center justify-center" style={{ backgroundColor: '#f5f6f5' }}>
+
+                <div className="w-full rounded-[18px] overflow-hidden" style={{ maxWidth: 640, backgroundColor: '#ffffff', border: `1px solid ${HAIR}`, boxShadow: '0 20px 44px -26px rgba(4,24,24,0.30)' }}>
+
+                  {/* the letterhead */}
+                  <div className="flex items-start justify-between gap-6 px-7 pt-6 pb-5" style={{ borderBottom: `1px solid ${HAIR}` }}>
+                    <div>
+                      <p className="text-[10.5px] font-medium uppercase tracking-[0.15em]" style={{ color: FAINT }}>{sl ? 'Informativna ponudba' : 'Informative offer'}</p>
+                      <p className="text-[21px] font-medium tabular-nums tracking-[-0.015em] mt-1.5 leading-none">P-2026-0031</p>
+                      <p className="text-[12px] mt-2" style={{ color: MUTED }}>{sl ? 'Za Janeza Novaka · velja 30 dni' : 'For Janez Novak · valid 30 days'}</p>
+                    </div>
+                    <div className="flex flex-col items-end gap-2.5">
+                      <span className="text-[14px] font-medium tracking-[-0.01em]">vitrea</span>
+                      <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-medium" style={{ backgroundColor: '#e7f6ed', color: DEEP_GREEN }}>
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.4} />{sl ? 'Poslano po e-pošti' : 'Sent by e-mail'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* the position */}
+                  <div className="px-7 py-6 grid sm:grid-cols-[168px_minmax(0,1fr)] gap-7 items-center">
+                    <div className="rounded-xl py-3 flex items-center justify-center" style={{ backgroundColor: '#f7f9fb', border: `1px solid ${HAIR}` }}>
+                      <WindowDrawing template="double" width={1800} height={1400} size={132} frameColor="#3b3f44" />
+                    </div>
+                    <div className="text-[13px]">
+                      <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] mb-2" style={{ color: FAINT }}>{sl ? 'Pozicija 1' : 'Position 1'}</p>
+                      {([[sl ? 'Izdelek' : 'Product', sl ? 'Okno 1800 × 1400 mm' : 'Window 1800 × 1400 mm'],
+                         [sl ? 'Krili' : 'Sashes', sl ? 'Odpiranje in kip / odpiranje' : 'Tilt & turn / turn'],
+                         [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in'],
+                         [sl ? 'Steklo' : 'Glazing', sl ? 'Troslojno' : 'Triple']] as const).map(([k, v]) => (
+                        <div key={k} className="flex items-baseline justify-between gap-6 py-[7px]" style={{ borderTop: `1px solid ${HAIR}` }}>
+                          <span style={{ color: MUTED }}>{k}</span><span className="font-medium text-right">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* what it comes to */}
+                  <div className="px-7 py-5 flex items-end justify-between gap-6" style={{ backgroundColor: '#fbfbfa', borderTop: `1px solid ${HAIR}` }}>
+                    <p className="text-[12px] leading-[1.5]" style={{ color: MUTED }}>
+                      {sl ? 'Cena vključuje izdelavo in okovje.' : 'The price covers the window and its hardware.'}<br />
+                      {sl ? 'Montaža po dogovoru.' : 'Fitting by arrangement.'}
+                    </p>
+                    <div className="text-right shrink-0">
+                      <p className="text-[12px] tabular-nums" style={{ color: MUTED }}>{sl ? 'Brez DDV' : 'Excl. VAT'} <span className="font-medium" style={{ color: INK }}>615,16 €</span></p>
+                      <p className="text-[11.5px] mt-1.5" style={{ color: MUTED }}>{sl ? 'Skupaj z DDV' : 'Total incl. VAT'}</p>
+                      <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight">750,50 €</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* the download, the way a browser mentions it */}
+                <span className="absolute left-7 sm:left-11 bottom-5 inline-flex items-center gap-2 h-9 pl-2.5 pr-3.5 rounded-full text-[12.5px]"
+                  style={{ backgroundColor: '#ffffff', border: `1px solid ${HAIR}`, boxShadow: '0 6px 18px -10px rgba(4,24,24,0.30)',
                     opacity: at === 5 && local > 240 ? 1 : 0,
-                    transform: at === 5 && local > 240 ? 'translateY(0)' : 'translateY(8px)',
+                    transform: at === 5 && local > 240 ? 'translateY(0)' : 'translateY(6px)',
                     transition: `opacity 320ms ${EASE}, transform 420ms ${EASE}` }}>
-                  <span className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: LIME }}>
-                    <Check className="w-3.5 h-3.5" strokeWidth={2.6} style={{ color: '#072928' }} />
+                  <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#e7f6ed' }}>
+                    <Check className="w-3 h-3" strokeWidth={2.6} style={{ color: DEEP_GREEN }} />
                   </span>
-                  {sl ? 'Ponudba prenesena' : 'Offer downloaded'}
-                  <span className="font-normal tabular-nums" style={{ color: 'rgba(255,255,255,0.62)' }}>ponudba-P-2026-0031.pdf</span>
+                  <span className="font-medium">{sl ? 'Ponudba prenesena' : 'Offer downloaded'}</span>
+                  <span style={{ color: FAINT }}>ponudba-P-2026-0031.pdf</span>
                 </span>
-                <div className="flex items-start justify-between gap-6 pb-5" style={{ borderBottom: `1px solid ${HAIR}` }}>
-                  <div>
-                    <p className="text-[12.5px]" style={{ color: MUTED }}>{sl ? 'Informativna ponudba' : 'Informative offer'}</p>
-                    <p className="text-[20px] font-medium tabular-nums mt-0.5">P-2026-0031</p>
-                  </div>
-                  <span className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] font-medium" style={{ backgroundColor: '#e7f6ed', color: DEEP_GREEN }}>
-                    <Check className="w-4 h-4" strokeWidth={2.4} />{sl ? 'Poslano Janezu' : 'Sent to Janez'}
-                  </span>
-                </div>
-                <div className="py-6 grid sm:grid-cols-[auto_minmax(0,1fr)] gap-10 items-center">
-                  <div className="w-[160px] flex justify-center">
-                    <WindowDrawing template="double" width={1800} height={1400} size={140} frameColor="#3b3f44" showDims />
-                  </div>
-                  <div className="text-[13.5px]">
-                    {([[sl ? 'Stranka' : 'Customer', 'Janez Novak'],
-                       [sl ? 'Pozicija 1' : 'Position 1', sl ? 'Okno 1800 × 1400 mm' : 'Window 1800 × 1400 mm'],
-                       [sl ? 'Krili' : 'Sashes', sl ? 'Odpiranje in kip / odpiranje' : 'Tilt & turn / turn'],
-                       [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in']] as const).map(([k, v]) => (
-                      <div key={k} className="flex items-baseline justify-between gap-6 py-1.5" style={{ borderBottom: `1px solid ${HAIR}` }}>
-                        <span style={{ color: MUTED }}>{k}</span><span className="font-medium text-right">{v}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center justify-end gap-6">
-                  <div className="text-right">
-                    <p className="text-[12px]" style={{ color: MUTED }}>{sl ? 'Skupaj brez DDV' : 'Total excl. VAT'}</p>
-                    <p className="text-[28px] font-medium tabular-nums tracking-[-0.02em] leading-tight">615,16 €</p>
-                  </div>
-                </div>
               </div>
             </Layer>
           </div>
