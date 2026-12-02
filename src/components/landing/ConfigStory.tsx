@@ -273,11 +273,15 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </span>
                   </div>
 
-                  {/* the window, standing in the hero itself */}
-                  <div className="hidden lg:flex items-center justify-center pt-10" style={{ filter: 'saturate(0.86) brightness(0.88)' }}>
-                    <SpecDrawing spec={{ ...makeSpec(2), main: [{ opening: 'passive', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }] }}
-                      width={1800} height={1400} size={338} frameColor="#2c3034" photo
-                      className="max-w-full h-auto" />
+                  {/* the window, on a frosted square that lets the hero through */}
+                  <div className="hidden lg:flex justify-center pt-12">
+                    <div className="relative w-full rounded-[22px] overflow-hidden flex items-center justify-center"
+                      style={{ maxWidth: 372, aspectRatio: '1 / 1', backgroundColor: 'rgba(223,249,249,0.06)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid rgba(223,249,249,0.12)' }}>
+                      <div className="flex items-center justify-center" style={{ filter: 'saturate(0.86) brightness(0.88)' }}>
+                        <SpecDrawing spec={{ ...makeSpec(2), main: [{ opening: 'passive', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }] }}
+                          width={1800} height={1400} size={286} frameColor="#2c3034" photo className="max-w-full h-auto" />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
