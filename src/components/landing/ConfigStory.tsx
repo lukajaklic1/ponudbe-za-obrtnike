@@ -276,19 +276,15 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                   <div className="hidden lg:block h-full py-8">
                     <div className="relative h-full rounded-[22px] overflow-hidden flex items-center justify-center px-6"
                       style={{ background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
-                      {/* the light that comes through the glass */}
-                      <span className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(340px 300px at 50% 36%, rgba(201,228,247,0.26), rgba(7,41,40,0) 70%)' }} />
-                      <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[16%] w-[74%] h-[18%] rounded-full"
-                        style={{ background: 'radial-gradient(closest-side, rgba(201,228,247,0.22), rgba(7,41,40,0))' }} />
-
                       <RealWindow width={372} className="relative" />
 
                       <span className="absolute left-5 top-7 inline-flex items-center h-8 px-3.5 rounded-full text-[12.5px] font-medium whitespace-nowrap"
-                        style={{ backgroundColor: '#ffffff', color: INK, boxShadow: '0 10px 26px -10px rgba(0,0,0,0.5)' }}>
+                        style={{ backgroundColor: 'rgba(255,255,255,0.92)', color: INK, boxShadow: '0 6px 16px -8px rgba(0,0,0,0.35)' }}>
                         {sl ? 'Antracit · PVC 82 mm' : 'Anthracite · PVC 82 mm'}
                       </span>
                       <span className="absolute right-5 bottom-8 inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-[12.5px] font-medium whitespace-nowrap"
-                        style={{ backgroundColor: LIME, color: DARK, boxShadow: '0 10px 26px -10px rgba(0,0,0,0.5)' }}>
+                        style={{ backgroundColor: 'rgba(255,255,255,0.92)', color: INK, boxShadow: '0 6px 16px -8px rgba(0,0,0,0.35)' }}>
+                        <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ backgroundColor: DEEP_GREEN }} />
                         1800 × 1400 mm
                       </span>
                     </div>
