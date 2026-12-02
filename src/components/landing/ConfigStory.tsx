@@ -1,12 +1,12 @@
-// Janez's way through, playing itself inside one surface.
+// Janez's way through, playing itself inside one surface — and he does the clicking.
 //
-// Built after watching the reference frame by frame, where "smooth" turns out to mean four things:
-// the surface never moves or changes size once it has arrived, only its contents change; the
-// contents cross-fade a few pieces at a time rather than the whole picture at once; scale does the
-// transition, not position, so nothing slides about; and the holds are long — four seconds still,
-// about a second moving. The surface itself comes onto the page once, from below.
-import { useEffect, useRef, useState } from 'react'
-import { Check, Download, MousePointer2 } from 'lucide-react'
+// Built after watching the reference frame by frame, where "smooth" turns out to mean: the surface
+// never moves or changes size once it has arrived, the contents cross-fade a few pieces at a time,
+// scale does the transition rather than position, and the holds are long. The pointer works the
+// same way as the one in the hero: one clock decides which scene is on, where the hand is and when
+// it presses, and the hand is placed from the page itself so it lands on the real thing.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Check, Download, ChevronLeft, ChevronRight } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
 
 const INK = '#041818'
@@ -19,11 +19,23 @@ const DEEP_GREEN = '#267a47'
 const SHADOW = '0 50px 130px -34px rgba(60,79,109,0.32), 0 10px 28px rgba(60,79,109,0.08)'
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
-const HOLD = 4600
+type Target = 'cta' | 'pick' | 'next' | 'mail' | 'dl'
+interface Beat { at: number; target: Target; click?: boolean }
+interface Scene { dur: number; beats: Beat[] }
+
+const SCENES: Scene[] = [
+  { dur: 3800, beats: [{ at: 700, target: 'cta' }, { at: 1800, target: 'cta', click: true }] },
+  { dur: 4400, beats: [{ at: 500, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
+  { dur: 4400, beats: [{ at: 500, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
+  { dur: 5000, beats: [{ at: 500, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
+  { dur: 3400, beats: [] },
+]
+const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
+const startOf = (n: number) => SCENES.slice(0, n).reduce((a, s) => a + s.dur, 0)
 
 const BEATS = {
-  sl: ['Janez pride na vašo spletno stran', 'Odpre konfigurator in izbere okno', 'Vpiše mere in izbere barvo', 'Pusti svoje podatke', 'Prenese informativno ponudbo'],
-  en: ['Janez lands on your website', 'He opens the configurator and picks a window', 'He enters the sizes and picks a colour', 'He leaves his details', 'He downloads the informative offer'],
+  sl: ['Janez pride na vašo spletno stran', 'Odpre konfigurator in izbere okno', 'Izbere barvo okvirja', 'Pusti svoje podatke', 'Prenese informativno ponudbo'],
+  en: ['Janez lands on your website', 'He opens the configurator and picks a window', 'He picks the frame colour', 'He leaves his details', 'He downloads the informative offer'],
 }
 const STEPS = {
   sl: ['Izdelek', 'Število kril', 'Mere', 'Profil', 'Barva okvirja', 'Steklo', 'Odpiranje', 'Kljuke', 'Police', 'Senčila'],
@@ -39,38 +51,82 @@ const COLOURS = [
 export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   const sl = lang === 'sl'
   const wrap = useRef<HTMLDivElement | null>(null)
-  const [at, setAt] = useState(0)
+  const surface = useRef<HTMLDivElement | null>(null)
+  const hand = useRef<HTMLSpanElement | null>(null)
+  const ring = useRef<HTMLSpanElement | null>(null)
+  const tRef = useRef(0)
+  const startRef = useRef(0)
+  const [t, setT] = useState(0)
   const [live, setLive] = useState(false)
   const [here, setHere] = useState(false)
-  const [held, setHeld] = useState(false)
   const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // it arrives once, and it only plays while someone can see it
   useEffect(() => {
     const el = wrap.current
     if (!el) return
-    if (still) { setHere(true); setLive(true); return }
-    const io = new IntersectionObserver(([e]) => {
-      setLive(e.isIntersecting)
-      if (e.isIntersecting) setHere(true)
-    }, { threshold: 0.2 })
+    if (still) { setHere(true); return }
+    const io = new IntersectionObserver(([e]) => { setLive(e.isIntersecting); if (e.isIntersecting) setHere(true) }, { threshold: 0.2 })
     io.observe(el)
     return () => io.disconnect()
   }, [still])
 
   useEffect(() => {
-    if (!live || held || still) return
-    const id = setInterval(() => setAt(i => (i + 1) % 5), HOLD)
+    if (!live || still) return
+    startRef.current = performance.now() - tRef.current
+    const id = setInterval(() => { tRef.current = (performance.now() - startRef.current) % LOOP; setT(tRef.current) }, 50)
     return () => clearInterval(id)
-  }, [live, held, still])
+  }, [live, still])
 
-  /** the pieces inside the surface change, the surface does not: a cross-fade with a touch of scale */
+  const jump = useCallback((n: number) => {
+    const to = startOf((n + SCENES.length) % SCENES.length)
+    startRef.current = performance.now() - to
+    tRef.current = to
+    setT(to)
+  }, [])
+
+  // which scene is on, and how far into it we are
+  let at = 0, local = still ? 99999 : t
+  while (at < SCENES.length - 1 && local >= SCENES[at].dur) { local -= SCENES[at].dur; at++ }
+  const scene = SCENES[at]
+  const firstClick = SCENES[at].beats.find(b => b.click)?.at ?? 0
+  const chose = still || local > firstClick
+
+  const beat = [...scene.beats].reverse().find(b => local >= b.at) ?? scene.beats[0]
+  const press = scene.beats.find(b => b.click && local >= b.at && local < b.at + 340)
+  const pressId = press ? `${at}-${press.at}` : null
+  const target = beat?.target
+
+  /** where the thing the hand is pointing at actually is, inside the surface and inside this scene */
+  const spot = () => {
+    const card = surface.current
+    const el = card?.querySelector<HTMLElement>(`[data-layer="${at}"] [data-t="${target}"]`)
+    if (!card || !el) return null
+    const a = el.getBoundingClientRect(), b = card.getBoundingClientRect()
+    return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 }
+  }
+  useLayoutEffect(() => {
+    const p = hand.current, s = spot()
+    if (!p || !s) return
+    p.style.left = `${s.x}px`
+    p.style.top = `${s.y}px`
+  })
+  useLayoutEffect(() => {
+    const r = ring.current, s = spot()
+    if (!r || !s) return
+    // half the ring's own size, so its middle lands on the tip
+    r.style.left = `${s.x + 2 - 16}px`
+    r.style.top = `${s.y + 2 - 16}px`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pressId])
+
+  /** the pieces inside the surface change, the surface does not */
   const Layer = ({ n, children }: { n: number; children: React.ReactNode }) => (
-    <div style={{
+    <div data-layer={n} style={{
       gridArea: '1 / 1',
       opacity: n === at ? 1 : 0,
       transform: n === at ? 'none' : `scale(${n < at ? 1.03 : 0.985})`,
-      transition: `opacity 760ms ${EASE}, transform 1000ms ${EASE}`,
+      transition: `opacity 700ms ${EASE}, transform 980ms ${EASE}`,
       pointerEvents: 'none',
     }} aria-hidden={n !== at}>{children}</div>
   )
@@ -82,8 +138,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
         {STEPS[lang].map((s, i) => {
           const done = i < openAt, open = i === openAt
           return (
-            <li key={s} className="flex items-center gap-3 text-[13.5px]"
-              style={{ color: open ? INK : done ? MUTED : FAINT, fontWeight: open ? 500 : 400 }}>
+            <li key={s} className="flex items-center gap-3 text-[13.5px]" style={{ color: open ? INK : done ? MUTED : FAINT, fontWeight: open ? 500 : 400 }}>
               <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0"
                 style={{ backgroundColor: done ? '#e7f6ed' : open ? INK : 'transparent', border: done || open ? 'none' : `1px solid ${HAIR}` }}>
                 {done ? <Check className="w-3 h-3" strokeWidth={3} style={{ color: DEEP_GREEN }} />
@@ -97,11 +152,11 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
     </div>
   )
 
-  const price = (shown: boolean) => (
+  const price = (full: boolean) => (
     <div className="hidden lg:block py-7 px-7 h-full" style={{ borderLeft: `1px solid ${HAIR}`, backgroundColor: '#fcfdfe' }}>
       <p className="text-[11px] font-medium uppercase tracking-[0.12em]" style={{ color: FAINT }}>{sl ? 'Pozicija 1' : 'Position 1'}</p>
       <div className="mt-5 space-y-2.5 text-[13px]">
-        {(shown
+        {(full
           ? [[sl ? 'Izdelek' : 'Product', sl ? 'Okno' : 'Window'], [sl ? 'Krila' : 'Sashes', sl ? 'Dvokrilno' : 'Double'],
              [sl ? 'Mere' : 'Size', '1800 × 1400 mm'], [sl ? 'Barva' : 'Colour', sl ? 'Antracit' : 'Anthracite']] as const
           : [[sl ? 'Izdelek' : 'Product', sl ? 'Okno' : 'Window']] as const
@@ -113,8 +168,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
       </div>
       <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${HAIR}` }}>
         <p className="text-[11px]" style={{ color: MUTED }}>{sl ? 'Cena pozicije' : 'Position price'}</p>
-        <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{shown ? '615,16 €' : '—'}</p>
-        <span className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
+        <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{full ? '615,16 €' : '—'}</p>
+        <span data-t="next" className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
           {sl ? 'Naprej' : 'Next'}
         </span>
       </div>
@@ -124,8 +179,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   return (
     <div ref={wrap} className="overflow-hidden">
       <div className="mx-auto" style={{ width: 'min(1570px, 84vw)' }}>
-        {/* the surface arrives once and then holds its place: nothing after this moves it */}
-        <div className="rounded-[28px] bg-white overflow-hidden"
+        <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
           style={{
             border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '2.25 / 1',
             opacity: here ? 1 : 0,
@@ -134,14 +188,14 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           }}>
 
           {/* the supplier's own bar, the one constant through the whole story */}
-          <div className="flex items-center justify-between gap-6 px-8 h-[68px] shrink-0" style={{ borderBottom: `1px solid ${HAIR}` }}>
+          <div className="flex items-center justify-between gap-6 px-8 h-[68px]" style={{ borderBottom: `1px solid ${HAIR}` }}>
             <div className="flex items-center gap-3">
               <span className="w-8 h-8 rounded-lg" style={{ backgroundColor: SOFT, border: `1px solid ${HAIR}` }} />
               <span className="text-[15px] font-medium">Okna Novak d.o.o.</span>
             </div>
             <div className="hidden sm:flex items-center gap-7 text-[13px]" style={{ color: MUTED }}>
-              <span style={{ opacity: at === 0 ? 1 : 0.35, transition: 'opacity 700ms' }}>{sl ? 'Okna' : 'Windows'}</span>
-              <span style={{ opacity: at === 0 ? 1 : 0.35, transition: 'opacity 700ms' }}>{sl ? 'Senčila' : 'Shading'}</span>
+              <span style={{ opacity: at === 0 ? 1 : 0.3, transition: 'opacity 700ms' }}>{sl ? 'Okna' : 'Windows'}</span>
+              <span style={{ opacity: at === 0 ? 1 : 0.3, transition: 'opacity 700ms' }}>{sl ? 'Senčila' : 'Shading'}</span>
               <span>041 555 123</span>
             </div>
           </div>
@@ -157,9 +211,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                   <p className="mt-5 text-[15px] sm:text-[16px] max-w-[48ch]" style={{ color: MUTED }}>
                     {sl ? 'Izdelujemo in vgrajujemo okna na Gorenjskem že od leta 1998.' : 'We have been making and fitting windows since 1998.'}
                   </p>
-                  <span className="relative mt-8 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: GREEN, color: INK }}>
+                  <span data-t="cta" className="mt-8 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: GREEN, color: INK }}>
                     {sl ? 'Pridobite ponudbo' : 'Get your offer'}
-                    <MousePointer2 className="absolute -right-5 -bottom-5 w-6 h-6" style={{ color: INK, fill: '#ffffff' }} strokeWidth={1.4} />
                   </span>
                 </div>
                 <div className="hidden lg:flex w-[300px] justify-center">
@@ -178,25 +231,28 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     <span className="text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 1 od 15' : 'Step 1 of 15'}</span>
                   </div>
                   <div className="mt-6 grid grid-cols-3 gap-4">
-                    {([['double', 1500, 1200, 'Okna', 'Windows'], ['door', 900, 2100, 'Balkonska vrata', 'Balcony doors'], ['fixed', 780, 1180, 'Strešna okna', 'Roof windows']] as const).map(([tpl, w, h, s, e], i) => (
-                      <div key={tpl} className="relative rounded-xl py-6 px-3 flex flex-col items-center gap-3 justify-center"
-                        style={{ border: `1px solid ${i === 0 ? INK : HAIR}`, boxShadow: i === 0 ? `inset 0 0 0 1px ${INK}` : undefined, backgroundColor: i === 0 ? 'rgba(4,24,24,0.035)' : '#ffffff' }}>
-                        {i === 0 && (
-                          <span className="absolute top-3 right-3 w-[18px] h-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: DEEP_GREEN }}>
-                            <Check className="w-3 h-3" style={{ color: '#ffffff' }} strokeWidth={3} />
-                          </span>
-                        )}
-                        <WindowDrawing template={tpl} width={w} height={h} size={96} plain />
-                        <span className="text-[13.5px] font-medium">{sl ? s : e}</span>
-                      </div>
-                    ))}
+                    {([['double', 1500, 1200, 'Okna', 'Windows'], ['door', 900, 2100, 'Balkonska vrata', 'Balcony doors'], ['fixed', 780, 1180, 'Strešna okna', 'Roof windows']] as const).map(([tpl, w, h, s, e], i) => {
+                      const on = i === 0 && at === 1 && chose
+                      return (
+                        <div key={tpl} data-t={i === 0 ? 'pick' : undefined} className="relative rounded-xl py-6 px-3 flex flex-col items-center gap-3 justify-center"
+                          style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? `inset 0 0 0 1px ${INK}` : undefined, backgroundColor: on ? 'rgba(4,24,24,0.035)' : '#ffffff', transition: `all 260ms ${EASE}` }}>
+                          {on && (
+                            <span className="absolute top-3 right-3 w-[18px] h-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: DEEP_GREEN }}>
+                              <Check className="w-3 h-3" style={{ color: '#ffffff' }} strokeWidth={3} />
+                            </span>
+                          )}
+                          <WindowDrawing template={tpl} width={w} height={h} size={96} plain />
+                          <span className="text-[13.5px] font-medium">{sl ? s : e}</span>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
                 {price(false)}
               </div>
             </Layer>
 
-            {/* 3 · the window built, the price following */}
+            {/* 3 · the colour, and the window taking it */}
             <Layer n={2}>
               <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
                 {rail(4)}
@@ -207,21 +263,24 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                   </div>
                   <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-8 items-start">
                     <div className="grid grid-cols-2 gap-3">
-                      {COLOURS.map((c, i) => (
-                        <div key={c.hex} className="relative rounded-xl p-3.5 flex items-center gap-3"
-                          style={{ border: `1px solid ${i === 1 ? INK : HAIR}`, boxShadow: i === 1 ? `inset 0 0 0 1px ${INK}` : undefined, backgroundColor: i === 1 ? 'rgba(4,24,24,0.035)' : '#ffffff' }}>
-                          {i === 1 && (
-                            <span className="absolute top-2.5 right-2.5 w-[18px] h-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: DEEP_GREEN }}>
-                              <Check className="w-3 h-3" style={{ color: '#ffffff' }} strokeWidth={3} />
-                            </span>
-                          )}
-                          <span className="w-9 h-9 rounded-lg shrink-0" style={{ backgroundColor: c.hex, border: `1px solid ${HAIR}` }} />
-                          <span className="text-[13.5px] font-medium">{sl ? c.sl : c.en}</span>
-                        </div>
-                      ))}
+                      {COLOURS.map((c, i) => {
+                        const on = i === 1 && at === 2 && chose
+                        return (
+                          <div key={c.hex} data-t={i === 1 ? 'pick' : undefined} className="relative rounded-xl p-3.5 flex items-center gap-3"
+                            style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? `inset 0 0 0 1px ${INK}` : undefined, backgroundColor: on ? 'rgba(4,24,24,0.035)' : '#ffffff', transition: `all 260ms ${EASE}` }}>
+                            {on && (
+                              <span className="absolute top-2.5 right-2.5 w-[18px] h-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: DEEP_GREEN }}>
+                                <Check className="w-3 h-3" style={{ color: '#ffffff' }} strokeWidth={3} />
+                              </span>
+                            )}
+                            <span className="w-9 h-9 rounded-lg shrink-0" style={{ backgroundColor: c.hex, border: `1px solid ${HAIR}` }} />
+                            <span className="text-[13.5px] font-medium">{sl ? c.sl : c.en}</span>
+                          </div>
+                        )
+                      })}
                     </div>
                     <div className="w-[200px] flex items-center justify-center">
-                      <WindowDrawing template="double" width={1800} height={1400} size={178} frameColor="#3b3f44" showDims />
+                      <WindowDrawing template="double" width={1800} height={1400} size={178} frameColor={at === 2 && chose ? '#3b3f44' : '#fbfbfa'} showDims />
                     </div>
                   </div>
                 </div>
@@ -242,21 +301,23 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     {([[sl ? 'Ime in priimek' : 'Name', 'Janez Kovač'],
                        [sl ? 'E-pošta' : 'E-mail', 'janez.kovac@gmail.com'],
                        [sl ? 'Telefon' : 'Phone', '041 234 567'],
-                       [sl ? 'Kraj vgradnje' : 'Where it goes', 'Kranj']] as const).map(([k, v], i) => (
-                      <div key={k}>
-                        <p className="text-[12px] mb-1.5" style={{ color: MUTED }}>{k}</p>
-                        <div className="h-11 rounded-lg flex items-center px-3.5 text-[14px]"
-                          style={{ border: `1px solid ${i === 1 ? INK : HAIR}`, boxShadow: i === 1 ? `inset 0 0 0 1px ${INK}` : undefined }}>
-                          <span className="font-medium">{v}</span>
-                          {i === 1 && <span className="ml-[2px] w-[1.5px] h-[17px]" style={{ backgroundColor: INK, animation: 'fen-caret 1s steps(1, end) infinite' }} />}
+                       [sl ? 'Kraj vgradnje' : 'Where it goes', 'Kranj']] as const).map(([k, v], i) => {
+                      const on = i === 1 && at === 3 && local > 1400
+                      return (
+                        <div key={k}>
+                          <p className="text-[12px] mb-1.5" style={{ color: MUTED }}>{k}</p>
+                          <div data-t={i === 1 ? 'mail' : undefined} className="h-11 rounded-lg flex items-center px-3.5 text-[14px]"
+                            style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? '0 0 0 3px rgba(4,24,24,0.10)' : undefined, transition: 'border-color 220ms, box-shadow 220ms' }}>
+                            <span className="font-medium">{v}</span>
+                            {on && <span className="ml-[2px] w-[1.5px] h-[17px]" style={{ backgroundColor: INK, animation: 'fen-caret 1s steps(1, end) infinite' }} />}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                   <div className="mt-7 flex items-center gap-3">
-                    <span className="relative inline-flex h-11 items-center gap-2 px-5 rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
+                    <span data-t="dl" className="inline-flex h-11 items-center gap-2 px-5 rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
                       <Download className="w-4 h-4" strokeWidth={1.8} />{sl ? 'Prenesite ponudbo' : 'Download the offer'}
-                      <MousePointer2 className="absolute -right-4 -bottom-4 w-5 h-5" style={{ color: INK, fill: '#ffffff' }} strokeWidth={1.4} />
                     </span>
                     <span className="text-[12.5px]" style={{ color: MUTED }}>{sl ? 'Ponudbo prejmete tudi po e-pošti.' : 'The offer also comes by e-mail.'}</span>
                   </div>
@@ -297,24 +358,45 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     <p className="text-[12px]" style={{ color: MUTED }}>{sl ? 'Skupaj brez DDV' : 'Total excl. VAT'}</p>
                     <p className="text-[28px] font-medium tabular-nums tracking-[-0.02em] leading-tight">615,16 €</p>
                   </div>
-                  <span className="inline-flex h-11 items-center gap-2 px-5 rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
-                    <Download className="w-4 h-4" strokeWidth={1.8} />{sl ? 'Prenesite ponudbo' : 'Download the offer'}
-                  </span>
                 </div>
               </div>
             </Layer>
           </div>
+
+          {/* the ring stays where it was pressed, and the hand carries on */}
+          {!still && pressId && (
+            <span key={pressId} ref={ring} className="absolute z-20 pointer-events-none rounded-full" aria-hidden
+              style={{ width: 32, height: 32, backgroundColor: 'rgba(4,24,24,0.16)', animation: 'fen-ping 340ms ease-out forwards' }} />
+          )}
+          {!still && target && (
+            <span ref={hand} className="absolute z-20 pointer-events-none" aria-hidden
+              style={{ left: 0, top: 0, transition: `left 820ms ${EASE}, top 820ms ${EASE}` }}>
+              <svg width="22" height="24" viewBox="0 0 20 22" style={{ filter: 'drop-shadow(0 2px 5px rgba(0,0,0,0.3))' }}>
+                <path d="M2 1.4 L2 17.2 L6.2 13.4 L8.9 19.8 L11.6 18.6 L8.9 12.4 L14.4 12.1 Z" fill="#ffffff" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+              </svg>
+            </span>
+          )}
         </div>
 
         {/* where the story has got to, and a way to take it somewhere else */}
-        <div className="mt-12 sm:mt-14 grid grid-cols-2 sm:grid-cols-5 gap-x-7 gap-y-5">
-          {BEATS[lang].map((b, i) => (
-            <button key={b} type="button" className="text-left" onClick={() => { setHeld(true); setAt(i) }}>
-              <span className="block h-[3px] rounded-full" style={{ backgroundColor: i <= at ? INK : 'rgba(4,24,24,0.14)', transition: 'background-color 600ms' }} />
-              <p className="mt-3 text-[13.5px] leading-[1.45]" style={{ color: i === at ? INK : FAINT, transition: 'color 600ms' }}>{b}</p>
-            </button>
-          ))}
+        <div className="mt-10 sm:mt-12 flex items-center justify-center gap-4">
+          <button type="button" onClick={() => jump(at - 1)} aria-label={sl ? 'Nazaj' : 'Back'}
+            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="flex items-center gap-2">
+            {BEATS[lang].map((b, i) => (
+              <button key={b} type="button" onClick={() => jump(i)} aria-label={b}
+                className="h-[3px] rounded-full transition-all duration-300"
+                style={{ width: i === at ? 34 : 18, backgroundColor: i === at ? INK : 'rgba(4,24,24,0.18)' }} />
+            ))}
+          </span>
+          <button type="button" onClick={() => jump(at + 1)} aria-label={sl ? 'Naprej' : 'Next'}
+            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
+        <p className="mt-4 text-center text-[14.5px]" style={{ color: MUTED }}>{BEATS[lang][at]}</p>
       </div>
     </div>
   )
