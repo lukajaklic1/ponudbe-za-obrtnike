@@ -185,7 +185,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
   return (
     <div ref={wrap} className="overflow-hidden">
-      <div className="mx-auto" style={{ width: 'min(1570px, 84vw)' }}>
+      <div className="mx-auto" style={{ width: 'min(1340px, 76vw)' }}>
         <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
           style={{
             border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '2.25 / 1',
