@@ -185,7 +185,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
   return (
     <div ref={wrap} className="overflow-hidden">
-      <div className="mx-auto" style={{ width: 'min(1340px, 76vw)' }}>
+      <div className="mx-auto" style={{ width: 'min(1480px, 84vw)' }}>
         <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
           style={{
             border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '2.25 / 1',
@@ -248,7 +248,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(161,237,134,0.22), rgba(7,41,40,0) 66%)' }} />
                 <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(96,214,202,0.16), rgba(7,41,40,0) 64%)' }} />
 
-                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] gap-10 lg:gap-12 items-stretch px-10 sm:px-14">
+                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] gap-10 lg:gap-10 items-start px-10 sm:px-14">
                   <div className="min-w-0 pt-16 sm:pt-20">
                     <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: LIME }}>
                       {sl ? 'Okna in vrata po meri' : 'Windows and doors made to measure'}
@@ -272,11 +272,11 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </span>
                   </div>
 
-                  {/* the window set into a wall, with the facts floating over it */}
-                  <div className="hidden lg:block h-full py-8">
-                    <div className="relative h-full rounded-[22px] overflow-hidden flex items-center justify-center px-6"
-                      style={{ background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
-                      <RealWindow width={372} className="relative" />
+                  {/* the window, in a landscape panel the way the reference sets it */}
+                  <div className="hidden lg:block pt-14">
+                    <div className="relative w-full rounded-[22px] overflow-hidden flex items-center justify-center"
+                      style={{ aspectRatio: '3 / 2', background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
+                      <RealWindow className="relative w-[78%] h-auto" />
 
                     </div>
                   </div>
