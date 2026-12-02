@@ -593,6 +593,28 @@ export default function LandingPage() {
         <ConfigStory lang={sl ? 'sl' : 'en'} />
       </section>
 
+      {/* ══ what the visitor gets, and what you get: two blue boxes under the story ══ */}
+      <section className={`${WRAP} pt-4 sm:pt-6 pb-20 sm:pb-24`}>
+        <h2 className="mx-auto max-w-[22ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]" style={{ color: INK }}>
+          {sl ? 'Kaj dobijo stranke in kaj vi' : 'What your customers get, and what you get'}
+        </h2>
+        <div className="mt-14 grid gap-6 md:grid-cols-2">
+          {([
+            { t: sl ? 'Stranka sama konfigurira' : 'Your customer configures it alone',
+              d: sl ? 'Okna izbere, mere vpiše in dobi informativno ponudbo neposredno na vaši spletni strani, brez klica in brez čakanja.'
+                    : 'They pick the window, type in the sizes and get an informative offer straight from your website, without a call or a wait.' },
+            { t: sl ? 'Vi dobite pripravljeno ponudbo' : 'You get a quote that is already prepared',
+              d: sl ? 'Povpraševanje pride v sistem kot pripravljena ponudba, ki jo lahko takoj pregledate, dopolnite in pošljete naprej.'
+                    : 'The enquiry arrives as a prepared quote that you can review, complete and send on straight away.' },
+          ] as const).map(x => (
+            <div key={x.t} className="rounded-[24px] p-8 sm:p-10" style={{ background: 'linear-gradient(180deg, #d6e6ff 0%, #e5eeff 46%, #f2f8ff 100%)', border: '1px solid rgba(38,109,240,0.14)' }}>
+              <h3 className="text-[22px] sm:text-[26px] leading-[1.25] tracking-[-0.018em]" style={{ color: BLUE }}>{x.t}</h3>
+              <p className={`mt-4 ${BODY}`} style={{ color: INK, fontWeight: 450 }}>{x.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* ══ configurator ══════════════════════════════════════════════ */}
       <section className={`${WRAP} ${SECTION}`}>
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
