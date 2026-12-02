@@ -441,7 +441,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                   <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4">
                     {([[sl ? 'Ime in priimek' : 'Name', 'Janez Novak'],
                        [sl ? 'E-pošta' : 'E-mail', 'janez.novak@email.com'],
-                       [sl ? 'Telefon' : 'Phone', '041 234 567'],
+                       [sl ? 'Telefon' : 'Phone', '041 234 XXX'],
                        [sl ? 'Kraj vgradnje' : 'Where it goes', 'Kranj']] as const).map(([k, v], i) => {
                       const on = i === 1 && at === 4 && local > 1400
                       return (
