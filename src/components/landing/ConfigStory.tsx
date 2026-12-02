@@ -22,7 +22,7 @@ const ON_DARK_MUTED = 'rgba(223,249,249,0.70)'
 const LIME = '#a1ed86'
 const GREEN = '#81de60'
 const DEEP_GREEN = '#267a47'
-const SHADOW = '0 50px 130px -34px rgba(60,79,109,0.32), 0 10px 28px rgba(60,79,109,0.08)'
+const SHADOW = '0 26px 54px -30px rgba(60,79,109,0.22), 0 6px 16px rgba(60,79,109,0.05)'
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
 type Target = 'cta' | 'pick' | 'size' | 'next' | 'mail' | 'dl'
@@ -214,7 +214,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   )
 
   return (
-    <div ref={wrap} className="overflow-hidden">
+    <div ref={wrap} style={{ overflowX: 'clip' }}>
       <div className="mx-auto" style={{ width: 'min(1480px, 84vw)' }}>
         <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
           style={{

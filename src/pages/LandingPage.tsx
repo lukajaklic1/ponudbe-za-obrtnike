@@ -536,12 +536,24 @@ export default function LandingPage() {
         </section>
       </div>
 
+      {/* ══ the three numbers, under the hero and on their own ════════ */}
+      <section className={`${WRAP} py-20 sm:py-24`}>
+        <div className="grid gap-10 sm:grid-cols-3 sm:gap-12">
+          {stats.map((st, i) => (
+            <Reveal key={st.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l sm:border-[rgba(4,24,24,0.10)]' : ''}>
+              <p className="text-[52px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{st.n}</p>
+              <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch]" style={{ color: MUTED }}>{st.l}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       {/* ══ what the platform is made of: the three chapters named ═══ */}
       <section className={`${WRAP} pt-14 sm:pt-16 pb-20 sm:pb-24`}>
         <div className="mx-auto max-w-[1480px]">
         <div className="rounded-[32px] px-6 pt-16 pb-14 sm:pt-20 sm:pb-16"
           style={{ background: 'linear-gradient(180deg, #eceae6 0%, #f4f3f0 34%, #faf9f8 62%, #ffffff 86%)' }}>
-        <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]">
+        <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]" style={{ color: BLUE }}>
           {sl ? 'Ena platforma za celoten prodajni proces oken' : 'One platform for the whole window sales process'}
         </h2>
         <p className="mx-auto mt-8 max-w-[104ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK, fontWeight: 450 }}>
@@ -1032,18 +1044,6 @@ export default function LandingPage() {
               ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ══ the three numbers, under the hero and on their own ════════ */}
-      <section className={`${WRAP} py-20 sm:py-24`}>
-        <div className="grid gap-10 sm:grid-cols-3 sm:gap-12">
-          {stats.map((st, i) => (
-            <Reveal key={st.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l sm:border-[rgba(4,24,24,0.10)]' : ''}>
-              <p className="text-[52px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{st.n}</p>
-              <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch]" style={{ color: MUTED }}>{st.l}</p>
-            </Reveal>
-          ))}
         </div>
       </section>
 
