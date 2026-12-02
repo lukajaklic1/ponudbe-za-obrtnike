@@ -6,7 +6,7 @@
 // same way as the one in the hero: one clock decides which scene is on, where the hand is and when
 // it presses, and the hand is placed from the page itself so it lands on the real thing.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Download, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, Download, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
 
 const INK = '#041818'
@@ -63,6 +63,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   const [t, setT] = useState(0)
   const [live, setLive] = useState(false)
   const [here, setHere] = useState(false)
+  const [paused, setPaused] = useState(false)
   const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // it arrives once, and it only plays while someone can see it
@@ -76,13 +77,14 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   }, [still])
 
   useEffect(() => {
-    if (!live || still) return
+    if (!live || still || paused) return
     startRef.current = performance.now() - tRef.current
     const id = setInterval(() => { tRef.current = (performance.now() - startRef.current) % LOOP; setT(tRef.current) }, 50)
     return () => clearInterval(id)
-  }, [live, still])
+  }, [live, still, paused])
 
   const jump = useCallback((n: number) => {
+    setPaused(true)
     const to = startOf((n + SCENES.length) % SCENES.length)
     startRef.current = performance.now() - to
     tRef.current = to
@@ -435,6 +437,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
         {/* where the story has got to, and a way to take it somewhere else */}
         <div className="mt-10 sm:mt-12 flex items-center justify-center gap-4">
+          <button type="button" onClick={() => setPaused(p => !p)} aria-label={paused ? (sl ? 'Zaženi' : 'Play') : (sl ? 'Ustavi' : 'Pause')}
+            className="inline-flex h-9 items-center gap-2 px-3.5 rounded-full text-[13px] font-medium transition-colors hover:bg-black/5"
+            style={{ color: MUTED, border: `1px solid ${HAIR}` }}>
+            {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            {paused ? (sl ? 'Zaženi' : 'Play') : (sl ? 'Ustavi' : 'Pause')}
+          </button>
           <button type="button" onClick={() => jump(at - 1)} aria-label={sl ? 'Nazaj' : 'Back'}
             className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
             <ChevronLeft className="w-4 h-4" />
