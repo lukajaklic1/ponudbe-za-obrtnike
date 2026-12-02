@@ -14,6 +14,10 @@ const MUTED = 'rgba(4,24,24,0.66)'
 const FAINT = 'rgba(4,24,24,0.34)'
 const HAIR = 'rgba(4,24,24,0.10)'
 const SOFT = '#f4f3f0'
+const DARK = '#072928'
+const ON_DARK = '#dff9f9'
+const ON_DARK_MUTED = 'rgba(223,249,249,0.70)'
+const LIME = '#a1ed86'
 const GREEN = '#81de60'
 const DEEP_GREEN = '#267a47'
 const SHADOW = '0 50px 130px -34px rgba(60,79,109,0.32), 0 10px 28px rgba(60,79,109,0.08)'
@@ -183,17 +187,23 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           style={{
             border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '2.25 / 1',
             opacity: here ? 1 : 0,
-            transform: here ? 'none' : 'translateY(56px) scale(0.985)',
-            transition: `opacity 1000ms ${EASE}, transform 1200ms ${EASE}`,
+            transform: here ? 'none' : 'translateY(44px) scale(1.055)',
+            transition: `opacity 900ms ${EASE}, transform 1400ms ${EASE}`,
           }}>
 
           {/* the supplier's own bar, the one constant through the whole story */}
-          <div className="flex items-center justify-between gap-6 px-8 h-[68px]" style={{ borderBottom: `1px solid ${HAIR}` }}>
+          <div className="relative z-10 flex items-center justify-between gap-6 px-8 h-[68px]"
+            style={{
+              backgroundColor: at === 0 ? DARK : '#ffffff',
+              borderBottom: `1px solid ${at === 0 ? 'rgba(223,249,249,0.14)' : HAIR}`,
+              color: at === 0 ? ON_DARK : INK,
+              transition: `background-color 700ms ${EASE}, color 700ms ${EASE}, border-color 700ms ${EASE}`,
+            }}>
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-lg" style={{ backgroundColor: SOFT, border: `1px solid ${HAIR}` }} />
+              <span className="w-8 h-8 rounded-lg" style={{ backgroundColor: at === 0 ? 'rgba(223,249,249,0.14)' : SOFT, border: `1px solid ${at === 0 ? 'rgba(223,249,249,0.18)' : HAIR}`, transition: `background-color 700ms ${EASE}` }} />
               <span className="text-[15px] font-medium">Okna Novak d.o.o.</span>
             </div>
-            <div className="hidden sm:flex items-center gap-7 text-[13px]" style={{ color: MUTED }}>
+            <div className="hidden sm:flex items-center gap-7 text-[13px]" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>
               <span style={{ opacity: at === 0 ? 1 : 0.3, transition: 'opacity 700ms' }}>{sl ? 'Okna' : 'Windows'}</span>
               <span style={{ opacity: at === 0 ? 1 : 0.3, transition: 'opacity 700ms' }}>{sl ? 'Senčila' : 'Shading'}</span>
               <span>041 555 123</span>
@@ -201,22 +211,31 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           </div>
 
           <div className="grid h-[calc(100%-68px)]">
-            {/* 1 · the website, and the button that starts it */}
+            {/* 1 · the supplier's own page, in the supplier's own colour */}
             <Layer n={0}>
-              <div className="h-full grid lg:grid-cols-[minmax(0,1fr)_auto] gap-10 items-center px-10 sm:px-14">
-                <div>
-                  <h4 className="text-[30px] sm:text-[40px] leading-[1.08] tracking-[-0.025em] max-w-[16ch]">
-                    {sl ? 'PVC in aluminijasta okna po meri' : 'PVC and aluminium windows made to measure'}
-                  </h4>
-                  <p className="mt-5 text-[15px] sm:text-[16px] max-w-[48ch]" style={{ color: MUTED }}>
-                    {sl ? 'Izdelujemo in vgrajujemo okna na Gorenjskem že od leta 1998.' : 'We have been making and fitting windows since 1998.'}
-                  </p>
-                  <span data-t="cta" className="mt-8 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: GREEN, color: INK }}>
-                    {sl ? 'Pridobite ponudbo' : 'Get your offer'}
-                  </span>
-                </div>
-                <div className="hidden lg:flex w-[300px] justify-center">
-                  <WindowDrawing template="double" width={1800} height={1400} size={230} />
+              <div className="relative h-full" style={{ backgroundColor: DARK, color: ON_DARK }}>
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(900px 460px at 86% 0%, rgba(161,237,134,0.20), rgba(7,41,40,0) 70%)' }} />
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(700px 400px at 4% 100%, rgba(96,214,202,0.14), rgba(7,41,40,0) 68%)' }} />
+                <div className="relative h-full grid lg:grid-cols-[minmax(0,1fr)_auto] gap-10 items-center px-10 sm:px-14">
+                  <div>
+                    <p className="text-[11.5px] font-medium uppercase tracking-[0.14em]" style={{ color: LIME }}>
+                      {sl ? 'Okna Novak · Kranj' : 'Okna Novak · Kranj'}
+                    </p>
+                    <h4 className="mt-5 text-[30px] sm:text-[42px] leading-[1.06] tracking-[-0.028em] max-w-[15ch]" style={{ color: ON_DARK, fontWeight: 400 }}>
+                      {sl ? 'PVC in aluminijasta okna po meri' : 'PVC and aluminium windows made to measure'}
+                    </h4>
+                    <p className="mt-5 text-[15px] sm:text-[16px] leading-[1.55] max-w-[46ch]" style={{ color: ON_DARK_MUTED }}>
+                      {sl ? 'Izdelujemo in vgrajujemo okna na Gorenjskem že od leta 1998. Ceno svojega okna izveste takoj.'
+                          : 'We have been making and fitting windows since 1998. You get the price of your window at once.'}
+                    </p>
+                    <span data-t="cta" className="mt-8 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: GREEN, color: INK }}>
+                      {sl ? 'Pridobite ponudbo' : 'Get your offer'}
+                    </span>
+                  </div>
+                  </div>
+                  <div className="hidden lg:flex w-[300px] justify-center">
+                    <WindowDrawing template="double" width={1800} height={1400} size={230} />
+                  </div>
                 </div>
               </div>
             </Layer>
