@@ -192,21 +192,42 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           }}>
 
           {/* the supplier's own bar, the one constant through the whole story */}
-          <div className="relative z-10 flex items-center justify-between gap-6 px-8 h-[68px]"
+          <div className="relative z-10 flex items-center justify-between gap-6 px-7 sm:px-8 h-[68px]"
             style={{
               backgroundColor: at === 0 ? DARK : '#ffffff',
               borderBottom: `1px solid ${at === 0 ? 'rgba(223,249,249,0.14)' : HAIR}`,
               color: at === 0 ? ON_DARK : INK,
               transition: `background-color 700ms ${EASE}, color 700ms ${EASE}, border-color 700ms ${EASE}`,
             }}>
-            <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-lg" style={{ backgroundColor: at === 0 ? 'rgba(223,249,249,0.14)' : SOFT, border: `1px solid ${at === 0 ? 'rgba(223,249,249,0.18)' : HAIR}`, transition: `background-color 700ms ${EASE}` }} />
-              <span className="text-[15px] font-medium">Okna Novak d.o.o.</span>
+            <div className="flex items-center gap-7 lg:gap-9 min-w-0">
+              <div className="flex items-center gap-2.5 shrink-0">
+                <span className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: at === 0 ? LIME : INK, transition: `background-color 700ms ${EASE}` }}>
+                  <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden>
+                    <rect x="2.2" y="2.2" width="12.6" height="12.6" rx="1.8" stroke={at === 0 ? DARK : '#ffffff'} strokeWidth="1.5" />
+                    <path d="M8.5 2.2 V14.8" stroke={at === 0 ? DARK : '#ffffff'} strokeWidth="1.5" />
+                  </svg>
+                </span>
+                <span className="text-[15.5px] font-medium tracking-[-0.015em] whitespace-nowrap">Vitrea</span>
+              </div>
+              <nav className="hidden lg:flex items-center gap-6 text-[13px] whitespace-nowrap"
+                style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, opacity: at === 0 ? 1 : 0.25, transition: `opacity 700ms ${EASE}, color 700ms ${EASE}` }}>
+                {(sl ? ['Okna', 'Vrata', 'Senčila', 'Reference', 'Kontakt'] : ['Windows', 'Doors', 'Shading', 'Our work', 'Contact']).map(x => (
+                  <span key={x}>{x}</span>
+                ))}
+              </nav>
             </div>
-            <div className="hidden sm:flex items-center gap-7 text-[13px]" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>
-              <span style={{ opacity: at === 0 ? 1 : 0.3, transition: 'opacity 700ms' }}>{sl ? 'Okna' : 'Windows'}</span>
-              <span style={{ opacity: at === 0 ? 1 : 0.3, transition: 'opacity 700ms' }}>{sl ? 'Senčila' : 'Shading'}</span>
-              <span>041 555 123</span>
+            <div className="hidden sm:flex items-center gap-5 shrink-0">
+              <span className="text-[13px] whitespace-nowrap" style={{ color: at === 0 ? ON_DARK_MUTED : MUTED, transition: `color 700ms ${EASE}` }}>041 555 123</span>
+              <span className="inline-flex h-9 items-center px-4 rounded-lg text-[13px] font-medium whitespace-nowrap"
+                style={{
+                  backgroundColor: at === 0 ? GREEN : SOFT,
+                  color: INK,
+                  border: at === 0 ? 'none' : `1px solid ${HAIR}`,
+                  transition: `background-color 700ms ${EASE}`,
+                }}>
+                {sl ? 'Povpraševanje' : 'Enquiry'}
+              </span>
             </div>
           </div>
 
@@ -219,7 +240,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 <div className="relative h-full grid lg:grid-cols-[minmax(0,1fr)_auto] gap-10 items-center px-10 sm:px-14">
                   <div>
                     <p className="text-[11.5px] font-medium uppercase tracking-[0.14em]" style={{ color: LIME }}>
-                      {sl ? 'Okna Novak · Kranj' : 'Okna Novak · Kranj'}
+                      {sl ? 'Vitrea · Kranj' : 'Vitrea · Kranj'}
                     </p>
                     <h4 className="mt-5 text-[30px] sm:text-[42px] leading-[1.06] tracking-[-0.028em] max-w-[15ch]" style={{ color: ON_DARK, fontWeight: 400 }}>
                       {sl ? 'PVC in aluminijasta okna po meri' : 'PVC and aluminium windows made to measure'}
