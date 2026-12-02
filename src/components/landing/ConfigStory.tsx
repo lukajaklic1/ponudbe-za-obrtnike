@@ -16,7 +16,6 @@ const MUTED = 'rgba(4,24,24,0.66)'
 const FAINT = 'rgba(4,24,24,0.34)'
 const HAIR = 'rgba(4,24,24,0.10)'
 const SOFT = '#f4f3f0'
-const BLUE = '#266df0'
 const DEEP_GREEN = '#267a47'
 const SHADOW = '0 26px 54px -30px rgba(60,79,109,0.22), 0 6px 16px rgba(60,79,109,0.05)'
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -239,7 +238,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     </mask>
                   </defs>
                   <rect mask="url(#vitrea-cut)" x="3.4" y="3.4" width="17.2" height="17.2" rx="5.4"
-                    fill={at === 0 ? BLUE : INK} style={{ transition: `fill 700ms ${EASE}` }} />
+                    fill={INK} style={{ transition: `fill 700ms ${EASE}` }} />
                 </svg>
                 <span className="text-[19px] font-medium tracking-[-0.035em] leading-none">vitrea</span>
               </div>
@@ -271,12 +270,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             {/* 1 · the supplier's own page, in the supplier's own colour */}
             <Layer n={0}>
               <div className="relative h-full overflow-hidden flex flex-col" style={{ backgroundColor: '#ffffff', color: INK }}>
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(38,109,240,0.09), rgba(255,255,255,0) 66%)' }} />
-                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(38,109,240,0.06), rgba(255,255,255,0) 64%)' }} />
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(880px 460px at 88% -6%, rgba(38,109,240,0.26), rgba(219,232,255,0) 68%)' }} />
+                <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(720px 420px at 0% 108%, rgba(38,109,240,0.16), rgba(230,240,255,0) 64%)' }} />
 
                 <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] gap-10 lg:gap-10 items-start px-10 sm:px-14">
                   <div className="min-w-0 pt-16 sm:pt-20">
-                    <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: BLUE }}>
+                    <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: INK }}>
                       {sl ? 'Okna in vrata po meri' : 'Windows and doors made to measure'}
                     </p>
                     <h4 className="mt-4 text-[32px] sm:text-[44px] leading-[1.04] tracking-[-0.03em] max-w-[15ch]" style={{ color: INK, fontWeight: 450 }}>
@@ -286,8 +285,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                       {(sl ? ['Ceno vašega okna pridobite v 5 minutah', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih od naročila', 'Garancija 10 let na okna in vgradnjo']
                            : ['The price of your window in five minutes', 'Free measuring at your address', 'Fitted within three weeks of the order', 'Ten-year guarantee on the windows and the fitting']).map((x, i) => (
                         <li key={x} className={`items-start gap-3 text-[14px] leading-[1.4] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: INK }}>
-                          <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 mt-[1px]" style={{ backgroundColor: BLUE }}>
-                            <Check className="w-[11px] h-[11px]" strokeWidth={3} style={{ color: '#ffffff' }} />
+                          <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 mt-[1px]" style={{ backgroundColor: 'rgba(4,24,24,0.12)' }}>
+                            <Check className="w-[11px] h-[11px]" strokeWidth={3} style={{ color: INK }} />
                           </span>
                           {x}
                         </li>
@@ -311,13 +310,13 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 </div>
 
                 {/* the band of figures that closes the hero off */}
-                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: '#f7f9fc', borderTop: `1px solid ${HAIR}` }}>
+                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: '#ffffff', borderTop: `1px solid ${HAIR}` }}>
                   <div className="grid grid-cols-3 gap-6">
                     {([['25', sl ? 'let izkušenj' : 'years of experience'],
                        ['1.800', sl ? 'vgrajenih oken' : 'windows fitted'],
                        ['10', sl ? 'let garancije' : 'years of guarantee']] as const).map(([n, l], i) => (
                       <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'lg:pl-8 lg:border-l' : ''}`} style={i > 0 ? { borderColor: HAIR } : undefined}>
-                        <span className="text-[46px] leading-none tabular-nums tracking-[-0.035em]" style={{ color: BLUE }}>{n}</span>
+                        <span className="text-[46px] leading-none tabular-nums tracking-[-0.035em]" style={{ color: INK }}>{n}</span>
                         <span className="text-[16px] leading-[1.35] max-w-[13ch]" style={{ color: MUTED }}>{l}</span>
                       </div>
                     ))}
