@@ -552,7 +552,7 @@ export default function LandingPage() {
       <section className={`${WRAP} pt-14 sm:pt-16 pb-20 sm:pb-24`}>
         <div className="mx-auto max-w-[1480px]">
         <div className="rounded-[32px] px-6 pt-16 pb-14 sm:pt-20 sm:pb-16"
-          style={{ background: 'linear-gradient(180deg, #eceae6 0%, #f4f3f0 34%, #faf9f8 62%, #ffffff 86%)' }}>
+          style={{ background: 'linear-gradient(180deg, #d6e6ff 0%, #e5eeff 34%, #f2f8ff 62%, #ffffff 86%)' }}>
         <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]" style={{ color: BLUE }}>
           {sl ? 'Ena platforma za celoten prodajni proces oken' : 'One platform for the whole window sales process'}
         </h2>
