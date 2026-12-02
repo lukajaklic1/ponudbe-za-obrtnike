@@ -6,7 +6,7 @@
 // same way as the one in the hero: one clock decides which scene is on, where the hand is and when
 // it presses, and the hand is placed from the page itself so it lands on the real thing.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Download, ChevronLeft, ChevronRight, ChevronDown, Pause, Play } from 'lucide-react'
+import { Check, Download, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
 import SpecDrawing from '../SpecDrawing'
 import { makeSpec } from '../../lib/costing'
@@ -61,7 +61,6 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   const [t, setT] = useState(0)
   const [live, setLive] = useState(false)
   const [here, setHere] = useState(false)
-  const [paused, setPaused] = useState(false)
   const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // it arrives once, and it only plays while someone can see it
@@ -75,11 +74,11 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   }, [still])
 
   useEffect(() => {
-    if (!live || still || paused) return
+    if (!live || still) return
     startRef.current = performance.now() - tRef.current
     const id = setInterval(() => { tRef.current = (performance.now() - startRef.current) % LOOP; setT(tRef.current) }, 50)
     return () => clearInterval(id)
-  }, [live, still, paused])
+  }, [live, still])
 
   const jump = useCallback((n: number) => {
     const to = startOf((n + SCENES.length) % SCENES.length)
@@ -569,10 +568,6 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
           <button type="button" onClick={() => jump(at + 1)} aria-label={sl ? 'Naprej' : 'Next'}
             className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5" style={{ color: MUTED }}>
             <ChevronRight className="w-4 h-4" />
-          </button>
-          <button type="button" onClick={() => setPaused(p => !p)} aria-label={paused ? (sl ? 'Predvajaj' : 'Play') : (sl ? 'Ustavi' : 'Pause')}
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-black/5 ml-2" style={{ color: INK }}>
-            {paused ? <Play className="w-3.5 h-3.5" fill="currentColor" strokeWidth={0} /> : <Pause className="w-3.5 h-3.5" fill="currentColor" strokeWidth={0} />}
           </button>
         </div>
       </div>
