@@ -140,16 +140,41 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
     }} aria-hidden={n !== at}>{children}</div>
   )
 
-  const rail = (openAt: number) => (
+  /** walks a number from `from` up to `to` over the first moments of a scene, one step at a time */
+  const walk = (from: number, to: number, live: boolean) => {
+    if (!live || from >= to) return to
+    const per = Math.max(70, Math.min(150, 640 / (to - from)))
+    return Math.min(to, from + Math.floor(Math.max(0, local - 140) / per))
+  }
+
+  /** the question, the step it is, and how far through the fifteen we are */
+  const stepHead = (title: string, from: number, to: number, scene: number) => {
+    const n = walk(from, to, scene === at) + 1
+    return (
+      <>
+        <div className="flex items-baseline justify-between gap-4">
+          <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{title}</h3>
+          <span className="text-[12px] whitespace-nowrap tabular-nums" style={{ color: MUTED }}>{sl ? `Korak ${n} od 15` : `Step ${n} of 15`}</span>
+        </div>
+        <div className="mt-3 h-[3px] rounded-full overflow-hidden" style={{ backgroundColor: HAIR }}>
+          <span className="block h-full rounded-full" style={{ width: `${(n / 15) * 100}%`, backgroundColor: INK, transition: `width 220ms ${EASE}` }} />
+        </div>
+      </>
+    )
+  }
+
+  const rail = (openAt: number, from = openAt, scene = -1) => {
+    const open_ = walk(from, openAt, scene === at)
+    return (
     <div className="hidden lg:block py-7 px-6 h-full" style={{ borderRight: `1px solid ${HAIR}`, backgroundColor: '#fcfdfe' }}>
       <p className="text-[11px] font-medium uppercase tracking-[0.12em] mb-4" style={{ color: FAINT }}>{sl ? 'Koraki' : 'Steps'}</p>
       <ol className="space-y-[11px]">
         {STEPS[lang].map((s, i) => {
-          const done = i < openAt, open = i === openAt
+          const done = i < open_, open = i === open_
           return (
-            <li key={s} className="flex items-center gap-3 text-[13.5px]" style={{ color: open ? INK : done ? MUTED : FAINT, fontWeight: open ? 500 : 400 }}>
+            <li key={s} className="flex items-center gap-3 text-[13.5px]" style={{ color: open ? INK : done ? MUTED : FAINT, fontWeight: open ? 500 : 400, transition: `color 200ms ${EASE}` }}>
               <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0"
-                style={{ backgroundColor: done ? '#e7f6ed' : open ? INK : 'transparent', border: done || open ? 'none' : `1px solid ${HAIR}` }}>
+                style={{ backgroundColor: done ? '#e7f6ed' : open ? INK : 'transparent', border: done || open ? 'none' : `1px solid ${HAIR}`, transition: `background-color 200ms ${EASE}` }}>
                 {done ? <Check className="w-3 h-3" strokeWidth={3} style={{ color: DEEP_GREEN }} />
                       : <span className="text-[10px]" style={{ color: open ? '#ffffff' : FAINT }}>{i + 1}</span>}
               </span>
@@ -159,7 +184,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
         })}
       </ol>
     </div>
-  )
+    )
+  }
 
   const price = (level: 1 | 2 | 3) => (
     <div className="hidden lg:block py-7 px-7 h-full" style={{ borderLeft: `1px solid ${HAIR}`, backgroundColor: '#fcfdfe' }}>
@@ -307,12 +333,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             {/* 2 · the configurator, on its first question */}
             <Layer n={1}>
               <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
-                {rail(0)}
+                {rail(0, 0, 1)}
                 <div className="py-7 px-8">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{sl ? 'Kaj želite kupiti?' : 'What would you like to buy?'}</h3>
-                    <span className="text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 1 od 15' : 'Step 1 of 15'}</span>
-                  </div>
+                  {stepHead(sl ? 'Kaj želite kupiti?' : 'What would you like to buy?', 0, 0, 1)}
                   <div className="mt-6 grid grid-cols-3 gap-4">
                     {([['double', 1500, 1200, 'Okna', 'Windows'], ['door', 900, 2100, 'Balkonska vrata', 'Balcony doors'], ['fixed', 780, 1180, 'Strešna okna', 'Roof windows']] as const).map(([tpl, w, h, s, e], i) => {
                       const on = i === 0 && at === 1 && chose
@@ -338,12 +361,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             {/* 3 · the sizes, typed in */}
             <Layer n={2}>
               <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
-                {rail(2)}
+                {rail(2, 0, 2)}
                 <div className="py-7 px-8">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{sl ? 'Kakšne mere potrebujete?' : 'What sizes do you need?'}</h3>
-                    <span className="text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 3 od 15' : 'Step 3 of 15'}</span>
-                  </div>
+                  {stepHead(sl ? 'Kakšne mere potrebujete?' : 'What sizes do you need?', 0, 2, 2)}
                   <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-8 items-start">
                     <div className="grid grid-cols-2 gap-4">
                       {([[sl ? 'Širina' : 'Width', '1800', 1100], [sl ? 'Višina' : 'Height', '1400', 2300]] as const).map(([k, v, from], i) => {
@@ -380,12 +400,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             {/* 4 · the colour, and the window taking it */}
             <Layer n={3}>
               <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
-                {rail(4)}
+                {rail(4, 2, 3)}
                 <div className="py-7 px-8">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{sl ? 'Kakšne barve naj bo okvir zunaj?' : 'What colour should the frame be outside?'}</h3>
-                    <span className="text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 5 od 15' : 'Step 5 of 15'}</span>
-                  </div>
+                  {stepHead(sl ? 'Kakšne barve naj bo okvir zunaj?' : 'What colour should the frame be outside?', 2, 4, 3)}
                   <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-8 items-start">
                     <div className="grid grid-cols-2 gap-3">
                       {COLOURS.map((c, i) => {
@@ -416,12 +433,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             {/* 5 · the details he leaves */}
             <Layer n={4}>
               <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
-                {rail(10)}
+                {rail(10, 4, 4)}
                 <div className="py-7 px-8">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{sl ? 'Kam naj pošljemo ponudbo?' : 'Where should the offer go?'}</h3>
-                    <span className="text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{sl ? 'Korak 15 od 15' : 'Step 15 of 15'}</span>
-                  </div>
+                  {stepHead(sl ? 'Kam naj pošljemo ponudbo?' : 'Where should the offer go?', 4, 14, 4)}
                   <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4">
                     {([[sl ? 'Ime in priimek' : 'Name', 'Janez Novak'],
                        [sl ? 'E-pošta' : 'E-mail', 'janez.novak@email.com'],
