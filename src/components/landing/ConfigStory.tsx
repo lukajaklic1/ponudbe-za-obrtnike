@@ -35,7 +35,7 @@ const SCENES: Scene[] = [
   { dur: 5000, beats: [{ at: 400, target: 'size' }, { at: 1100, target: 'size', click: true }, { at: 3400, target: 'next' }, { at: 4500, target: 'next', click: true }] },
   { dur: 4200, beats: [{ at: 450, target: 'pick' }, { at: 1500, target: 'pick', click: true }, { at: 2600, target: 'next' }, { at: 3700, target: 'next', click: true }] },
   { dur: 4800, beats: [{ at: 450, target: 'mail' }, { at: 1400, target: 'mail', click: true }, { at: 3100, target: 'dl' }, { at: 4300, target: 'dl', click: true }] },
-  { dur: 3400, beats: [] },
+  { dur: 5400, beats: [] },
 ]
 const LOOP = SCENES.reduce((a, s) => a + s.dur, 0)
 const startOf = (n: number) => SCENES.slice(0, n).reduce((a, s) => a + s.dur, 0)
