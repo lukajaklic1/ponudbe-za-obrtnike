@@ -232,7 +232,6 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                       {sl ? 'Pridobite ponudbo' : 'Get your offer'}
                     </span>
                   </div>
-                  </div>
                   <div className="hidden lg:flex w-[300px] justify-center">
                     <WindowDrawing template="double" width={1800} height={1400} size={230} />
                   </div>
