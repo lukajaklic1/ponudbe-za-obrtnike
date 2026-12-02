@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Download, ChevronLeft, ChevronRight, ChevronDown, Pause, Play } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
-import RealWindow from './RealWindow'
+import WindowScene from './WindowScene'
 
 const INK = '#041818'
 const MUTED = 'rgba(4,24,24,0.66)'
@@ -274,9 +274,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
                   {/* the window, in a landscape panel the way the reference sets it */}
                   <div className="hidden lg:block pt-14">
-                    <div className="relative w-full rounded-[22px] overflow-hidden flex items-center justify-center"
+                    <div className="relative w-full rounded-[22px] overflow-hidden"
                       style={{ aspectRatio: '3 / 2', background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
-                      <RealWindow className="relative w-[78%] h-auto" />
+                      <WindowScene className="relative w-full h-full" />
 
                     </div>
                   </div>
