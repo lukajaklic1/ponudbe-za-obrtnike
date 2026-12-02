@@ -278,15 +278,6 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                       style={{ background: 'linear-gradient(165deg, rgba(223,249,249,0.11), rgba(223,249,249,0.04))', border: '1px solid rgba(223,249,249,0.14)' }}>
                       <RealWindow width={372} className="relative" />
 
-                      <span className="absolute left-5 top-7 inline-flex items-center h-8 px-3.5 rounded-full text-[12.5px] font-medium whitespace-nowrap"
-                        style={{ backgroundColor: 'rgba(255,255,255,0.92)', color: INK, boxShadow: '0 6px 16px -8px rgba(0,0,0,0.35)' }}>
-                        {sl ? 'Antracit · PVC 82 mm' : 'Anthracite · PVC 82 mm'}
-                      </span>
-                      <span className="absolute right-5 bottom-8 inline-flex items-center gap-2 h-8 px-3.5 rounded-full text-[12.5px] font-medium whitespace-nowrap"
-                        style={{ backgroundColor: 'rgba(255,255,255,0.92)', color: INK, boxShadow: '0 6px 16px -8px rgba(0,0,0,0.35)' }}>
-                        <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ backgroundColor: DEEP_GREEN }} />
-                        1800 × 1400 mm
-                      </span>
                     </div>
                   </div>
                 </div>
