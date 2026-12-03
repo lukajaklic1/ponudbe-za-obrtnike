@@ -176,7 +176,7 @@ fieldset:disabled textarea:focus {
 .cfg-public button.rounded-xl .text-\[13px\] { font-size: 13px; line-height: 18px; color: var(--cfg-muted, #3f3f46); }
 
 /* configurator, public page: the supplier's own look (--cfg-* set on the page; without them every value is the default) */
-.cfg-public.cfg-public { background-color: var(--cfg-bg, #f5f5f6); font-family: var(--cfg-font, inherit); color: var(--cfg-ink, #111827); }
+.cfg-public.cfg-public { background-color: var(--cfg-bg, #f5f5f6); font-family: var(--cfg-font, 'Geist Variable', 'Inter', ui-sans-serif, system-ui, sans-serif); color: var(--cfg-ink, #111827); }
 .cfg-public :is(button, input, select, textarea) { font-family: inherit; }
 .cfg-public .bg-\[\#101112\] { background-color: var(--cfg-button, #266df0); }
 .cfg-public .text-gray-900, .cfg-public .text-\[\#101112\] { color: var(--cfg-ink, #111827); }
@@ -218,3 +218,6 @@ fieldset:disabled textarea:focus {
 @keyframes fen-caret {
   50% { opacity: 0 }
 }
+
+/* demo configurator: the header sits under the demo notice bar */
+.demo-cfg header.sticky { top: var(--demo-bar, 44px); }

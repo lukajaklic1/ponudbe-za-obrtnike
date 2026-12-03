@@ -19,6 +19,7 @@ import AppLogo from '../components/ui/AppLogo'
 import WindowDrawing from '../components/WindowDrawing'
 import ConfigFlow from '../components/landing/ConfigFlow'
 import ConfigStory from '../components/landing/ConfigStory'
+import CrmStory from '../components/landing/CrmStory'
 import { useLanguage } from '../hooks/useLanguage'
 
 /* ── tokens ─────────────────────────────────────────────────────────── */
@@ -463,7 +464,7 @@ export default function LandingPage() {
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}><AppLogo size="md" showName /></Link>
             <nav className="hidden lg:flex items-center gap-7">
-              {([['#konfigurator', 'Konfigurator', 'Configurator'],
+              {([['/demo/konfigurator', 'Konfigurator', 'Configurator'],
                  ['#ponudbe', 'Ponudbe', 'Quotes'],
                  ['#kalkulacija', 'Kalkulacija', 'Calculation'],
                  ['#porocila', 'Poročila', 'Reports'],
@@ -591,19 +592,19 @@ export default function LandingPage() {
       </section>
 
       {/* ══ chapter: the configurator ════════════════════════════════════════════ */}
-      <section id="konfigurator" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
+      <section id="konfigurator" className={`${WRAP} pt-24 sm:pt-32 pb-16 sm:pb-20 scroll-mt-24`}>
         <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Naj vaša spletna stran začne prodajati sama' : 'Let your website start doing the selling'}</h2>
       </section>
 
       {/* ══ Janez's way through, told as you scroll past it ═══════════ */}
-      <section className="pt-8 sm:pt-10">
+      <section>
         <ConfigStory lang={sl ? 'sl' : 'en'} />
       </section>
 
       {/* ══ four blue cards, each with a small piece of the programme ══ */}
       <section className={`${WRAP} ${SECTION}`}>
         <h2 className="mx-auto text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em] mb-16 sm:mb-20" style={{ color: INK }}>
-          {sl ? <>Od prvega obiska stranke na vaši spletni strani<br />do uspešne prodaje</> : <>From a customer’s first visit to your website<br />to a successful sale</>}
+          {sl ? <>Od prvega obiska stranke na vaši spletni strani<br />do realizirane prodaje</> : <>From a customer’s first visit to your website<br />to the realised sale</>}
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
 
@@ -688,29 +689,26 @@ export default function LandingPage() {
             <div className="h-full rounded-[28px] p-8 sm:p-10 flex flex-col" style={{ backgroundColor: '#e8f0fe' }}>
               <div className="flex-1 min-h-[340px] flex items-center justify-center">
                 <div className="w-full max-w-[400px] h-[340px] flex flex-col rounded-[18px] bg-white p-6" style={{ boxShadow: SHADOW }}>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-[11px] uppercase tracking-[0.14em]" style={{ color: 'rgba(4,24,24,0.44)' }}>{sl ? 'Ponudbe letos' : 'Quotes this year'}</p>
-                      <p className="mt-1.5 text-[30px] leading-none font-medium tabular-nums tracking-[-0.02em]" style={{ color: INK }}>342</p>
+                      <p className="text-[11px] uppercase tracking-[0.12em]" style={{ color: 'rgba(4,24,24,0.50)' }}>{sl ? 'Ponudbe letos' : 'Quotes this year'}</p>
+                      <p className="mt-2 text-[26px] leading-none font-medium tabular-nums" style={{ color: INK }}>342</p>
                     </div>
-                    <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium tabular-nums" style={{ backgroundColor: '#e7f6ed', color: '#267a47' }}>{sl ? '38 % potrjenih' : '38 % confirmed'}</span>
+                    <span className="inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-medium tabular-nums" style={{ backgroundColor: '#f1f3f7', color: '#4a5566' }}>{sl ? '38 % potrjenih' : '38 % confirmed'}</span>
                   </div>
-                  <div className="relative mt-7 flex-1 min-h-[150px]">
-                    {[0, 1, 2].map(i => (
-                      <div key={i} className="absolute inset-x-0" style={{ top: `${i * 33.3}%`, borderTop: '1px dashed rgba(4,24,24,0.07)' }} />
-                    ))}
-                    <div className="absolute inset-0 flex items-end gap-3">
+                  <div className="relative mt-8 flex-1 min-h-[150px]">
+                    <div className="absolute inset-0 flex items-end gap-4">
                       {[['jan', 38], ['feb', 52], ['mar', 44], ['apr', 66], ['maj', 58], ['jun', 84]].map(([m, h], i) => (
                         <div key={m as string} className="flex-1 h-full flex flex-col items-center justify-end">
-                          <span className="text-[11px] leading-none tabular-nums mb-1.5" style={{ color: i === 5 ? '#267a47' : 'rgba(4,24,24,0.56)', fontWeight: i === 5 ? 600 : 500 }}>{h}</span>
-                          <div className="w-full rounded-t-[7px]" style={{ height: `${h}%`, background: i === 5 ? 'linear-gradient(180deg, #3fb174 0%, #267a47 100%)' : 'linear-gradient(180deg, #6ba2f8 0%, #266df0 100%)' }} />
+                          <span className="mb-2 text-[11px] leading-none tabular-nums" style={{ color: i === 5 ? INK : 'rgba(4,24,24,0.44)', fontWeight: i === 5 ? 500 : 400 }}>{h}</span>
+                          <div className="w-full rounded-t-[6px]" style={{ height: `${h}%`, backgroundColor: i === 5 ? '#266df0' : '#d9e6fc' }} />
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="mt-0 pt-2 flex gap-3" style={{ borderTop: '1px solid rgba(4,24,24,0.10)' }}>
+                  <div className="mt-3 flex gap-4 pt-3" style={{ borderTop: '1px solid rgba(4,24,24,0.08)' }}>
                     {(sl ? ['jan', 'feb', 'mar', 'apr', 'maj', 'jun'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']).map(m => (
-                      <span key={m} className="flex-1 text-center text-[11px] leading-none" style={{ color: 'rgba(4,24,24,0.56)' }}>{m}</span>
+                      <span key={m} className="flex-1 text-center text-[11px] leading-none" style={{ color: 'rgba(4,24,24,0.50)' }}>{m}</span>
                     ))}
                   </div>
                 </div>
@@ -744,6 +742,169 @@ export default function LandingPage() {
         <Cta to="/register" tone="ink">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
       </section>
 
+      {/* ══ the CRM, shown in three rows: text and a picture, alternating ══ */}
+      <section className="bg-white pt-0 pb-24 sm:pb-32">
+        <div className={WRAP}>
+          <Reveal><h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
+            {sl ? 'Vse, kar potrebujete za učinkovito prodajo oken' : 'Everything you need to sell windows effectively'}
+          </h2></Reveal>
+
+          <div className="mt-14 sm:mt-16">
+            <CrmStory lang={sl ? 'sl' : 'en'} />
+          </div>
+          <div className="mt-24 sm:mt-28 space-y-28 sm:space-y-36">
+            {([
+              {
+                eyebrow: sl ? 'Spletni konfigurator' : 'Online configurator',
+                title: sl ? 'Konfigurator, prilagojen vašemu podjetju' : 'A configurator tailored to your company',
+                body: sl ? 'Ustvarite lasten spletni konfigurator oken in ga prilagodite svoji ponudbi izdelkov, ceniku in vizualni identiteti. Objavite ga na svoji spletni strani ter strankam omogočite samostojno konfiguracijo in pridobitev informativne ponudbe.' : 'Build your own online window configurator and tailor it to your product range, price list and visual identity. Publish it on your website so customers can configure and request an informative quote on their own.',
+                link: sl ? 'Spoznajte konfigurator' : 'Explore the configurator',
+                imageFirst: false,
+              },
+              {
+                eyebrow: sl ? 'Upravljanje ponudb' : 'Quote management',
+                title: sl ? 'Vse ponudbe in stranke na enem mestu' : 'All quotes and customers in one place',
+                body: sl ? 'Upravljajte samodejno pripravljene ponudbe, jih prilagajate zahtevam strank in spremljate njihov status. Ohranite pregled nad odprtimi povpraševanji, komunikacijo s strankami in realizacijo prodaje.' : 'Manage automatically prepared quotes, adapt them to customer requests and follow their status. Keep track of open enquiries, customer communication and sales that go through.',
+                link: sl ? 'Spoznajte upravljanje ponudb' : 'Explore quote management',
+                imageFirst: true,
+              },
+              {
+                eyebrow: sl ? 'Cenik in kalkulacije' : 'Price lists and calculations',
+                title: sl ? 'Popoln nadzor nad cenami in prodajnimi maržami' : 'Full control over prices and sales margins',
+                body: sl ? 'Vzpostavite lastne cenike, določite nabavne cene in prodajne marže ter avtomatizirajte kalkulacije. Vsaka ponudba se izračuna na podlagi vaših cen in pravil, brez ročnega preračunavanja.' : 'Set up your own price lists, define purchase prices and sales margins, and automate the calculations. Every quote is calculated from your prices and rules, with no manual recalculation.',
+                link: sl ? 'Spoznajte kalkulacije' : 'Explore calculations',
+                imageFirst: false,
+              },
+            ]).map((row, idx) => (
+              <Reveal key={idx}><div className="grid items-center gap-16 grid-cols-[minmax(0,1fr)] lg:grid-cols-[0.81fr_1fr] lg:gap-20">
+                <div className={row.imageFirst ? 'lg:order-2' : ''}>
+                  <h3 className="text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] tracking-[-0.028em]" style={{ color: INK }}>{row.title}</h3>
+                  <p className="mt-6 text-[19px] leading-[1.55] sm:text-[20px] max-w-[46ch]" style={{ color: INK, fontWeight: 450 }}>{row.body}</p>
+                  <div className="mt-10">
+                    <Cta to="/demo/konfigurator" tone="ink">{row.link}</Cta>
+                  </div>
+                </div>
+
+                <div className={`relative w-full aspect-[7/4] rounded-[24px] p-5 sm:p-10 flex items-center justify-center ${row.imageFirst ? 'lg:order-1' : ''}`} style={{ backgroundColor: PANEL }}>
+                  <div className="w-full rounded-[16px] bg-white p-5 sm:p-7" style={{ boxShadow: SHADOW }}>
+                    {idx === 0 && (
+                      <div>
+                        <div className="inline-flex rounded-full p-1" style={{ backgroundColor: '#f1f3f7' }}>
+                          {(sl ? ['Okna', 'Vrata', 'Strehe'] : ['Windows', 'Doors', 'Roofs']).map((tab, i) => (
+                            <span key={tab} className="rounded-full px-3.5 py-1.5 text-[12px] font-medium" style={{ backgroundColor: i === 0 ? '#ffffff' : 'transparent', color: i === 0 ? INK : MUTED, boxShadow: i === 0 ? SHADOW : 'none' }}>{tab}</span>
+                          ))}
+                        </div>
+                        <div className="mt-6 flex items-center justify-between">
+                          <span className="text-[14px]" style={{ color: MUTED }}>{sl ? 'Barva profilov' : 'Profile colour'}</span>
+                          <div className="flex gap-2">
+                            {['#041818', '#266df0', '#c9d8f5', '#b48a5f'].map((c, i) => <span key={c} className="h-5 w-5 rounded-full" style={{ backgroundColor: c, boxShadow: i === 1 ? '0 0 0 2px #ffffff, 0 0 0 3.5px #266df0' : 'none' }} />)}
+                          </div>
+                        </div>
+                        <div className="mt-4 divide-y" style={{ borderColor: HAIR }}>
+                          {(sl ? ['Prikaz informativne cene', 'Prenos ponudbe v PDF', 'Samodejno pošiljanje ponudbe'] : ['Show indicative price', 'Quote download as PDF', 'Automatic quote sending']).map(label => (
+                            <div key={label} className="flex items-center justify-between py-3.5" style={{ borderColor: HAIR }}>
+                              <span className="text-[14px]" style={{ color: INK }}>{label}</span>
+                              <span className="relative inline-flex h-5 w-9 rounded-full" style={{ backgroundColor: '#266df0' }}><span className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-white" /></span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {idx === 1 && (
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Ponudbe' : 'Quotes'}</p>
+                          <span className="rounded-lg px-3 py-1.5 text-[12px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>{sl ? '+ Nova ponudba' : '+ New quote'}</span>
+                        </div>
+                        <div className="mt-5 grid grid-cols-[1.2fr_1fr_0.8fr] gap-x-3 pb-2 text-[11px] uppercase tracking-[0.1em]" style={{ color: MUTED, borderBottom: `1px solid ${HAIR}` }}>
+                          <span>{sl ? 'Številka' : 'Number'}</span><span>{sl ? 'Znesek' : 'Amount'}</span><span className="text-right">{sl ? 'Status' : 'Status'}</span>
+                        </div>
+                        {[['PON-2026-041', '1.240 €', sl ? 'Potrjeno' : 'Confirmed', '#267a47'], ['PON-2026-042', '2.105 €', sl ? 'Poslano' : 'Sent', '#266df0'], ['PON-2026-043', '890 €', sl ? 'Osnutek' : 'Draft', '#8a9099']].map(([no, val, st, c]) => (
+                          <div key={no} className="grid grid-cols-[1.2fr_1fr_0.8fr] items-center gap-x-3 py-3.5 text-[14px]" style={{ color: INK, borderBottom: `1px solid ${HAIR}` }}>
+                            <span className="tabular-nums">{no}</span>
+                            <span className="tabular-nums">{val}</span>
+                            <span className="flex items-center justify-end gap-2 text-[13px]"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: c }} />{st}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {idx === 2 && (
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Kalkulacija okna' : 'Window calculation'}</p>
+                          <span className="rounded-full px-2.5 py-1 text-[12px] font-medium" style={{ backgroundColor: '#eef4fd', color: '#1d4fbf' }}>{sl ? 'brez DDV' : 'excl. VAT'}</span>
+                        </div>
+                        <div className="mt-5 space-y-2.5">
+                          {(sl ? [['Nabavna cena', '385,13 €'], ['Marža 45 %', '140,58 €'], ['Montaža', '60,00 €']] : [['Purchase price', '385.13 €'], ['Margin 45%', '140.58 €'], ['Installation', '60.00 €']]).map(([a, b]) => (
+                            <div key={a} className="flex items-center justify-between text-[14px]" style={{ color: INK }}>
+                              <span style={{ color: MUTED }}>{a}</span>
+                              <span className="tabular-nums">{b}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-5 space-y-2.5 border-t pt-4" style={{ borderColor: HAIR }}>
+                          <div className="flex items-center justify-between text-[14px]" style={{ color: INK }}>
+                            <span style={{ color: MUTED }}>{sl ? 'Prodajna cena brez DDV' : 'Sales price excl. VAT'}</span>
+                            <span className="tabular-nums">{sl ? '585,71 €' : '585.71 €'}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-[14px]" style={{ color: INK }}>
+                            <span style={{ color: MUTED }}>{sl ? 'DDV 22 %' : 'VAT 22%'}</span>
+                            <span className="tabular-nums">{sl ? '128,86 €' : '128.86 €'}</span>
+                          </div>
+                        </div>
+                        <div className="mt-4 flex items-center justify-between rounded-[12px] p-4" style={{ backgroundColor: INK }}>
+                          <span className="text-[14px] font-medium" style={{ color: '#ffffff' }}>{sl ? 'Skupaj z DDV' : 'Total incl. VAT'}</span>
+                          <span className="text-[20px] font-medium tabular-nums" style={{ color: '#ffffff' }}>{sl ? '714,57 €' : '714.57 €'}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div></Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ══ automatic quotes: text and a dark picture, the reference pattern, no section heading ══ */}
+      <section className={`${WRAP} py-24 sm:py-32`}>
+        <Reveal><div className="grid items-center gap-16 lg:grid-cols-[0.81fr_1fr] lg:gap-20">
+          <div>
+            <span className="inline-flex items-center h-8 px-4 rounded-full border text-[14px]" style={{ borderColor: HAIR, color: INK }}>
+              {sl ? 'Samodejne ponudbe' : 'Automatic quotes'}
+            </span>
+            <h3 className="mt-8 text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] tracking-[-0.028em]" style={{ color: INK }}>
+              {sl ? 'Ponudba stranki v nekaj sekundah, brez ročnega dela' : 'A quote for your customer in seconds, with no manual work'}
+            </h3>
+            <p className="mt-6 text-[17px] leading-[1.6] max-w-[46ch]" style={{ color: MUTED }}>
+              {sl ? 'Ko stranka konča konfiguracijo, Fenestio izračuna ceno in ji pošlje informativno ponudbo v PDF. Vi dobite povpraševanje v aplikaciji in ga lahko takoj potrdite.'
+                  : 'When a customer finishes the configuration, Fenestio calculates the price and sends them an informative PDF quote. You get the enquiry in the app and can confirm it straight away.'}
+            </p>
+            <div className="mt-10">
+              <Cta to="/demo/konfigurator" tone="ink">{sl ? 'Oglejte si demo' : 'See the demo'}</Cta>
+            </div>
+          </div>
+
+          <div className="relative w-full aspect-[7/4] rounded-[24px] p-5 sm:p-10 flex items-center justify-center" style={{ backgroundColor: PANEL }}>
+            <div className="w-full rounded-[16px] bg-white p-6 sm:p-8" style={{ boxShadow: SHADOW }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[14px] font-medium" style={{ color: INK }}>{sl ? 'Informativna ponudba' : 'Informative quote'}</span>
+                <span className="rounded-full px-2.5 py-1 text-[12px] font-medium" style={{ backgroundColor: '#e7f6ed', color: '#267a47' }}>{sl ? 'Poslano' : 'Sent'}</span>
+              </div>
+              <div className="mt-6 space-y-3">
+                <div className="h-3 w-full rounded-full" style={{ backgroundColor: '#eef1f6' }} />
+                <div className="h-3 w-[70%] rounded-full" style={{ backgroundColor: '#eef1f6' }} />
+                <div className="h-3 w-[85%] rounded-full" style={{ backgroundColor: '#eef1f6' }} />
+              </div>
+              <div className="mt-8 flex items-center justify-between border-t pt-5" style={{ borderColor: HAIR }}>
+                <span className="text-[14px]" style={{ color: MUTED }}>{sl ? 'Skupaj z DDV' : 'Total incl. VAT'}</span>
+                <span className="text-[22px] font-medium tabular-nums" style={{ color: INK }}>{sl ? '585,71 €' : '585.71 €'}</span>
+              </div>
+            </div>
+          </div>
+        </div></Reveal>
+      </section>
+
       {/* ══ heading for the configurator, under the call to action ══ */}
       <section className={`${WRAP} pt-4 pb-6`}>
         <h2 className="mx-auto text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]" style={{ color: INK }}>
@@ -752,51 +913,60 @@ export default function LandingPage() {
         <p className="mx-auto mt-5 max-w-[60ch] text-center text-[17px] leading-[1.6]" style={{ color: MUTED }}>
           {sl ? 'Sodoben CRM sistem za ponudbe. Kanban pogled vam pokaže, kje je vsaka ponudba, od novega povpraševanja do potrjene prodaje.' : 'A modern CRM for quotes. The kanban view shows you where every quote stands, from a new enquiry to a confirmed sale.'}
         </p>
-        <div className="mx-auto mt-14 max-w-[1180px] grid gap-5 md:grid-cols-3">
+        <div className="mx-auto mt-16 max-w-[1180px] grid gap-6 md:grid-cols-3">
           <div className="rounded-[24px] p-5" style={{ backgroundColor: '#f4f7fd' }}>
-            <div className="flex items-center justify-between px-1 pb-4">
-              <p className="text-[14px] font-medium" style={{ color: INK }}>{sl ? 'Novo povpraševanje' : 'New enquiry'}</p>
-              <span className="text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.50)' }}>2</span>
-            </div>
-            <div className="rounded-[16px] bg-white p-4 mb-3" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] font-medium" style={{ color: INK }}>P-2026-0030</p>
-                <span className="inline-flex h-5 items-center px-2 rounded-full text-[10.5px] font-medium" style={{ backgroundColor: '#e8f0fe', color: '#266df0' }}>{sl ? 'Novo' : 'New'}</span>
+            <div className="flex items-center justify-between px-2 pb-5 pt-1">
+              <div className="flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#266df0' }} />
+                <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Novo povpraševanje' : 'New enquiry'}</p>
               </div>
-              <p className="mt-1 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>2.478 €</p>
+              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-white px-2 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>2</span>
             </div>
-            <div className="rounded-[16px] bg-white p-4 mb-3" style={{ boxShadow: SHADOW }}>
+            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
               <div className="flex items-center justify-between">
-                <p className="text-[13px] font-medium" style={{ color: INK }}>P-2026-0032</p>
-                <span className="inline-flex h-5 items-center px-2 rounded-full text-[10.5px] font-medium" style={{ backgroundColor: '#e8f0fe', color: '#266df0' }}>{sl ? 'Novo' : 'New'}</span>
+                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0030</p>
+                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#e8f0fe', color: '#266df0' }}>{sl ? 'Novo' : 'New'}</span>
               </div>
-              <p className="mt-1 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>1.936 €</p>
+              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>2.478 €</p>
+            </div>
+            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
+              <div className="flex items-center justify-between">
+                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0032</p>
+                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#e8f0fe', color: '#266df0' }}>{sl ? 'Novo' : 'New'}</span>
+              </div>
+              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>1.936 €</p>
             </div>
           </div>
           <div className="rounded-[24px] p-5" style={{ backgroundColor: '#f4f7fd' }}>
-            <div className="flex items-center justify-between px-1 pb-4">
-              <p className="text-[14px] font-medium" style={{ color: INK }}>{sl ? 'Poslano' : 'Sent'}</p>
-              <span className="text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.50)' }}>1</span>
-            </div>
-            <div className="rounded-[16px] bg-white p-4 mb-3" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] font-medium" style={{ color: INK }}>P-2026-0031</p>
-                <span className="inline-flex h-5 items-center px-2 rounded-full text-[10.5px] font-medium" style={{ backgroundColor: '#e7f6ed', color: '#267a47' }}>{sl ? 'Poslano' : 'Sent'}</span>
+            <div className="flex items-center justify-between px-2 pb-5 pt-1">
+              <div className="flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#8a97ab' }} />
+                <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Poslano' : 'Sent'}</p>
               </div>
-              <p className="mt-1 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>14.457 €</p>
+              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-white px-2 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>1</span>
+            </div>
+            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
+              <div className="flex items-center justify-between">
+                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0031</p>
+                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#f1f3f7', color: '#4a5566' }}>{sl ? 'Poslano' : 'Sent'}</span>
+              </div>
+              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>14.457 €</p>
             </div>
           </div>
           <div className="rounded-[24px] p-5" style={{ backgroundColor: '#f4f7fd' }}>
-            <div className="flex items-center justify-between px-1 pb-4">
-              <p className="text-[14px] font-medium" style={{ color: INK }}>{sl ? 'Potrjeno' : 'Confirmed'}</p>
-              <span className="text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.50)' }}>1</span>
-            </div>
-            <div className="rounded-[16px] bg-white p-4 mb-3" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] font-medium" style={{ color: INK }}>P-2026-0029</p>
-                <span className="inline-flex h-5 items-center px-2 rounded-full text-[10.5px] font-medium" style={{ backgroundColor: '#e7f6ed', color: '#267a47' }}>{sl ? 'Potrjeno' : 'Confirmed'}</span>
+            <div className="flex items-center justify-between px-2 pb-5 pt-1">
+              <div className="flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#267a47' }} />
+                <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Potrjeno' : 'Confirmed'}</p>
               </div>
-              <p className="mt-1 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>6.654 €</p>
+              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-white px-2 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>1</span>
+            </div>
+            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
+              <div className="flex items-center justify-between">
+                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0029</p>
+                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#e7f6ed', color: '#267a47' }}>{sl ? 'Potrjeno' : 'Confirmed'}</span>
+              </div>
+              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>6.654 €</p>
             </div>
           </div>
         </div>
@@ -1234,7 +1404,7 @@ export default function LandingPage() {
             <div>
               <p className="text-[13px] font-medium uppercase" style={{ letterSpacing: '0.12em', color: LIME }}>{sl ? 'Izdelek' : 'Product'}</p>
               <div className="mt-4 flex flex-col gap-2.5 text-[15px]">
-                <a href="#konfigurator" className="transition-opacity hover:opacity-70">{sl ? 'Konfigurator' : 'Configurator'}</a>
+                <a href="/demo/konfigurator" className="transition-opacity hover:opacity-70">{sl ? 'Konfigurator' : 'Configurator'}</a>
                 <a href="#kalkulacija" className="transition-opacity hover:opacity-70">{sl ? 'Kalkulacija' : 'Calculation'}</a>
                 <a href="#cena" className="transition-opacity hover:opacity-70">{sl ? 'Cena' : 'Pricing'}</a>
               </div>

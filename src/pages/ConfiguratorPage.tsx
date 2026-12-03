@@ -1,8 +1,9 @@
 import type React from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import '@fontsource-variable/geist'
 import { THEME_FONTS } from '../lib/configuratorTheme'
 import { useParams } from 'react-router-dom'
-import { Plus, Trash2, Check, Loader2, Phone, Mail, ArrowLeft, FileText, EyeOff, Ban, Pencil, RotateCcw } from 'lucide-react'
+import { Plus, Trash2, Check, Loader2, Phone, Mail, ArrowLeft, FileText, EyeOff, Ban, Pencil, RotateCcw, ChevronDown } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import WindowDrawing from '../components/WindowDrawing'
@@ -119,25 +120,25 @@ const TXT = {
     hSillOut: 'Polica na zunanji strani okna, pod oknom na fasadi. Lahko je brez.', hSillIn: 'Polica na notranji strani okna, v prostoru. Lahko je brez.', naturalWood: 'Naravna barva lesa',
     hGlass: 'Več slojev stekla pomeni boljšo toplotno izolacijo (nižji Ug). Prvo steklo je vključeno v ceno.', hHandle: 'Izberite kljuko. Standardna je vključena v ceno.',
     hSills: 'Po želji dodajte notranjo in zunanjo polico.', hShading: 'Po želji dodajte roleto, žaluzije ali komarnik.', hExtras: 'Dodatna oprema po želji.',
-    pricesAfterSize: 'Ceno vidite, ko vpišete mere.', stepSashes: 'Koliko kril naj ima vaše okno?', stepDoorSashes: 'Koliko kril naj imajo vaša balkonska vrata?', stepParts: 'Iz koliko delov naj bo vaša drsna stena?', stepRoof: 'Kateri model strešnega okna želite?', stepSize: 'Mere in odpiranje', stepLayout: 'Postavitev in odpiranje', stepBands: 'Izvedba', extrasTitle: 'Dodatna oprema', stepOpening: 'Tip odpiranja', stepMaterial: 'Material', profilesN: (n: number) => `${n} ${n === 1 ? 'profil' : n === 2 ? 'profila' : n < 5 ? 'profili' : 'profilov'}`, stepNext: 'Naprej', stepOf: (i: number, n: number) => `Korak ${i} od ${n}`, editing: 'Urejate', stepDone: 'Končano', stepEdit: 'Uredi', stdEquip: 'Standardna oprema',
+    pricesAfterSize: 'Ceno vidite, ko vpišete mere.', stepSashes: 'Koliko kril naj ima vaše okno?', stepDoorSashes: 'Koliko kril naj imajo vaša balkonska vrata?', stepParts: 'Iz koliko delov naj bo vaša drsna stena?', stepRoof: 'Kateri model strešnega okna želite?', stepSize: 'Mere in odpiranje', stepLayout: 'Postavitev in odpiranje', stepBands: 'Izvedba', extrasTitle: 'Dodatna oprema', stepOpening: 'Tip odpiranja', stepMaterial: 'Material', profilesN: (n: number) => `${n} ${n === 1 ? 'profil' : n === 2 ? 'profila' : n < 5 ? 'profili' : 'profilov'}`, stepNext: 'Naprej', stepOf: (i: number, n: number) => `Korak ${i} od ${n}`, editing: 'Urejate', stepDone: 'Končano', stepEdit: 'Uredite', stdEquip: 'Standardna oprema',
     grpWindows: 'Okna', grpSliding: 'Drsna okna', grpDoors: 'Balkonska vrata', grpWalls: 'Drsne stene', grpRoof: 'Strešna okna', servicesHint: 'Izbrane storitve bodo dodane vsem oknom v povpraševanju.', servicesTitle: 'Storitve', roofServices: 'Strešna okna',
     width: 'Širina', height: 'Višina', range: 'dovoljeno', hinge: 'Stran nasadil (gledano od znotraj)', qty: 'Količina', label: 'Prostor (neobvezno)', labelPh: 'npr. dnevna soba',
-    none: 'Brez', yourOrder: 'Vaše povpraševanje', inQuote: 'Okna za ponudbo', position: 'Pozicija', addWindow: 'Dodaj okno', duplicate: 'Podvoji', remove: 'Odstrani', removeAsk: (n: number) => `Odstranim pozicijo ${n}?`, removeHint: 'Okno in vse njegove izbire bodo odstranjeni iz povpraševanja.',
+    none: 'Brez', yourOrder: 'Vaše povpraševanje', inQuote: 'Okna za ponudbo', position: 'Pozicija', addWindow: 'Dodajte okno', duplicate: 'Podvoji', remove: 'Odstranite', removeAsk: (n: number) => `Odstranim pozicijo ${n}?`, removeHint: 'Okno in vse njegove izbire bodo odstranjeni iz povpraševanja.',
     unit: 'cena/kos', total: 'Skupaj brez DDV', vat: 'DDV', gross: 'Skupaj z DDV', estimate: 'Okvirna cena. Končno ponudbo pripravimo po izmeri na terenu.',
     basePrice: 'Osnovna cena', noPrice: 'Cena po izmeri', pricesHidden: 'Ceno prejmete v ponudbi na e-mail.', pricesAtEnd: 'Ceno boste videli na koncu, ko vpišete svoje podatke.', rangeTitle: 'Okvirna cena z DDV', rangeNote: 'Okvirni razpon. Natančno ceno pripravimo po izmeri na terenu.',
-    getOffer: 'Prenesi ponudbo', getOfferPdf: 'Prenesi ponudbo (PDF)', orEnquiry: 'Ali samo pošljite povpraševanje',
-    pdfDoneTitle: 'Vaša ponudba je prenesena', pdfDoneText: 'Informativna ponudba se je prenesla na vašo napravo. Ponudnik je o tem obveščen in vas bo po potrebi kontaktiral.', quoteNoLabel: 'Številka ponudbe', pdfAgain: 'Prenesi ponudbo znova', yourTotal: 'Skupaj z DDV',
+    getOffer: 'Prenesite ponudbo', getOfferPdf: 'Prenesite ponudbo (PDF)', orEnquiry: 'Ali samo pošljite povpraševanje',
+    pdfDoneTitle: 'Vaša ponudba je prenesena', pdfDoneText: 'Informativna ponudba se je prenesla na vašo napravo. Ponudnik je o tem obveščen in vas bo po potrebi kontaktiral.', quoteNoLabel: 'Številka ponudbe', pdfAgain: 'Prenesite ponudbo znova', yourTotal: 'Skupaj z DDV',
     pdfNote: 'Informativna ponudba, izračunana v spletnem konfiguratorju. Končno ponudbo pripravimo po izmeri na terenu.', pdfTaken: 'Stranka je prenesla informativno ponudbo (PDF).',
-    next: 'Nadaljuj na podatke', back: 'Nazaj na okna', send: 'Pošlji povpraševanje', sending: 'Pošiljam …',
+    next: 'Nadaljujte na podatke', back: 'Nazaj na okna', send: 'Pošljite povpraševanje', sending: 'Pošiljam …',
     contact: 'Vaši podatki', person: 'Fizična oseba', company: 'Podjetje', companyName: 'Naziv podjetja', vatNo: 'ID za DDV', contactPersonHint: 'Kontaktna oseba', firstName: 'Ime', lastName: 'Priimek', email: 'E-pošta', phone: 'Telefon', address: 'Naslov montaže', street: 'Ulica in hišna številka', postal: 'Poštna številka', city: 'Kraj', country: 'Država', postalPick: 'Vpišite številko ali kraj', outOfArea: 'Na tem naslovu montaže ne izvajamo. Povpraševanje lahko pošljete brez montaže.', outOfAreaPdf: 'Na tem naslovu montaže ne izvajamo. Ponudbo lahko prenesete brez montaže.', note: 'Opomba',
     consent: 'Strinjam se, da ponudnik moje podatke uporabi za pripravo ponudbe.',
     doneTitle: 'Hvala, povpraševanje je oddano!', doneText: 'Ponudnik bo pripravil ponudbo in vas kontaktiral.', enquiryNoLabel: 'Številka povpraševanja', contactQ: 'Imate vprašanje?',
-    startOver: 'Začni znova', startOverConfirm: 'Vsa okna v povpraševanju bodo izbrisana. Želite začeti znova?', newOne: 'Novo povpraševanje', invalidSize: 'Mere so izven dovoljenega razpona', pcs: 'kos',
+    startOver: 'Začnite znova', startOverConfirm: 'Vsa okna v povpraševanju bodo izbrisana. Želite začeti znova?', newOne: 'Novo povpraševanje', invalidSize: 'Mere so izven dovoljenega razpona', pcs: 'kos',
     errors: { invalid_email: 'Vnesite veljaven e-poštni naslov.', name_required: 'Vnesite ime in priimek.', company_required: 'Vnesite naziv podjetja.', address_required: 'Vnesite celoten naslov montaže.', rate_limited: 'Preveč povpraševanj v kratkem času. Poskusite kasneje.', size_out_of_range: 'Nekatere mere so izven dovoljenega razpona.' } as Record<string, string>,
     genericError: 'Pošiljanje ni uspelo. Poskusite znova.',
-    addToQuote: 'Dodaj v ponudbo', cancel: 'Prekliči', room: 'Prostor', roofOpeningLabel: 'Odpiranje',
+    addToQuote: 'Dodajte v ponudbo', cancel: 'Prekliči', room: 'Prostor', roofOpeningLabel: 'Odpiranje',
     heard: 'Kje ste izvedeli za nas?', heardPick: 'Izberite',
-    reviewTitle: 'Pregled povpraševanja', reviewHint: 'Okna lahko uredite ali odstranite, dodate novo okno ali nadaljujete na vpis podatkov.', addToEnquiry: 'Dodaj v povpraševanje', backToEnquiry: 'Nazaj na povpraševanje', summary: 'Povzetek', saveChanges: 'Shrani spremembe', addAnother: 'Dodaj še eno okno', notFinished: 'Ni dokončano', finishWindow: 'Dokončaj', toEnquiry: (n: number) => `Vaše povpraševanje (${n})`, toReview: 'Naprej na pregled', toContact: 'Naprej na vaše podatke', yourOrderHint: 'Spodaj so prikazana okna, ki ste jih izbrali. Kliknite na posamezno okno za urejanje.', finishHint: 'Pregledate okna in vpišete svoje podatke.', finishHintEnquiry: 'V zadnjem koraku pošljete povpraševanje.', finishHintOffer: 'V zadnjem koraku prenesete ponudbo.', finishHintChoose: 'V zadnjem koraku prenesete ponudbo ali pošljete povpraševanje.', finishOpen: (n: number) => `Najprej izberite vse korake za pozicijo ${n}.`, toPosition: (n: number) => `Naprej na pozicijo ${n}`, editWindow: 'Uredi', backToReview: 'Nazaj na pregled',
+    reviewTitle: 'Pregled povpraševanja', reviewHint: 'Okna lahko uredite ali odstranite, dodate novo okno ali nadaljujete na vpis podatkov.', addToEnquiry: 'Dodajte v povpraševanje', backToEnquiry: 'Nazaj na povpraševanje', summary: 'Povzetek', saveChanges: 'Shrani spremembe', addAnother: 'Dodajte še eno okno', notFinished: 'Ni dokončano', finishWindow: 'Dokončaj', toEnquiry: (n: number) => `Vaše povpraševanje (${n})`, toReview: 'Naprej na pregled', toContact: 'Naprej na vaše podatke', yourOrderHint: 'Spodaj so prikazana okna, ki ste jih izbrali. Kliknite na posamezno okno za urejanje.', finishHint: 'Pregledate okna in vpišete svoje podatke.', finishHintEnquiry: 'V zadnjem koraku pošljete povpraševanje.', finishHintOffer: 'V zadnjem koraku prenesete ponudbo.', finishHintChoose: 'V zadnjem koraku prenesete ponudbo ali pošljete povpraševanje.', finishOpen: (n: number) => `Najprej izberite vse korake za pozicijo ${n}.`, toPosition: (n: number) => `Naprej na pozicijo ${n}`, editWindow: 'Uredite', backToReview: 'Nazaj na pregled',
     sashWidths: 'Širina kril', sashN: (n: number) => `Krilo ${n}`, sashRest: 'izračuna se samo', sashTooNarrow: 'Krilo mora biti široko vsaj 300 mm.', sashEqual: 'Enako široka krila',
     subKind: 'Vrsta', subLength: 'Dolžina', subSize: 'Mere', subDesc: 'Opis', offerPreview: 'Predogled ponudbe', offerPreviewHint: 'Pozicije se dodajajo sproti, ko izbirate.', windowAlone: 'Okno', positionPrice: 'Cena pozicije', positionNote: 'Cena tega okna z izbrano opremo, brez storitev.', servicesForAll: 'za vsa okna',
   },
@@ -259,13 +260,46 @@ export interface ConfiguredWindow { item: ConfigItem; unitPrice: number | null; 
  * mode="internal": inside a quote in the app — no header, no contact step, no services (the quote has its own);
  * "Dodaj v ponudbo" hands the configured windows back with their prices and choices.
  */
-export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', initialItems, onAdd, onCancel, addLabel }: {
-  data: ConfigData; slug?: string; mode?: 'public' | 'internal'; initialItems?: ConfigItem[]
+/** language switch of the public configurator: the same menu as on the landing page */
+function PublicLangMenu({ lang, setLang }: { lang: 'sl' | 'en'; setLang: (l: 'sl' | 'en') => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
+  }, [open])
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}
+        className="h-10 px-3 inline-flex items-center gap-1.5 rounded-lg text-[15px] font-medium text-[#041818] transition-colors hover:bg-black/5">
+        {lang === 'sl' ? 'SL' : 'EN'}<ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-1.5 w-44 rounded-xl bg-white py-1.5 z-40" style={{ border: '1px solid rgba(4,24,24,0.10)', boxShadow: '0 12px 40px rgba(60,79,109,0.10), 0 2px 8px rgba(60,79,109,0.05)' }}>
+          {([['sl', 'Slovensko'], ['en', 'English']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="menuitem" onClick={() => { setLang(k); setOpen(false) }}
+              className="w-full flex items-center justify-between px-3.5 py-2 text-[15px] text-left text-[#041818] transition-colors hover:bg-black/5">
+              {label}{lang === k && <Check className="w-4 h-4" style={{ color: '#00a35f' }} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', demo = false, initialItems, onAdd, onCancel, addLabel }: {
+  data: ConfigData; slug?: string; mode?: 'public' | 'internal'; demo?: boolean; initialItems?: ConfigItem[]
   onAdd?: (windows: ConfiguredWindow[]) => void; onCancel?: () => void; addLabel?: string
 }) {
   // the customer's page is in Slovene only (no language switch); inside the app it follows the app's language
   const { lang: appLang } = useLanguage()
-  const lang = mode === 'internal' ? appLang : 'sl'
+  // the customer picks the language of the page (remembered on this device); inside the app it follows the app's language
+  const [publicLang, setPublicLang] = useState<'sl' | 'en'>(() => (typeof localStorage !== 'undefined' && localStorage.getItem('cfg-lang') === 'en' ? 'en' : 'sl'))
+  const lang = mode === 'internal' ? appLang : publicLang
   const T = mode === 'internal' ? { ...TXT[lang], ...INTERNAL_TXT[lang] } : TXT[lang]
   // wood always has its natural colour first (no surcharge, the default); the other profiles do not
   const data = useMemo<ConfigData>(() => {
@@ -331,7 +365,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
   // the app's blue unless the supplier chose a colour of their own (the old neutral black counts as "none chosen")
   const NEUTRALS = ['#101112', '#131313', '#111111', '#111827', '#000000']
   const chosen = (/^#[0-9a-f]{6}$/i.test(data?.company.theme?.button ?? '') ? data?.company.theme?.button : null) || data?.company.accent || ''
-  const accent = chosen && !NEUTRALS.includes(chosen.toLowerCase()) ? chosen : '#266df0'
+  // the demo uses black as its theme (the live pages keep their blue default for neutral colours)
+  const accent = demo ? '#101112' : chosen && !NEUTRALS.includes(chosen.toLowerCase()) ? chosen : '#266df0'
   const cur = data?.company.currency || 'EUR'
   const currency = cur
   // prices are worked out whenever the supplier sends them; how they are shown depends on the mode (in a quote always)
@@ -589,7 +624,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
     setSending(true)
     // the lines of the offer are worked out before sending (the same prices the customer saw)
     const offerLines = withPdf ? offerLinesNow() : null
-    const { data: res, error } = await (supabase as any).rpc('submit_configuration', {
+    // demo: nothing is sent or saved; a made-up quote number is given and the offer is downloaded as usual
+    const { data: res, error } = demo ? { data: { quote_number: 'DEMO-' + Math.floor(1000 + Math.random() * 9000), valid_until: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), company: data.company } as any, error: null } : await (supabase as any).rpc('submit_configuration', {
       p_slug: slug,
       p_customer: { ...contact, lead_source: heard || null, outcome: withPdf ? 'offer' : 'enquiry' },
       p_items: items.map(x => x.roof
@@ -635,7 +671,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
     for (const r of serviceRows) {
       const o = r.option
       const unit = Number(o.price_piece ?? 0) > 0 || (o.per_item && o.per_item !== 'window') ? 'pcs'
-        : o.pricing === 'piece' ? 'pcs' : o.pricing === 'm2' ? 'm2' : o.pricing === 'perimeter' || o.pricing === 'width' ? 'm' : 'lump'
+        : o.pricing === 'piece' || o.pricing === 'flat' ? 'pcs' : o.pricing === 'm2' ? 'm2' : o.pricing === 'perimeter' || o.pricing === 'width' ? 'm' : 'lump'
       lines.push({ room: null, name: o.name, description: o.description ?? null, unit, quantity: r.qty, unit_price: r.unitPrice, discount_pct: 0, vat_rate: vat,
         config: { kind: 'service', option_id: o.id } })
     }
@@ -827,7 +863,13 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
     setReachedMap(m => ({ ...m, [it.key]: Math.max(m[it.key] ?? 0, i) }))
     if (i >= stepIds.length - 1) setDoneKeys(m => m[it.key] ? m : { ...m, [it.key]: true })
     setOpenMap(m => ({ ...m, [it.key]: id }))
-    if (id !== 'none') setTimeout(() => document.getElementById('step-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+    // scroll to the next step only when it is not already comfortably on screen (no jumping while the customer is still looking at the choices)
+    if (id !== 'none') setTimeout(() => {
+      const el = document.getElementById('step-' + id)
+      if (!el) return
+      const top = el.getBoundingClientRect().top
+      if (top < 0 || top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 120)
   }
   const groupLabel = group === 'roof' ? T.grpRoof : group === 'sliding' ? T.grpSliding : group === 'door' ? T.grpDoors : group === 'wall' ? T.grpWalls : group === 'windows' ? T.grpWindows : type?.name ?? ''
   const roofSize = roofModel?.sizes.find(x => x.id === roofSel?.size)
@@ -941,6 +983,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
           </div>
           {/* contact as buttons (on a phone only the icons), then the language */}
           <div className="flex items-center gap-2">
+            {!internal && <PublicLangMenu lang={publicLang} setLang={l => { setPublicLang(l); try { localStorage.setItem('cfg-lang', l) } catch { /* ignore */ } }} />}
             {/* contact shown as information, not as buttons (no link, no hover) */}
             {data.company.phone && <span title={data.company.phone}
               className="inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-[10px] border border-[#eeeff1] bg-white text-sm font-medium text-gray-900 shadow-[0_1px_2px_rgba(16,24,40,0.06)] cursor-default select-text">
@@ -1485,8 +1528,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
               /* Review: what the customer is about to send */
               <div className="flex flex-col gap-4">
                 <div className="px-1">
-                  <h2 className="text-lg font-semibold tracking-[-0.01em] text-gray-900">{T.yourOrder}</h2>
-                  <p className="text-sm text-[#5e5e5e] mt-1">{T.reviewHint}</p>
+                  <h2 className="font-semibold tracking-[-0.03em] text-gray-900" style={{ fontSize: '30px', lineHeight: 1.15 }}>{T.yourOrder}</h2>
+                  <p className="text-[14px] leading-[1.55] text-[#5e5e5e] mt-2 max-w-[60ch]">{T.reviewHint}</p>
                 </div>
                 {items.map((x, i) => {
                   const d = describe(x, true)
@@ -1565,7 +1608,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
                   <div className="text-base leading-6 font-semibold tracking-[-0.01em] text-gray-900">{T.servicesTitle}</div>
                   <ul className="mt-2 divide-y divide-gray-100">
                     {serviceRows.map(r => <li key={r.option.id} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
-                      <span className="min-w-0 text-gray-900">{r.option.name}<span className="text-xs text-[#5e5e5e]"> · {r.qty.toLocaleString('de-DE')} {Number(r.option.price_piece ?? 0) > 0 || (r.option.per_item && r.option.per_item !== 'window') || r.option.pricing === 'piece' ? L.pricing.piece.replace('na ', '') : r.option.pricing === 'm2' ? 'm²' : 'm'}</span></span>
+                      <span className="min-w-0 text-gray-900">{r.option.name}<span className="text-xs text-[#5e5e5e]"> · {r.qty.toLocaleString('de-DE')} {Number(r.option.price_piece ?? 0) > 0 || (r.option.per_item && r.option.per_item !== 'window') || r.option.pricing === 'piece' || r.option.pricing === 'flat' ? L.pricing.piece.replace('na ', '') : r.option.pricing === 'm2' ? 'm²' : r.option.pricing === 'percent' ? '%' : 'm'}</span></span>
                       {show && <span className="font-medium text-gray-900 whitespace-nowrap tabular-nums">{money(r.total, cur)}</span>}
                     </li>)}
                   </ul>
@@ -1725,7 +1768,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', in
               ) : stage === 'review' ? (<>
                 <button disabled={!canFinish} onClick={() => { setStage('contact'); window.scrollTo({ top: 0 }) }}
                   className="mt-4 w-full h-11 rounded-lg text-sm font-semibold text-white disabled:opacity-40 hover:opacity-90 transition-opacity" style={btn}>{T.toContact}</button>
-                {!canFinish && <p className="text-xs text-[#7f7f7f] mt-2 text-center">{finishNote}</p>}
+                {!canFinish && <p className="mt-3 rounded-lg bg-[#f5f6f8] px-3.5 py-3 text-[13px] leading-[1.55] text-[#5e5e5e]">{finishNote}</p>}
                 <button type="button" onClick={() => setAskStartOver(true)}
                   className="mt-2 w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-[#5e5e5e] hover:border-gray-400 hover:text-gray-900 transition-colors"><RotateCcw className="w-4 h-4" />{T.startOver}</button>
               </>

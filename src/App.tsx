@@ -14,6 +14,7 @@ import CustomersPage from './pages/CustomersPage'
 import ConfiguratorSettingsPage from './pages/ConfiguratorSettingsPage'
 import HomePage from './pages/HomePage'
 import PriceListSetupPage from './pages/PriceListSetupPage'
+import DemoConfiguratorPage from './pages/DemoConfiguratorPage'
 import ConfiguratorPage from './pages/ConfiguratorPage'
 import QuotesPage from './pages/QuotesPage'
 import QuoteFormPage from './pages/QuoteFormPage'
@@ -57,6 +58,7 @@ export default function Root() {
             <Route path="/reset-password"   element={<ResetPasswordPage />} />
             <Route path="/accept-invite"    element={<AcceptInvitePage />} />
             <Route path="/k/:slug"          element={<ConfiguratorPage />} />
+            <Route path="/demo/konfigurator" element={<DemoConfiguratorPage />} />
 
             {/* Super admin — own layout, no company sidebar */}
             <Route path="/super-admin"           element={<SA><SuperAdminDashboardPage /></SA>} />
