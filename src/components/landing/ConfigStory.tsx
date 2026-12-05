@@ -208,7 +208,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   )
 
   return (
-    <div ref={wrap} className="overflow-hidden">
+    <div ref={wrap} className="app-ui overflow-hidden">
       <div className="mx-auto" style={{ width: 'min(1508px, 86vw)' }}>
         <div className="rounded-[36px] p-2.5 sm:p-3.5"
           style={{

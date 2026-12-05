@@ -12,10 +12,10 @@ import '@fontsource-variable/geist'
 import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight, Check, X, MonitorSmartphone, FileText, Calculator, BarChart3, History, Users,
-  Ruler, Layers, Globe, Pencil, Send, Trophy, Inbox, Download, ChevronDown,
+  ArrowRight, Check, X, Globe, ChevronDown, Plus, SlidersHorizontal, Palette, Rocket,
+  UserPlus,
 } from 'lucide-react'
-import AppLogo from '../components/ui/AppLogo'
+import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
 import WindowDrawing from '../components/WindowDrawing'
 import ConfigFlow from '../components/landing/ConfigFlow'
 import ConfigStory from '../components/landing/ConfigStory'
@@ -23,22 +23,8 @@ import CrmStory from '../components/landing/CrmStory'
 import { useLanguage } from '../hooks/useLanguage'
 
 /* ── tokens ─────────────────────────────────────────────────────────── */
-const INK = '#041818'
-const MUTED = 'rgba(4,24,24,0.66)'
-const HAIR = 'rgba(4,24,24,0.10)'
-const DARK = '#072928'
-const DARKER = '#041a1a'
-const ON_DARK = '#dff9f9'
-const ON_DARK_MUTED = 'rgba(223,249,249,0.70)'
-const ON_DARK_HAIR = 'rgba(223,249,249,0.16)'
-const LIME = '#a1ed86'
-const GREEN = '#81de60'
 const PANEL = '#eef4fd'
 const SOFT = '#f4f3f0'        // warm neutral; the cold grey made the page feel sterile
-const BLUE = '#266df0'
-const SHADOW = '0 12px 40px rgba(60,79,109,0.10), 0 2px 8px rgba(60,79,109,0.05)'
-const SHADOW_LIFT = '0 40px 90px rgba(0,0,0,0.45)'
-const FONT = "'Geist Variable', Inter, ui-sans-serif, system-ui, sans-serif"
 
 /** the hero canvas: deepest in the top right corner, gone by the bottom left; a different hue per picture */
 const TINTS = [
@@ -47,112 +33,12 @@ const TINTS = [
   { deep: '#7fd0a9', mid: '#aee0ca', pale: '#dff4ea', bloom: 'rgba(100,198,152,0.42)' },
 ]
 
-const WRAP = 'max-w-[1730px] mx-auto px-6 sm:px-10 lg:px-16'
 const SECTION = 'py-20 sm:py-28'
-const H2 = 'text-[30px] leading-[1.14] sm:text-[40px] sm:leading-[1.12] font-medium tracking-[-0.025em]'
-const H3 = 'text-[20px] leading-7 sm:text-[24px] sm:leading-8 font-medium tracking-[-0.015em]'
-const LEAD = 'text-[18px] leading-[1.6] sm:text-[20px] sm:leading-[1.55]'
 const BODY = 'text-[16px] leading-[1.65] sm:text-[17px]'
-
-function Eyebrow({ children, on = 'light' }: { children: React.ReactNode; on?: 'light' | 'dark' }) {
-  return <p className="text-[14px] font-medium uppercase" style={{ letterSpacing: '0.12em', color: on === 'dark' ? LIME : MUTED }}>{children}</p>
-}
-
-function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex items-center h-7 px-3 rounded-full text-[12px] font-medium border bg-white" style={{ borderColor: HAIR, color: INK }}>{children}</span>
-}
-
-function Cta({ to, children, tone = 'green', small = false }: { to: string; children: React.ReactNode; tone?: 'green' | 'ink'; small?: boolean }) {
-  const style = tone === 'green' ? { backgroundColor: GREEN, color: INK } : { backgroundColor: INK, color: '#ffffff' }
-  return (
-    <Link to={to} style={style}
-      className={`inline-flex items-center gap-2 rounded-lg font-medium transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#266df0] ${small ? 'h-10 pl-4 pr-3.5 text-[15px]' : 'h-12 pl-6 pr-5 text-[16px]'}`}>
-      {children}<ArrowRight className={small ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />
-    </Link>
-  )
-}
-
-function Ghost({ href, children, on = 'light' }: { href: string; children: React.ReactNode; on?: 'light' | 'dark' }) {
-  return (
-    <a href={href} className="inline-flex h-12 items-center gap-2 rounded-lg px-6 text-[16px] font-medium border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#266df0]"
-      style={on === 'dark' ? { borderColor: 'rgba(223,249,249,0.28)', color: ON_DARK } : { borderColor: 'rgba(4,24,24,0.18)', color: INK }}>
-      {children}<ArrowRight className="w-[18px] h-[18px]" />
-    </a>
-  )
-}
-
-/** fades a block in the first time it comes into view; honours prefers-reduced-motion */
-function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(true); return }
-    const io = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) { setShown(true); io.disconnect() }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  return (
-    <div ref={ref} className={className} style={{
-      opacity: shown ? 1 : 0,
-      transform: shown ? 'none' : 'translateY(16px)',
-      transition: `opacity 600ms ease ${delay}ms, transform 700ms cubic-bezier(0.22,1,0.36,1) ${delay}ms`,
-    }}>{children}</div>
-  )
-}
-
-/** the language picker in the bar: same height as the buttons, opens a small menu */
-function LangMenu({ lang, setLang, onDark }: { lang: 'sl' | 'en'; setLang: (l: 'sl' | 'en') => void; onDark: boolean }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', down); document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key) }
-  }, [open])
-  return (
-    <div ref={ref} className="relative hidden sm:block">
-      <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}
-        className="h-10 px-3 inline-flex items-center gap-1.5 rounded-lg text-[15px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#266df0]"
-        style={{ color: onDark ? ON_DARK : INK }}>
-        {lang === 'sl' ? 'SL' : 'EN'}<ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div role="menu" className="absolute right-0 mt-1.5 w-44 rounded-xl bg-white py-1.5" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-          {([['sl', 'Slovensko'], ['en', 'English']] as const).map(([k, label]) => (
-            <button key={k} type="button" role="menuitem" onClick={() => { setLang(k); setOpen(false) }}
-              className="w-full flex items-center justify-between px-3.5 py-2 text-[15px] text-left transition-colors hover:bg-black/5"
-              style={{ color: INK }}>
-              {label}{lang === k && <Check className="w-4 h-4" style={{ color: '#00a35f' }} />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** a real screen of the app: one hairline, one soft shadow, nothing else */
-function Shot({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
-  return (
-    <Reveal className={className}>
-      <figure className="rounded-[24px] overflow-hidden bg-white" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-        <img src={src} alt={alt} loading="lazy" className="block w-full" />
-      </figure>
-    </Reveal>
-  )
-}
 
 export default function LandingPage() {
   const { lang, setLang } = useLanguage()
   const sl = lang === 'sl'
-  // the bar rides on the green while the hero is on screen, then turns light
-  const [scrolled, setScrolled] = useState(false)
   // the public page glides between anchors; the app keeps its instant jumps
   useEffect(() => {
     const root = document.documentElement
@@ -162,232 +48,16 @@ export default function LandingPage() {
   }, [])
   // which step of the configurator the hero graphic is on; the canvas follows it
   const [slide, setSlide] = useState(0)
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
+  // arriving from another page with an anchor: wait for the page to draw, then go there
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 120)
-    on()
-    window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
+    const id = window.location.hash.slice(1)
+    if (!id) return
+    const tm = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'instant' as ScrollBehavior }), 300)
+    return () => clearTimeout(tm)
   }, [])
 
   /* ── drawn pieces of the interface ──────────────────────────────── */
-  const PositionCard = () => (
-    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-      {/* header: which position this is, and where it stands */}
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[14px] font-medium">{sl ? 'Pozicija 1 od 3' : 'Position 1 of 3'}</span>
-        <span className="inline-flex items-center h-6 px-2.5 rounded-md text-[11px] font-medium" style={{ color: '#215bcf', backgroundColor: '#e5eeff' }}>
-          {sl ? 'Izdano' : 'Issued'}
-        </span>
-      </div>
-
-      <div className="my-4 flex justify-center"><WindowDrawing template="double_mullion" width={1800} height={1400} size={140} showDims /></div>
-
-      {/* what the window is */}
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-[13.5px]">
-        {[[sl ? 'Mere' : 'Size', '1800 × 1400 mm'],
-          [sl ? 'Profil' : 'Profile', 'PVC 82 mm'],
-          [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in'],
-          [sl ? 'Steklo' : 'Glass', sl ? 'Troslojno, Ug 0,7 W/m²K' : 'Triple, Ug 0.7 W/m²K'],
-          [sl ? 'Krili' : 'Sashes', sl ? 'Kip in odpiranje / fiksno' : 'Tilt and turn / fixed']].map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt style={{ color: MUTED }}>{k}</dt><dd className="text-right font-medium">{v}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {/* what is on it, and what each part costs */}
-      <div className="mt-3.5 pt-3.5 border-t" style={{ borderColor: HAIR }}>
-        {[[sl ? 'Okno' : 'Window', '1.052,00 €'],
-          [sl ? 'Roleta z motorjem' : 'Roller shutter, motorised', '184,00 €'],
-          [sl ? 'Notranja polica, 1800 mm' : 'Inside sill, 1800 mm', '48,00 €']].map(([n, v]) => (
-          <div key={n} className="grid grid-cols-[minmax(0,1fr)_56px_92px] items-baseline gap-x-4 py-0.5 text-[13.5px]">
-            <span className="truncate">{n}</span>
-            <span className="text-right tabular-nums" style={{ color: MUTED }}>1 {sl ? 'kos' : 'pc'}</span>
-            <span className="text-right font-medium tabular-nums">{v}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-3.5 pt-3.5 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
-        <span className="text-[13.5px]" style={{ color: MUTED }}>{sl ? 'Skupaj brez DDV' : 'Total excl. VAT'}</span>
-        <span className="text-[22px] font-medium tabular-nums tracking-[-0.02em]">1.284,00 €</span>
-      </div>
-    </div>
-  )
-
-  /** every quote of the business on one board, by status */
-  const BoardCard = () => (
-    <div className="rounded-[24px] bg-white p-5 sm:p-6" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-      <div className="flex items-baseline justify-between gap-3 mb-4">
-        <span className="text-[14px] font-medium">{sl ? 'Ponudbe' : 'Quotes'}</span>
-        <span className="text-[11px]" style={{ color: MUTED }}>{sl ? '9 ponudb · 34.120 €' : '9 quotes · 34.120 €'}</span>
-      </div>
-      <div className="grid grid-cols-3 gap-2.5">
-        {([
-          { h: sl ? 'Povpraševanje' : 'Enquiry', c: '#f59e0b', rows: [['P-2026-0031', '1.284 €'], ['P-2026-0030', '2.470 €'], ['P-2026-0029', '940 €']] },
-          { h: sl ? 'Izdano' : 'Issued', c: BLUE, rows: [['P-2026-0028', '8.028 €'], ['P-2026-0027', '3.190 €'], ['P-2026-0025', '5.640 €'], ['P-2026-0024', '1.770 €']] },
-          { h: sl ? 'Pridobljeno' : 'Won', c: '#267a47', rows: [['P-2026-0022', '8.028 €'], ['P-2026-0019', '5.478 €'], ['P-2026-0016', '2.310 €']] },
-        ] as const).map(col => (
-          <div key={col.h} className="rounded-xl p-2.5" style={{ backgroundColor: SOFT }}>
-            <div className="flex items-center gap-1.5 mb-2">
-              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: col.c }} />
-              <span className="text-[11px] font-medium truncate">{col.h}</span>
-            </div>
-            <div className="space-y-1.5">
-              {col.rows.map(([n, v]) => (
-                <div key={n} className="rounded-lg bg-white px-2 py-2.5" style={{ border: `1px solid ${HAIR}` }}>
-                  <p className="text-[11px] font-medium tabular-nums truncate">{n}</p>
-                  <p className="text-[11px] tabular-nums mt-0.5" style={{ color: MUTED }}>{v}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-4 pt-4 flex items-baseline justify-between border-t" style={{ borderColor: HAIR }}>
-        <span className="text-[13.5px]" style={{ color: MUTED }}>{sl ? 'Uspešnost zaključenih' : 'Win rate of decided'}</span>
-        <span className="text-[22px] font-medium tabular-nums tracking-[-0.02em]">50 %</span>
-      </div>
-    </div>
-  )
-
-  const CalcCard = ({ lifted = false }: { lifted?: boolean }) => (
-    <div className="rounded-[24px] bg-white p-6 sm:p-8" style={{ border: `1px solid ${HAIR}`, boxShadow: lifted ? SHADOW_LIFT : SHADOW, color: INK }}>
-      <div className="flex items-center justify-between mb-5">
-        <span className="text-[15px] font-medium">{sl ? 'Kalkulacija pozicije' : 'Position calculation'}</span>
-        <Tag>{sl ? 'Nabavne cene' : 'Purchase prices'}</Tag>
-      </div>
-      <div className="text-[14px] leading-6 tabular-nums">
-        {[
-          [sl ? 'Okvir' : 'Frame', '2×(1800+1400) = 6,4 m + 6 %', '6,784 m', '105,15 €'],
-          [sl ? 'Steber' : 'Mullion', '1×1260', '1,336 m', '28,05 €'],
-          [sl ? 'Krila' : 'Sashes', '2×(805+1276)', '4,412 m', '78,31 €'],
-          [sl ? 'Letvice' : 'Beads', '2×(649+1120) + 2×(789+1260)', '8,094 m', '31,36 €'],
-          [sl ? 'Steklo' : 'Glass', '675×1146 + 815×1286 mm', '1,822 m²', '58,29 €'],
-          [sl ? 'Okovje' : 'Hardware', '20,00 € + 1,00 €/m × 4,162 m', '1 ' + (sl ? 'kos' : 'pc'), '24,16 €'],
-          [sl ? 'Delo' : 'Labour', '30 € + 22 € + 12 € + 8 €', '1 ' + (sl ? 'kos' : 'pc'), '72,00 €'],
-        ].map(([a, b, c, d]) => (
-          <div key={a} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[100px_minmax(0,1fr)_82px_84px] gap-x-4 py-2 border-b last:border-0" style={{ borderColor: 'rgba(4,24,24,0.07)' }}>
-            <span className="font-medium">{a}</span>
-            <span className="hidden sm:block truncate" style={{ color: MUTED }}>{b}</span>
-            <span className="hidden sm:block text-right" style={{ color: MUTED }}>{c}</span>
-            <span className="text-right font-medium">{d}</span>
-          </div>
-        ))}
-      </div>
-      <div className="mt-5 pt-5 space-y-2 border-t text-[14px]" style={{ borderColor: HAIR }}>
-        <div className="flex items-baseline justify-between"><span style={{ color: MUTED }}>{sl ? 'Nabavna vrednost' : 'Purchase value'}</span><span className="font-medium tabular-nums">397,33 €</span></div>
-        <div className="flex items-baseline justify-between"><span style={{ color: MUTED }}>{sl ? 'Marža 45 %' : 'Margin 45 %'}</span><span className="font-medium tabular-nums">+ 178,79 €</span></div>
-        <div className="flex items-baseline justify-between pt-2 border-t" style={{ borderColor: HAIR }}>
-          <span className="font-medium">{sl ? 'Prodajna cena' : 'Sale price'}</span><span className="text-[20px] font-medium tabular-nums tracking-[-0.02em]">576,12 €</span>
-        </div>
-      </div>
-    </div>
-  )
-
-  const HistoryCard = () => (
-    <div className="rounded-[24px] bg-white p-6 sm:p-7" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-      <div className="text-[15px] font-medium mb-4">{sl ? 'Zgodovina ponudbe' : 'Quote history'}</div>
-      {[
-        { i: Trophy, t: sl ? 'Status: Poslano → Pridobljeno' : 'Status: Sent → Won', s: '8.028 €', w: 'Janez Novak · 27. 11. ob 18:52', on: true },
-        { i: Send, t: sl ? 'Status: Izdano → Poslano' : 'Status: Issued → Sent', s: '', w: 'Janez Novak · 26. 11. ob 09:14', on: false },
-        { i: Pencil, t: sl ? 'Ponudba spremenjena in shranjena' : 'Quote edited and saved', s: '7.480 € → 8.028 €', w: 'Ana Zupan · 25. 11. ob 17:04', on: false },
-        { i: Inbox, t: sl ? 'Povpraševanje prek konfiguratorja' : 'Enquiry via the configurator', s: '', w: sl ? 'Stranka · 24. 11. ob 22:08' : 'The customer · 24 Nov, 22:08', on: false },
-      ].map(e => (
-        <div key={e.t} className="flex gap-3.5 py-2.5 border-b last:border-0" style={{ borderColor: 'rgba(4,24,24,0.07)' }}>
-          <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: e.on ? '#dbfce7' : SOFT }}>
-            <e.i className="w-4 h-4" style={{ color: e.on ? '#267a47' : MUTED }} strokeWidth={1.7} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-medium">{e.t}{e.s && <span className="font-normal" style={{ color: MUTED }}> · {e.s}</span>}</p>
-            <p className="text-[12px] mt-0.5" style={{ color: MUTED }}>{e.w}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-
-  const RateCard = () => (
-    <div className="rounded-[24px] bg-white p-6 sm:p-8" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-      <div className="text-[15px] font-medium">{sl ? 'Uspešnost zaključenih ponudb po kanalih' : 'Win rate of decided quotes by channel'}</div>
-      <p className="text-[13px] mt-1 mb-5" style={{ color: MUTED }}>
-        {sl ? 'Kanal, ki prinese veliko povpraševanj, ni nujno tisti, ki prinese posle.' : 'The channel that brings the most enquiries is not always the one that brings the jobs.'}
-      </p>
-      {[[sl ? 'Priporočilo' : 'Referral', 100, '3 ' + (sl ? 'od' : 'of') + ' 3', '12.154 €'],
-        ['Google', 50, '2 ' + (sl ? 'od' : 'of') + ' 4', '6.213 €'],
-        ['Instagram', 33, '1 ' + (sl ? 'od' : 'of') + ' 3', '3.288 €'],
-        ['Facebook', 0, '0 ' + (sl ? 'od' : 'of') + ' 2', '—']].map(([n, v, c, m]) => (
-        <div key={n as string} className="py-2.5 border-b last:border-0" style={{ borderColor: 'rgba(4,24,24,0.07)' }}>
-          <div className="flex items-baseline justify-between text-[14px]">
-            <span className="font-medium">{n}</span><span className="tabular-nums font-medium">{v} %</span>
-          </div>
-          <div className="mt-2 h-2.5 rounded-full" style={{ backgroundColor: '#f4f4f5' }}>
-            <span className="block h-2.5 rounded-full" style={{ width: `${Math.max(Number(v), 2)}%`, backgroundColor: Number(v) === 100 ? BLUE : '#93c5fd' }} />
-          </div>
-          <div className="mt-1.5 flex items-baseline justify-between text-[12px]" style={{ color: MUTED }}>
-            <span>{c} {sl ? 'zaključenih' : 'decided'}</span><span className="tabular-nums">{m}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-
-  /** the quote as the customer receives it */
-  const PdfCard = () => (
-    <div className="rounded-[24px] bg-white p-7 sm:p-9" style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW }}>
-      <div className="flex items-start justify-between gap-6 pb-5 border-b" style={{ borderColor: HAIR }}>
-        <div>
-          <p className="text-[17px] font-medium">Okna Novak d.o.o.</p>
-          <p className="text-[12px] mt-1" style={{ color: MUTED }}>Celovška cesta 120, 1000 Ljubljana · SI12345678</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[12px]" style={{ color: MUTED }}>{sl ? 'Ponudba' : 'Quote'}</p>
-          <p className="text-[17px] font-medium tabular-nums">P-2026-0031</p>
-        </div>
-      </div>
-      <div className="py-5 flex gap-5 border-b" style={{ borderColor: HAIR }}>
-        <WindowDrawing template="double_mullion" width={1800} height={1400} size={96} />
-        <div className="min-w-0 flex-1 text-[13px]">
-          <p className="font-medium text-[14px]">{sl ? '1 · Dvokrilno okno s stebričkom' : '1 · Двое Double sash with mullion'}</p>
-          <p className="mt-1" style={{ color: MUTED }}>1800 × 1400 mm · PVC 82 mm · {sl ? 'Antracit / bela' : 'Anthracite / white'} · Ug 0,7</p>
-          <p className="mt-0.5" style={{ color: MUTED }}>{sl ? 'Kip in odpiranje levo, fiksno desno · roleta' : 'Tilt and turn left, fixed right · roller shutter'}</p>
-        </div>
-        <div className="text-right text-[14px] font-medium tabular-nums">1.284,00 €</div>
-      </div>
-      <div className="py-5 flex gap-5 border-b" style={{ borderColor: HAIR }}>
-        <WindowDrawing template="tilt_turn" width={900} height={1400} size={96} />
-        <div className="min-w-0 flex-1 text-[13px]">
-          <p className="font-medium text-[14px]">{sl ? '2 · Enokrilno okno' : '2 · Single sash'}</p>
-          <p className="mt-1" style={{ color: MUTED }}>900 × 1400 mm · PVC 82 mm · {sl ? 'Bela' : 'White'} · Ug 0,7</p>
-          <p className="mt-0.5" style={{ color: MUTED }}>{sl ? 'Kip in odpiranje desno · notranja polica' : 'Tilt and turn right · inside sill'}</p>
-        </div>
-        <div className="text-right text-[14px] font-medium tabular-nums">612,40 €</div>
-      </div>
-      <dl className="mt-5 ml-auto max-w-[280px] text-[13px] tabular-nums space-y-1.5">
-        <div className="flex justify-between"><dt style={{ color: MUTED }}>{sl ? 'Skupaj postavke' : 'Items'}</dt><dd>1.896,40 €</dd></div>
-        <div className="flex justify-between"><dt style={{ color: MUTED }}>{sl ? 'Popust 5 %' : 'Discount 5 %'}</dt><dd>− 94,82 €</dd></div>
-        <div className="flex justify-between"><dt style={{ color: MUTED }}>{sl ? 'DDV 22 %' : 'VAT 22 %'}</dt><dd>396,35 €</dd></div>
-        <div className="flex justify-between pt-2 border-t text-[16px] font-medium" style={{ borderColor: HAIR }}>
-          <dt>{sl ? 'Za plačilo' : 'Total'}</dt><dd>2.197,93 €</dd>
-        </div>
-      </dl>
-    </div>
-  )
-
-  /* ── content ────────────────────────────────────────────────────── */
-  const audience = [
-    { icon: Calculator, t: sl ? 'Proizvajalci oken' : 'Window makers', d: sl ? 'Profili po tekočem metru, okovje po krilu, delo in marža — kalkulacija kot v proizvodnji.' : 'Profiles per metre, hardware per sash, labour and margin — a calculation like the workshop does it.' },
-    { icon: Ruler, t: sl ? 'Monterji in trgovci' : 'Fitters and dealers', d: sl ? 'Cenik dobavitelja z vašo maržo, montaža, odvoz in police kot storitve na ponudbi.' : 'Your supplier list with your margin, installation, disposal and sills as services on the quote.' },
-    { icon: Users, t: sl ? 'Ekipe z več prodajalci' : 'Teams with several sellers', d: sl ? 'Vsaka ponudba ima odgovorno osebo, zgodovino sprememb in status, ki ga vidijo vsi.' : 'Every quote has an assignee, a history of changes and a status everyone can see.' },
-  ]
-
-  const statuses = [
-    { i: Inbox, t: sl ? 'Povpraševanje' : 'Enquiry' }, { i: Pencil, t: sl ? 'Osnutek' : 'Draft' },
-    { i: FileText, t: sl ? 'Izdano' : 'Issued' }, { i: Send, t: sl ? 'Poslano' : 'Sent' },
-    { i: Download, t: sl ? 'Preneseno' : 'Downloaded' }, { i: Ruler, t: sl ? 'Izmera' : 'Measurement' },
-    { i: Trophy, t: sl ? 'Pridobljeno' : 'Won' }, { i: X, t: sl ? 'Izgubljeno' : 'Lost' },
-  ]
-
   const before = sl
     ? ['Nepopolna povpraševanja po e-pošti',
        'Zamudno usklajevanje zahtev s strankami',
@@ -415,74 +85,38 @@ export default function LandingPage() {
        'Every quote seen and managed in one place',
        'Price lists and margins kept in one place']
 
-  const steps = [
-    { n: '01', t: sl ? 'Vnesete svoj cenik' : 'Enter your price list', d: sl ? 'Skupine izdelkov, profili, barve, stekla, okovje, kljuke, police, senčila in storitve — z nabavnimi cenami in maržo. Pri vnosu vam pomagamo.' : 'Product groups, profiles, colours, glass, hardware, handles, sills, shading and services — with purchase prices and margin. We help you enter it.' },
-    { n: '02', t: sl ? 'Objavite konfigurator' : 'Publish the configurator', d: sl ? 'Povezavo dodate na svojo spletno stran. Izberete, ali stranka vidi cene in ali dobi ponudbo takoj ali odda povpraševanje.' : 'Add the link to your website. You choose whether the customer sees prices and whether they get the offer at once or send an enquiry.' },
-    { n: '03', t: sl ? 'Izdajate ponudbe' : 'Issue the quotes', d: sl ? 'Povpraševanje pregledate, popravite pozicije, ponudbo izdate in jo spremljate po statusih do naročila.' : 'Review the enquiry, adjust the positions, issue the quote and follow it through the statuses to the order.' },
+  const steps: [typeof Check, string, string][] = [
+    [UserPlus, sl ? 'Ustvarite račun v nekaj minutah' : 'Create your account in minutes', sl ? 'Registrirajte se brez kreditne kartice in začnite uporabljati Fenestio. Prvih 14 dni lahko brezplačno preizkusite vse funkcionalnosti platforme.' : 'Sign up without a credit card and start using Fenestio. For the first 14 days you can try every feature of the platform for free.'],
+    [SlidersHorizontal, sl ? 'Nastavite izdelke, cenike in marže' : 'Set up products, price lists and margins', sl ? 'Dodajte svoje izdelke, materiale in nabavne cene ter določite doplačila in prodajne marže. Fenestio na podlagi vaših nastavitev samodejno izračunava prodajne cene.' : 'Add your products, materials and purchase prices, then set surcharges and margins. Fenestio works out selling prices automatically from your settings.'],
+    [Palette, sl ? 'Prilagodite in objavite konfigurator' : 'Tailor and publish the configurator', sl ? 'Izberite možnosti konfiguracije, dodajte svoj logotip in barve ter konfigurator vključite na obstoječo spletno stran prek povezave ali gumba.' : 'Choose the configuration options, add your logo and colours, and put the configurator on your existing website with a link or a button.'],
+    [Rocket, sl ? 'Začnite prejemati ponudbe in prodajati' : 'Start receiving quotes and selling', sl ? 'Stranke samostojno konfigurirajo okna in prejmejo informativne ponudbe. Vi jih upravljate, prilagajate zahtevam strank in spremljate vse do realizacije prodaje.' : 'Customers configure windows on their own and receive informative quotes. You manage them, adjust them to each request and follow them through to the sale.'],
   ]
-
-  const grid = [
-    { icon: MonitorSmartphone, t: sl ? 'Konfigurator na vaši povezavi' : 'A configurator at your link', d: sl ? 'Svoja stran z vašim logotipom, barvo in kontakti, ki jo dodate na obstoječo spletno stran.' : 'Its own page with your logo, colour and contacts, added to your existing site.' },
-    { icon: Ruler, t: sl ? 'Mere in odpiranje po krilih' : 'Sizes and opening per sash', d: sl ? 'Širine kril, nadsvetloba, spodnji del, fiksna polja, kip, odpiranje, drsna in strešna okna.' : 'Sash widths, top lights, bottom panels, fixed fields, tilt, turn, sliding and roof windows.' },
-    { icon: Calculator, t: sl ? 'Kalkulacija iz osnovnih podatkov' : 'A calculation from the base data', d: sl ? 'Profili po metru, steklo po m², okovje po krilu, delo in marža — vsaka vrstica razložena.' : 'Profiles per metre, glass per m², hardware per sash, labour and margin — every line explained.' },
-    { icon: FileText, t: sl ? 'PDF ponudba z risbami' : 'A PDF quote with drawings', d: sl ? 'Vsaka pozicija z risbo, merami, izbirami in ceno, v glavi vašega dokumenta.' : 'Every position with a drawing, sizes, choices and price, under your letterhead.' },
-    { icon: History, t: sl ? 'Zgodovina vsake ponudbe' : 'A history on every quote', d: sl ? 'Kdo je kaj spremenil in kdaj. Zapisa ni mogoče urediti ali izbrisati.' : 'Who changed what and when. The record cannot be edited or deleted.' },
-    { icon: BarChart3, t: sl ? 'Poročila po kanalih' : 'Reports by channel', d: sl ? 'Uspešnost zaključenih ponudb, vrednost po skupinah izdelkov, primerjava s prejšnjim obdobjem.' : 'Win rate of decided quotes, value by product group, a comparison with the period before.' },
-    { icon: Users, t: sl ? 'Stranke in uporabniki' : 'Customers and users', d: sl ? 'Podjetja in fizične osebe, odgovorne osebe, pravice po modulih, vabila po e-pošti.' : 'Companies and private customers, assignees, permissions per module, e-mail invitations.' },
-    { icon: Layers, t: sl ? 'Strešna okna kot katalog' : 'Roof windows as a catalogue', d: sl ? 'Modeli, mere, obrobe in montažne storitve na kos, s prodajnimi cenami brez marže.' : 'Models, sizes, flashings and per-piece installation, at sale prices without margin.' },
-    { icon: Globe, t: sl ? 'Slovensko in angleško' : 'Slovenian and English', d: sl ? 'Aplikacija, konfigurator in ponudbe v obeh jezikih, z enim klikom.' : 'The app, the configurator and the quotes in both languages, one click apart.' },
-  ]
-
   const faq = [
-    { q: sl ? 'Ali moram zamenjati spletno stran?' : 'Do I need to replace my website?',
-      a: sl ? 'Ne. Konfigurator je svoja stran na povezavi, ki jo objavite — dodate jo kot gumb ali povezavo na obstoječo stran.' : 'No. The configurator is its own page at a link you publish — you add it as a button or a link on your existing site.' },
-    { q: sl ? 'Ali stranka vidi moje cene?' : 'Does the customer see my prices?',
-      a: sl ? 'Samo če tako izberete. Na voljo so štiri različice: s cenami ali brez, s povpraševanjem ali s takojšnjo ponudbo v PDF.' : 'Only if you choose so. Four variants: with or without prices, ending in an enquiry or an instant PDF offer.' },
-    { q: sl ? 'Kako vem, da je cena pravilna?' : 'How do I know the price is right?',
-      a: sl ? 'Pri vsaki postavki piše, iz katerih dolžin, površin in cen je sestavljena, zato jo lahko preverite na papirju.' : 'Every line shows the lengths, areas and prices behind it, so you can check it on paper.' },
-    { q: sl ? 'Kaj pa strešna okna, senčila in police?' : 'What about roof windows, shading and sills?',
-      a: sl ? 'Strešna okna so katalog z merami, obrobami in montažo na kos. Senčila, komarniki in police so del konfiguracije okna.' : 'Roof windows are a catalogue with sizes, flashings and per-piece installation. Shading, screens and sills are part of the window.' },
-    { q: sl ? 'Koliko ljudi lahko dela v aplikaciji?' : 'How many people can work in it?',
-      a: sl ? 'Kolikor jih potrebujete. Vsak ima svoj račun in pravice po modulih, vsaka ponudba pa odgovorno osebo.' : 'As many as you need. Everyone has their own account and permissions per module, and every quote has an assignee.' },
-    { q: sl ? 'Kako začnem?' : 'How do I start?',
-      a: sl ? 'Odprete račun, vnesete cenik in objavite konfigurator. Pri vnosu cenika vam pomagamo, da so prve ponudbe takoj prave.' : 'Open an account, enter your price list and publish the configurator. We help with the price list so the first quotes are right away correct.' },
+    { q: sl ? 'Ali potrebujem novo spletno stran?' : 'Do I need a new website?',
+      a: sl ? 'Ne. Konfigurator lahko vključite na obstoječo spletno stran prek povezave ali gumba, ne da bi spreminjali njeno obstoječo zasnovo.' : 'No. You can add the configurator to your existing website with a link or a button, without changing its design.' },
+    { q: sl ? 'Ali lahko uporabljam svoje cenike?' : 'Can I use my own price lists?',
+      a: sl ? 'Da. V Fenestiu določite lastne nabavne cene, doplačila in prodajne marže. Vse ponudbe se samodejno izračunavajo na podlagi vaših cenikov in nastavitev.' : 'Yes. In Fenestio you set your own purchase prices, surcharges and margins. Every quote is calculated automatically from your price lists and settings.' },
+    { q: sl ? 'Ali lahko prilagodim videz konfiguratorja?' : 'Can I change how the configurator looks?',
+      a: sl ? 'Da. Konfigurator lahko prilagodite svoji blagovni znamki, dodate logotip in izberete barve. Prav tako določite, kateri izdelki in možnosti konfiguracije so na voljo vašim strankam.' : 'Yes. You can match the configurator to your brand, add your logo and choose colours. You also decide which products and configuration options your customers can pick.' },
+    { q: sl ? 'Ali lahko Fenestio uporabljam brez spletne strani?' : 'Can I use Fenestio without a website?',
+      a: sl ? 'Da. Konfigurator lahko s strankami delite prek neposredne povezave, ponudbe pa lahko pripravljate in upravljate tudi samostojno znotraj platforme.' : 'Yes. You can share the configurator with customers through a direct link, and you can also prepare and manage quotes on their own inside the platform.' },
+    { q: sl ? 'Ali lahko platformo preizkusim brezplačno?' : 'Can I try the platform for free?',
+      a: sl ? 'Da. Fenestio lahko 14 dni brezplačno preizkušate brez vnosa podatkov kreditne kartice in brez obveznosti sklenitve naročnine.' : 'Yes. You can try Fenestio free for 14 days without entering card details and with no obligation to subscribe.' },
+    { q: sl ? 'Ali lahko samodejno pripravljene ponudbe naknadno urejam?' : 'Can I edit automatically prepared quotes?',
+      a: sl ? 'Da. Vse pripravljene ponudbe lahko naknadno urejate, spreminjate konfiguracije, prilagajate cene in dodajate popuste glede na zahteve posamezne stranke.' : 'Yes. You can edit any prepared quote afterwards, change configurations, adjust prices and add discounts to suit each customer.' },
+    { q: sl ? 'Ali potrebujem tehnično znanje za vzpostavitev konfiguratorja?' : 'Do I need technical skills to set up the configurator?',
+      a: sl ? 'Ne. Fenestio je zasnovan za samostojno uporabo brez programiranja. Izdelke, cenike in konfigurator nastavite neposredno v uporabniškem vmesniku.' : 'No. Fenestio is built to be used on your own, without any programming. You set up products, price lists and the configurator directly in the app.' },
+    { q: sl ? 'Ali lahko Fenestio uporablja več zaposlenih?' : 'Can several employees use Fenestio?',
+      a: sl ? 'Da. V platformo lahko vključite sodelavce ter na enem mestu upravljate ponudbe, stranke in prodajne aktivnosti.' : 'Yes. You can invite colleagues and manage quotes, customers and sales activity in one place.' },
+    { q: sl ? 'Ali moram namestiti programsko opremo?' : 'Do I have to install any software?',
+      a: sl ? 'Ne. Fenestio je spletna aplikacija, do katere dostopate neposredno prek spletnega brskalnika, brez nameščanja dodatne programske opreme.' : 'No. Fenestio is a web app you open directly in your browser, with nothing extra to install.' },
+    { q: sl ? 'Ali lahko naročnino kadar koli prekličem?' : 'Can I cancel my subscription at any time?',
+      a: sl ? 'Da. Naročnino lahko prekličete brez dolgoročne vezave in platformo uporabljate do izteka plačanega naročniškega obdobja.' : 'Yes. There is no long-term commitment: you can cancel and keep using the platform until the end of the paid period.' },
   ]
 
   return (
     <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
-      {/* ══ navbar: on the green, then light ══════════════════════════ */}
-      <header className="sticky top-0 z-40 transition-colors duration-300"
-        style={scrolled
-          ? { backgroundColor: 'rgba(255,255,255,0.68)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', borderBottom: '1px solid transparent' }
-          : { backgroundColor: 'transparent', borderBottom: '1px solid transparent' }}>
-        <div className={`${WRAP} h-16 sm:h-20 flex items-center justify-between gap-4`}>
-          <div className="flex items-center gap-8 min-w-0">
-            <Link to="/" className="shrink-0" onClick={e => {
-              e.preventDefault()
-              // the address keeps the last anchor otherwise, and a reload would drop the reader back down the page
-              window.history.replaceState(null, '', window.location.pathname + window.location.search)
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}><AppLogo size="md" showName /></Link>
-            <nav className="hidden lg:flex items-center gap-7">
-              {([['/demo/konfigurator', 'Konfigurator', 'Configurator'],
-                 ['#ponudbe', 'Ponudbe', 'Quotes'],
-                 ['#kalkulacija', 'Kalkulacija', 'Calculation'],
-                 ['#porocila', 'Poročila', 'Reports'],
-                 ['#cena', 'Cena', 'Pricing']] as const).map(([href, s, e]) => (
-                <a key={href} href={href} className="text-[15px] font-medium whitespace-nowrap transition-opacity hover:opacity-60" style={{ color: INK }}>
-                  {sl ? s : e}
-                </a>
-              ))}
-            </nav>
-          </div>
-          <div className="flex items-center gap-1 sm:gap-3">
-            <LangMenu lang={sl ? 'sl' : 'en'} setLang={setLang} onDark={false} />
-            <Link to="/login" className="hidden sm:inline-flex h-10 px-3 items-center rounded-lg text-[15px] font-medium transition-colors"
-              style={{ color: INK }}>{sl ? 'Prijava' : 'Log in'}</Link>
-            <Cta to="/register" tone="ink" small>{sl ? 'Preizkusite' : 'Try it'}</Cta>
-          </div>
-        </div>
-      </header>
+      <PublicNav sl={sl} setLang={setLang} />
 
       {/* ══ hero on the green ═════════════════════════════════════════ */}
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
@@ -511,9 +145,9 @@ export default function LandingPage() {
               </p>
               <div className="mt-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-7">
                 <Cta to="/register" tone="ink">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
-                <a href="#konfigurator" className="inline-flex h-12 items-center gap-2 text-[16px] font-medium transition-opacity hover:opacity-60" style={{ color: INK }}>
+                <Link to="/demo/konfigurator" className="inline-flex h-12 items-center gap-2 text-[16px] font-medium transition-opacity hover:opacity-60" style={{ color: INK }}>
                   {sl ? 'Oglejte si konfigurator' : 'See the configurator'}<ArrowRight className="w-[18px] h-[18px]" />
-                </a>
+                </Link>
               </div>
             </div>
 
@@ -533,7 +167,7 @@ export default function LandingPage() {
           </h2></Reveal>
           <div className="mt-12 mx-auto max-w-[1480px] grid gap-5 md:grid-cols-2">
             <Reveal className="h-full"><div className="rounded-[24px] p-8 sm:p-10 h-full" style={{ backgroundColor: SOFT }}>
-              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'Brez Fenestia' : 'Without Fenestio'}</h3>
+              <h3 className="text-[26px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{sl ? 'Brez Fenestia' : 'Without Fenestio'}</h3>
               <ul className="mt-6 space-y-3.5">
                 {before.map(x => (
                   <li key={x} className={`flex items-start gap-3 ${BODY}`} style={{ color: MUTED }}>
@@ -543,7 +177,7 @@ export default function LandingPage() {
               </ul>
             </div></Reveal>
             <Reveal className="h-full"><div className="rounded-[24px] p-8 sm:p-10 h-full" style={{ backgroundColor: PANEL }}>
-              <h3 className="text-[26px] leading-9 sm:text-[34px] sm:leading-10 font-medium tracking-[-0.022em]">{sl ? 'S Fenestiem' : 'With Fenestio'}</h3>
+              <h3 className="text-[26px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{sl ? 'S Fenestiem' : 'With Fenestio'}</h3>
               <ul className="mt-6 space-y-3.5">
                 {after.map(x => (
                   <li key={x} className={`flex items-start gap-3 ${BODY}`}>
@@ -561,7 +195,7 @@ export default function LandingPage() {
         <div className="mx-auto max-w-[1480px]">
         <div className="rounded-[32px] px-6 pt-16 pb-14 sm:pt-20 sm:pb-16"
           style={{ background: 'linear-gradient(180deg, #d6e6ff 0%, #e5eeff 34%, #f2f8ff 62%, #ffffff 86%)' }}>
-        <h2 className="mx-auto max-w-[22ch] text-center text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] lg:text-[56px] tracking-[-0.03em]" style={{ color: INK }}>
+        <h2 className="mx-auto max-w-[22ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
           {sl ? 'Ena platforma za celoten prodajni proces' : 'One platform for the whole sales process'}
         </h2>
         <p className="mx-auto mt-8 max-w-[104ch] text-center text-[18px] leading-[1.55] sm:text-[20px]" style={{ color: INK, fontWeight: 450 }}>
@@ -593,7 +227,7 @@ export default function LandingPage() {
 
       {/* ══ chapter: the configurator ════════════════════════════════════════════ */}
       <section id="konfigurator" className={`${WRAP} pt-24 sm:pt-32 pb-16 sm:pb-20 scroll-mt-24`}>
-        <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Naj vaša spletna stran začne prodajati sama' : 'Let your website start doing the selling'}</h2>
+        <h2 className="mx-auto max-w-[24ch] text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">{sl ? 'Naj vaša spletna stran začne prodajati sama' : 'Let your website start doing the selling'}</h2>
       </section>
 
       {/* ══ Janez's way through, told as you scroll past it ═══════════ */}
@@ -603,7 +237,7 @@ export default function LandingPage() {
 
       {/* ══ four blue cards, each with a small piece of the programme ══ */}
       <section className={`${WRAP} ${SECTION}`}>
-        <h2 className="mx-auto text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em] mb-16 sm:mb-20" style={{ color: INK }}>
+        <h2 className="mx-auto text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em] mb-16 sm:mb-20" style={{ color: INK }}>
           {sl ? <>Od prvega obiska stranke na vaši spletni strani<br />do realizirane prodaje</> : <>From a customer’s first visit to your website<br />to the realised sale</>}
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
@@ -611,7 +245,7 @@ export default function LandingPage() {
           {/* 1 · the configurator */}
           <Reveal className="h-full">
             <div className="h-full rounded-[28px] p-8 sm:p-10 flex flex-col" style={{ backgroundColor: '#e8f0fe' }}>
-              <div className="flex-1 min-h-[340px] flex items-center justify-center">
+              <div className="app-ui flex-1 min-h-[340px] flex items-center justify-center">
                 <div className="w-full max-w-[400px] h-[340px] flex flex-col justify-center rounded-[18px] bg-white p-6" style={{ boxShadow: SHADOW }}>
                   <p className="text-[13px] font-medium" style={{ color: INK }}>{sl ? 'Kaj želite kupiti?' : 'What would you like to buy?'}</p>
                   <div className="mt-3 grid grid-cols-3 gap-2">
@@ -631,14 +265,14 @@ export default function LandingPage() {
                 </div>
               </div>
               <h3 className="mt-10 text-[26px] sm:text-[30px] leading-[1.2] tracking-[-0.02em]" style={{ color: INK }}>{sl ? 'Stranka si sama skonfigurira okno' : 'The customer configures the window alone'}</h3>
-              <p className="mt-4 text-[17px] leading-[1.6]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Stranka izbere tip okna, število kril, mere, barvo, steklo, rolete in komarnike. Cena se izračunava sproti po vašem ceniku, stranka pa vidi predogled svojega okna, še preden prenese ponudbo.' : 'The customer picks the window type, number of sashes, sizes, colour, glass, blinds and mosquito nets. The price is calculated as they go from your price list, and they see a preview of their window before they download the offer.'}</p>
+              <p className="mt-4 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Stranka izbere tip okna, število kril, mere, barvo, steklo, rolete in komarnike. Cena se izračunava sproti po vašem ceniku, stranka pa vidi predogled svojega okna, še preden prenese ponudbo.' : 'The customer picks the window type, number of sashes, sizes, colour, glass, blinds and mosquito nets. The price is calculated as they go from your price list, and they see a preview of their window before they download the offer.'}</p>
             </div>
           </Reveal>
 
           {/* 2 · the quote */}
           <Reveal className="h-full">
             <div className="h-full rounded-[28px] p-8 sm:p-10 flex flex-col" style={{ backgroundColor: '#e8f0fe' }}>
-              <div className="flex-1 min-h-[340px] flex items-center justify-center">
+              <div className="app-ui flex-1 min-h-[340px] flex items-center justify-center">
                 <div className="w-full max-w-[400px] h-[340px] flex flex-col justify-center rounded-[18px] bg-white p-6" style={{ boxShadow: SHADOW }}>
                   <div className="flex items-start justify-between">
                     <div>
@@ -659,14 +293,14 @@ export default function LandingPage() {
                 </div>
               </div>
               <h3 className="mt-10 text-[26px] sm:text-[30px] leading-[1.2] tracking-[-0.02em]" style={{ color: INK }}>{sl ? 'Ponudba je izdana avtomatsko' : 'The quote is issued automatically'}</h3>
-              <p className="mt-4 text-[17px] leading-[1.6]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Iz konfiguracije nastane informativna ponudba z vsemi pozicijami po izboru stranke. Ponudba je pripravljena takoj, po zaključeni konfiguraciji oken, vi pa jo lahko pregledate, dopolnite in dodatno usklajujete.' : 'The configuration becomes an informative offer with every position the customer chose. It is ready as soon as the configuration is finished, and you can review, complete and fine-tune it with the customer.'}</p>
+              <p className="mt-4 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Iz konfiguracije nastane informativna ponudba z vsemi pozicijami po izboru stranke. Ponudba je pripravljena takoj, po zaključeni konfiguraciji oken, vi pa jo lahko pregledate, dopolnite in dodatno usklajujete.' : 'The configuration becomes an informative offer with every position the customer chose. It is ready as soon as the configuration is finished, and you can review, complete and fine-tune it with the customer.'}</p>
             </div>
           </Reveal>
 
           {/* 3 · the statuses */}
           <Reveal className="h-full">
             <div className="h-full rounded-[28px] p-8 sm:p-10 flex flex-col" style={{ backgroundColor: '#e8f0fe' }}>
-              <div className="flex-1 min-h-[340px] flex items-center justify-center">
+              <div className="app-ui flex-1 min-h-[340px] flex items-center justify-center">
                 <div className="w-full max-w-[400px] h-[340px] flex flex-col justify-center space-y-3">
                   {([['P-2026-0031', sl ? 'Poslano' : 'Sent', '14.457 €', '#e7f6ed', '#267a47'], ['P-2026-0030', sl ? 'Novo povpraševanje' : 'New enquiry', '2.478 €', '#eef4ff', '#1d55c8'], ['P-2026-0029', sl ? 'Potrjeno' : 'Confirmed', '6.654 €', '#e7f6ed', '#267a47']] as const).map(([no, st, sum, bg, col]) => (
                     <div key={no} className="rounded-[16px] bg-white px-5 py-4 flex items-center justify-between" style={{ boxShadow: SHADOW }}>
@@ -680,14 +314,14 @@ export default function LandingPage() {
                 </div>
               </div>
               <h3 className="mt-10 text-[26px] sm:text-[30px] leading-[1.2] tracking-[-0.02em]" style={{ color: INK }}>{sl ? 'Vi lahko spremljate status vsake ponudbe' : 'You can follow the status of every quote'}</h3>
-              <p className="mt-4 text-[17px] leading-[1.6]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Znotraj platforme lahko spremljate status vseh izdanih ponudb. Vsaka ponudba ima svoj status, vrednost in odgovorno osebo. Ponudbe lahko pregledujete, urejate in zaključite znotraj aplikacije.' : 'Inside the platform you can follow the status of all issued quotes. Every quote has its own status, value and responsible person. You can review, edit and close every quote.'}</p>
+              <p className="mt-4 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Znotraj platforme lahko spremljate status vseh izdanih ponudb. Vsaka ponudba ima svoj status, vrednost in odgovorno osebo. Ponudbe lahko pregledujete, urejate in zaključite znotraj aplikacije.' : 'Inside the platform you can follow the status of all issued quotes. Every quote has its own status, value and responsible person. You can review, edit and close every quote.'}</p>
             </div>
           </Reveal>
 
           {/* 4 · the reports */}
           <Reveal className="h-full">
             <div className="h-full rounded-[28px] p-8 sm:p-10 flex flex-col" style={{ backgroundColor: '#e8f0fe' }}>
-              <div className="flex-1 min-h-[340px] flex items-center justify-center">
+              <div className="app-ui flex-1 min-h-[340px] flex items-center justify-center">
                 <div className="w-full max-w-[400px] h-[340px] flex flex-col rounded-[18px] bg-white p-6" style={{ boxShadow: SHADOW }}>
                   <div className="flex items-start justify-between">
                     <div>
@@ -701,7 +335,7 @@ export default function LandingPage() {
                       {[['jan', 38], ['feb', 52], ['mar', 44], ['apr', 66], ['maj', 58], ['jun', 84]].map(([m, h], i) => (
                         <div key={m as string} className="flex-1 h-full flex flex-col items-center justify-end">
                           <span className="mb-2 text-[11px] leading-none tabular-nums" style={{ color: i === 5 ? INK : 'rgba(4,24,24,0.44)', fontWeight: i === 5 ? 500 : 400 }}>{h}</span>
-                          <div className="w-full rounded-t-[6px]" style={{ height: `${h}%`, backgroundColor: i === 5 ? '#266df0' : '#d9e6fc' }} />
+                          <div className="w-full rounded-t-[6px]" style={{ height: `${h}%`, backgroundColor: i === 5 ? '#8fb4f6' : '#d9e6fc' }} />
                         </div>
                       ))}
                     </div>
@@ -714,7 +348,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <h3 className="mt-10 text-[26px] sm:text-[30px] leading-[1.2] tracking-[-0.02em]" style={{ color: INK }}>{sl ? 'Pregled prodaje in celovita analitika' : 'Sales overview and full analytics'}</h3>
-              <p className="mt-4 text-[17px] leading-[1.6]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Povpraševanja, ponudbe in realizacija so zbrane na enem mestu. Analitika vam pokaže, koliko ponudb je še odprtih, poslovanje po mesecih in kateri kanal prinaša največ povpraševanj.' : 'Enquiries, quotes and sales sit in one place. Analytics shows you how many quotes are still open, business month by month and which channel brings the most enquiries.'}</p>
+              <p className="mt-4 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{sl ? 'Povpraševanja, ponudbe in realizacija so zbrane na enem mestu. Analitika vam pokaže, koliko ponudb je še odprtih, poslovanje po mesecih in kateri kanal prinaša največ povpraševanj.' : 'Enquiries, quotes and sales sit in one place. Analytics shows you how many quotes are still open, business month by month and which channel brings the most enquiries.'}</p>
             </div>
           </Reveal>
 
@@ -743,7 +377,7 @@ export default function LandingPage() {
       </section>
 
       {/* ══ the CRM, shown in three rows: text and a picture, alternating ══ */}
-      <section className="bg-white pt-0 pb-24 sm:pb-32">
+      <section id="funkcionalnosti" className="bg-white pt-0 pb-24 sm:pb-32 scroll-mt-24">
         <div className={WRAP}>
           <Reveal><h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
             {sl ? 'Vse, kar potrebujete za učinkovito prodajo oken' : 'Everything you need to sell windows effectively'}
@@ -786,7 +420,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className={`relative w-full aspect-[7/4] rounded-[24px] p-5 sm:p-10 flex items-center justify-center ${row.imageFirst ? 'lg:order-1' : ''}`} style={{ backgroundColor: PANEL }}>
-                  <div className="w-full rounded-[16px] bg-white p-5 sm:p-7" style={{ boxShadow: SHADOW }}>
+                  <div className="app-ui w-full rounded-[16px] bg-white p-5 sm:p-7" style={{ boxShadow: SHADOW }}>
                     {idx === 0 && (
                       <div>
                         <div className="inline-flex rounded-full p-1" style={{ backgroundColor: '#f1f3f7' }}>
@@ -866,570 +500,137 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ══ automatic quotes: text and a dark picture, the reference pattern, no section heading ══ */}
-      <section className={`${WRAP} py-24 sm:py-32`}>
-        <Reveal><div className="grid items-center gap-16 lg:grid-cols-[0.81fr_1fr] lg:gap-20">
-          <div>
-            <span className="inline-flex items-center h-8 px-4 rounded-full border text-[14px]" style={{ borderColor: HAIR, color: INK }}>
-              {sl ? 'Samodejne ponudbe' : 'Automatic quotes'}
-            </span>
-            <h3 className="mt-8 text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] tracking-[-0.028em]" style={{ color: INK }}>
-              {sl ? 'Ponudba stranki v nekaj sekundah, brez ročnega dela' : 'A quote for your customer in seconds, with no manual work'}
-            </h3>
-            <p className="mt-6 text-[17px] leading-[1.6] max-w-[46ch]" style={{ color: MUTED }}>
-              {sl ? 'Ko stranka konča konfiguracijo, Fenestio izračuna ceno in ji pošlje informativno ponudbo v PDF. Vi dobite povpraševanje v aplikaciji in ga lahko takoj potrdite.'
-                  : 'When a customer finishes the configuration, Fenestio calculates the price and sends them an informative PDF quote. You get the enquiry in the app and can confirm it straight away.'}
-            </p>
-            <div className="mt-10">
-              <Cta to="/demo/konfigurator" tone="ink">{sl ? 'Oglejte si demo' : 'See the demo'}</Cta>
-            </div>
-          </div>
-
-          <div className="relative w-full aspect-[7/4] rounded-[24px] p-5 sm:p-10 flex items-center justify-center" style={{ backgroundColor: PANEL }}>
-            <div className="w-full rounded-[16px] bg-white p-6 sm:p-8" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <span className="text-[14px] font-medium" style={{ color: INK }}>{sl ? 'Informativna ponudba' : 'Informative quote'}</span>
-                <span className="rounded-full px-2.5 py-1 text-[12px] font-medium" style={{ backgroundColor: '#e7f6ed', color: '#267a47' }}>{sl ? 'Poslano' : 'Sent'}</span>
-              </div>
-              <div className="mt-6 space-y-3">
-                <div className="h-3 w-full rounded-full" style={{ backgroundColor: '#eef1f6' }} />
-                <div className="h-3 w-[70%] rounded-full" style={{ backgroundColor: '#eef1f6' }} />
-                <div className="h-3 w-[85%] rounded-full" style={{ backgroundColor: '#eef1f6' }} />
-              </div>
-              <div className="mt-8 flex items-center justify-between border-t pt-5" style={{ borderColor: HAIR }}>
-                <span className="text-[14px]" style={{ color: MUTED }}>{sl ? 'Skupaj z DDV' : 'Total incl. VAT'}</span>
-                <span className="text-[22px] font-medium tabular-nums" style={{ color: INK }}>{sl ? '585,71 €' : '585.71 €'}</span>
-              </div>
-            </div>
-          </div>
-        </div></Reveal>
-      </section>
-
-      {/* ══ heading for the configurator, under the call to action ══ */}
-      <section className={`${WRAP} pt-4 pb-6`}>
-        <h2 className="mx-auto text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]" style={{ color: INK }}>
-          {sl ? 'Kako izgleda konfigurator za vašo stranko' : 'What the configurator looks like for your customer'}
-        </h2>
-        <p className="mx-auto mt-5 max-w-[60ch] text-center text-[17px] leading-[1.6]" style={{ color: MUTED }}>
-          {sl ? 'Sodoben CRM sistem za ponudbe. Kanban pogled vam pokaže, kje je vsaka ponudba, od novega povpraševanja do potrjene prodaje.' : 'A modern CRM for quotes. The kanban view shows you where every quote stands, from a new enquiry to a confirmed sale.'}
-        </p>
-        <div className="mx-auto mt-16 max-w-[1180px] grid gap-6 md:grid-cols-3">
-          <div className="rounded-[24px] p-5" style={{ backgroundColor: '#f4f7fd' }}>
-            <div className="flex items-center justify-between px-2 pb-5 pt-1">
-              <div className="flex items-center gap-2.5">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#266df0' }} />
-                <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Novo povpraševanje' : 'New enquiry'}</p>
-              </div>
-              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-white px-2 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>2</span>
-            </div>
-            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0030</p>
-                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#e8f0fe', color: '#266df0' }}>{sl ? 'Novo' : 'New'}</span>
-              </div>
-              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>2.478 €</p>
-            </div>
-            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0032</p>
-                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#e8f0fe', color: '#266df0' }}>{sl ? 'Novo' : 'New'}</span>
-              </div>
-              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>1.936 €</p>
-            </div>
-          </div>
-          <div className="rounded-[24px] p-5" style={{ backgroundColor: '#f4f7fd' }}>
-            <div className="flex items-center justify-between px-2 pb-5 pt-1">
-              <div className="flex items-center gap-2.5">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#8a97ab' }} />
-                <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Poslano' : 'Sent'}</p>
-              </div>
-              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-white px-2 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>1</span>
-            </div>
-            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0031</p>
-                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#f1f3f7', color: '#4a5566' }}>{sl ? 'Poslano' : 'Sent'}</span>
-              </div>
-              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>14.457 €</p>
-            </div>
-          </div>
-          <div className="rounded-[24px] p-5" style={{ backgroundColor: '#f4f7fd' }}>
-            <div className="flex items-center justify-between px-2 pb-5 pt-1">
-              <div className="flex items-center gap-2.5">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#267a47' }} />
-                <p className="text-[15px] font-medium" style={{ color: INK }}>{sl ? 'Potrjeno' : 'Confirmed'}</p>
-              </div>
-              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-white px-2 text-[12px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>1</span>
-            </div>
-            <div className="rounded-[18px] bg-white p-5 mb-3" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center justify-between">
-                <p className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>P-2026-0029</p>
-                <span className="inline-flex h-6 items-center px-2.5 rounded-full text-[11px] font-medium" style={{ backgroundColor: '#e7f6ed', color: '#267a47' }}>{sl ? 'Potrjeno' : 'Confirmed'}</span>
-              </div>
-              <p className="mt-2 text-[13px] tabular-nums" style={{ color: 'rgba(4,24,24,0.56)' }}>6.654 €</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ configurator ══════════════════════════════════════════════ */}
-      <section className={`${WRAP} ${SECTION}`}>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-          <div className="max-w-[52ch]">
-            <h2 className={H2}>{sl ? 'Stranka sestavi okno, vi dobite povpraševanje' : 'The customer builds the window, you get the enquiry'}</h2>
-            <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-              {sl ? 'Konfigurator je svoja stran na povezavi, ki jo objavite. Stranka izbere izdelek, število kril, profil, barvo, steklo, mere, odpiranje, okovje in senčila — vse po vašem ceniku in z vašim logotipom.'
-                  : 'The configurator is its own page at a link you publish. The customer picks the product, the number of sashes, profile, colour, glass, sizes, opening, hardware and shading — all from your price list, under your logo.'}
-            </p>
-            <ul className="mt-7 space-y-3">
-              {(sl ? ['Korak za korakom, brez obrazcev', 'S cenami ali brez — izberete sami', 'Povpraševanje ali takojšnja ponudba v PDF', 'Deluje na telefonu']
-                   : ['Step by step, no forms', 'With or without prices — your choice', 'An enquiry or an instant PDF offer', 'Works on a phone']).map(x => (
-                <li key={x} className={`flex items-start gap-3 ${BODY}`}>
-                  <Check className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: '#00a35f' }} />{x}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <Shot src="/slike/konfigurator-izbira.jpg" alt={sl ? 'Izbira izdelka v konfiguratorju' : 'Choosing the product in the configurator'} />
-        </div>
-
-        <div className="mt-20 sm:mt-28 grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-          <Reveal className="lg:order-2"><PositionCard /></Reveal>
-          <div className="max-w-[52ch] lg:order-1">
-            <Tag>{sl ? 'Mere in cena v živo' : 'Sizes and a live price'}</Tag>
-            <h2 className={`mt-6 ${H2}`}>{sl ? 'Cena se spreminja, ko stranka izbira' : 'The price moves as the customer chooses'}</h2>
-            <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-              {sl ? 'Mere so omejene na to, kar znate izdelati, vsaka izbira pa takoj premakne ceno — iz vašega cenika, z vašo maržo. Stranka vidi, koliko stane, še preden odda povpraševanje.'
-                  : 'The sizes are limited to what you can make, and every choice moves the price at once — from your list, with your margin. The customer sees the cost before sending the enquiry.'}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ four panels, the reference pattern: the work at the top, the words below ══ */}
-      <section className={`${WRAP} ${SECTION}`}>
-        <div className="max-w-[48ch]">
-          <Eyebrow>{sl ? 'Delo, ki ga prevzame' : 'The work it takes over'}</Eyebrow>
-          <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Štiri stvari, ki jih danes delate ročno' : 'Four things you still do by hand'}</h2>
-        </div>
-        <div className="mt-12 grid gap-5 lg:grid-cols-2">
-          {/* 1 — the calculation */}
-          <div className="rounded-[24px] p-7 sm:p-9" style={{ backgroundColor: PANEL }}>
-            <div className="rounded-[16px] bg-white p-5 text-[13px] leading-6 tabular-nums" style={{ boxShadow: SHADOW }}>
-              {[[sl ? 'Okvir' : 'Frame', '2×(1800+1400) + 6 %', '6,784 m', '105,15 €'],
-                [sl ? 'Krila' : 'Sashes', '2×(805+1276)', '4,412 m', '78,31 €'],
-                [sl ? 'Steklo' : 'Glass', '675×1146 + 815×1286', '1,822 m²', '58,29 €']].map(([a, b, c, d]) => (
-                <div key={a} className="grid grid-cols-[72px_minmax(0,1fr)_64px_64px] gap-x-3 py-1">
-                  <span className="font-medium">{a}</span><span className="truncate" style={{ color: MUTED }}>{b}</span>
-                  <span className="text-right" style={{ color: MUTED }}>{c}</span><span className="text-right font-medium">{d}</span>
+      {/* ══ getting started: heading, then the three steps as grey cards on white ══ */}
+      <section id="zacetek" className="scroll-mt-24 bg-white">
+        <div className={`${WRAP} pt-8 sm:pt-10 pb-24 sm:pb-28`}>
+          <Reveal>
+            <h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
+              {sl ? 'Začnite v štirih preprostih korakih' : 'Get started in four simple steps'}
+            </h2>
+          </Reveal>
+          <div className="mt-14 sm:mt-16 grid gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            {steps.map(([, title, text], i) => (
+              <Reveal key={title} delay={i * 90} className="h-full">
+                <div className="h-full rounded-[24px] p-8 sm:p-10 lg:p-8 flex flex-col" style={{ backgroundColor: GREY_BAND }}>
+                  <StepArt step={i} sl={sl} />
+                  <h3 className="mt-8 whitespace-pre-line text-[22px] leading-7 sm:text-[24px] sm:leading-8 tracking-[-0.015em]" style={{ color: INK }}>{title}</h3>
+                  <p className="mt-3 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{text}</p>
+                  <Link to="/register" className="mt-auto pt-8 self-start inline-flex items-center gap-1.5 text-[16px] font-medium transition-opacity hover:opacity-60" style={{ color: INK }}>
+                    {sl ? 'Začnite brezplačno' : 'Start for free'} <ArrowRight className="w-4 h-4" strokeWidth={2} />
+                  </Link>
                 </div>
-              ))}
-              <div className="mt-2 pt-2 flex justify-between border-t" style={{ borderColor: HAIR }}>
-                <span style={{ color: MUTED }}>{sl ? 'Prodajna cena' : 'Sale price'}</span><span className="font-medium">576,12 €</span>
-              </div>
-            </div>
-            <h3 className={`mt-8 ${H3}`}>{sl ? 'Računanje cene vsakega okna' : 'Pricing every window by hand'}</h3>
-            <p className={`mt-3 ${BODY}`} style={{ color: MUTED }}>
-              {sl ? 'Dolžine profilov, površina stekla, okovje po krilu in delo — izračunano iz vašega cenika, z vsako vrstico razloženo.'
-                  : 'Profile lengths, glass area, hardware per sash and labour — worked out from your price list, with every line explained.'}
-            </p>
+              </Reveal>
+            ))}
           </div>
+          <Reveal className="mt-16 sm:mt-20 flex flex-col items-center gap-4">
+            <Cta to="/register" tone="ink">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
+          </Reveal>
+        </div>
+      </section>
 
-          {/* 2 — the enquiry */}
-          <div className="rounded-[24px] p-7 sm:p-9" style={{ backgroundColor: PANEL }}>
-            <div className="rounded-[16px] bg-white p-5 flex items-center gap-5" style={{ boxShadow: SHADOW }}>
-              <WindowDrawing template="double_mullion" width={1800} height={1400} size={92} />
-              <div className="min-w-0 text-[13px]">
-                <p className="font-medium text-[14px]">{sl ? 'Dvokrilno okno s stebričkom' : 'Double sash with mullion'}</p>
-                <p className="mt-1" style={{ color: MUTED }}>1800 × 1400 mm · PVC 82 mm · Ug 0,7</p>
-                <p className="mt-1" style={{ color: MUTED }}>{sl ? 'Kip in odpiranje levo · roleta' : 'Tilt and turn left · roller shutter'}</p>
-                <p className="mt-2 font-medium text-[15px]">1.284,00 €</p>
-              </div>
-            </div>
-            <h3 className={`mt-8 ${H3}`}>{sl ? 'Prepisovanje povpraševanj' : 'Retyping the enquiry'}</h3>
-            <p className={`mt-3 ${BODY}`} style={{ color: MUTED }}>
-              {sl ? 'Povpraševanje pride kot pozicija z risbo, merami in izbirami — odprete jo in uredite, ne tipkate na novo.'
-                  : 'The enquiry arrives as a position with a drawing, sizes and choices — you open and adjust it instead of typing it again.'}
+      {/* ══ faq: heading on the left, questions that open on the right ══ */}
+      <section id="vprasanja" className="scroll-mt-24" style={{ borderTop: `1px solid ${HAIR}` }}>
+        <div className={`${WRAP} py-24 sm:py-32 grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 max-w-[1400px]`}>
+          <Reveal>
+            <h2 className="text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>{sl ? 'Pogosta vprašanja' : 'Frequently asked questions'}</h2>
+            <p className="mt-5 text-[19px] leading-[1.55] sm:text-[20px] max-w-[30ch]" style={{ color: INK, fontWeight: 450 }}>
+              {sl ? 'Vse, kar morate vedeti pred začetkom uporabe platforme.' : 'Everything you need to know before you start.'}
             </p>
-          </div>
-
-          {/* 3 — where the quote stands */}
-          <div className="rounded-[24px] p-7 sm:p-9" style={{ backgroundColor: PANEL }}>
-            <div className="rounded-[16px] bg-white p-5" style={{ boxShadow: SHADOW }}>
-              <div className="grid grid-cols-3 gap-3">
-                {[{ n: sl ? 'Poslano' : 'Sent', c: '#215bcf', bg: '#e5eeff', v: '14.457 €', q: '7' },
-                  { n: sl ? 'Izmera' : 'Measurement', c: '#8a6100', bg: '#fef3cd', v: '2.478 €', q: '3' },
-                  { n: sl ? 'Pridobljeno' : 'Won', c: '#267a47', bg: '#dbfce7', v: '6.654 €', q: '3' }].map(col => (
-                  <div key={col.n} className="rounded-xl p-3" style={{ backgroundColor: '#f7f7f7' }}>
-                    <span className="inline-flex items-center h-6 px-2 rounded-md text-[11px] font-medium" style={{ color: col.c, backgroundColor: col.bg }}>{col.n}</span>
-                    <p className="mt-2.5 text-[15px] font-medium tabular-nums">{col.v}</p>
-                    <p className="text-[12px]" style={{ color: MUTED }}>{col.q} {sl ? 'ponudb' : 'quotes'}</p>
+          </Reveal>
+          <Reveal delay={80}>
+            <div style={{ borderTop: `1px solid ${HAIR}` }}>
+              {faq.map((x, i) => {
+                const open = openFaq === i
+                return (
+                  <div key={x.q} style={{ borderBottom: `1px solid ${HAIR}` }}>
+                    <button type="button" onClick={() => setOpenFaq(open ? null : i)} aria-expanded={open}
+                      className="w-full flex items-center justify-between gap-6 py-6 text-left">
+                      <span className="text-[19px] sm:text-[20px] leading-7 tracking-[-0.01em]" style={{ color: INK }}>{x.q}</span>
+                      <Plus className="w-5 h-5 shrink-0 transition-transform duration-300" strokeWidth={1.6} style={{ color: INK, transform: open ? 'rotate(45deg)' : 'none' }} />
+                    </button>
+                    <div className="grid transition-[grid-template-rows] duration-300 ease-out" style={{ gridTemplateRows: open ? '1fr' : '0fr' }}>
+                      <div className="overflow-hidden">
+                        <p className="pb-6 pr-10 text-[17px] leading-[1.6] sm:text-[18px] max-w-[62ch]" style={{ color: INK, fontWeight: 450 }}>{x.a}</p>
+                      </div>
+                    </div>
                   </div>
-                ))}
-              </div>
+                )
+              })}
             </div>
-            <h3 className={`mt-8 ${H3}`}>{sl ? 'Iskanje, kje je katera ponudba' : 'Hunting for where a quote stands'}</h3>
-            <p className={`mt-3 ${BODY}`} style={{ color: MUTED }}>
-              {sl ? 'Vsaka ponudba ima status, vrednost in odgovorno osebo. Vsota po stolpcu pove, koliko je v igri.'
-                  : 'Every quote has a status, a value and an assignee, and the sum above each column says how much is in play.'}
-            </p>
-          </div>
-
-          {/* 4 — where the work comes from */}
-          <div className="rounded-[24px] p-7 sm:p-9" style={{ backgroundColor: PANEL }}>
-            <div className="rounded-[16px] bg-white p-5" style={{ boxShadow: SHADOW }}>
-              {[[sl ? 'Priporočilo' : 'Referral', 100], ['Google', 50], ['Instagram', 33], ['Facebook', 0]].map(([n, v]) => (
-                <div key={n as string} className="flex items-center gap-3 py-1.5 text-[13px]">
-                  <span className="w-20 shrink-0 truncate font-medium">{n}</span>
-                  <span className="flex-1 h-2 rounded-full" style={{ backgroundColor: '#f4f4f5' }}>
-                    <span className="block h-2 rounded-full" style={{ width: `${Math.max(Number(v), 2)}%`, backgroundColor: Number(v) === 100 ? BLUE : '#93c5fd' }} />
-                  </span>
-                  <span className="w-10 text-right tabular-nums">{v} %</span>
-                </div>
-              ))}
-            </div>
-            <h3 className={`mt-8 ${H3}`}>{sl ? 'Ugibanje, kateri oglas se izplača' : 'Guessing which advert pays off'}</h3>
-            <p className={`mt-3 ${BODY}`} style={{ color: MUTED }}>
-              {sl ? 'Vsako povpraševanje nosi svoj kanal, poročilo pa pokaže, kolikšen delež zaključenih ponudb po njem dobite.'
-                  : 'Every enquiry carries its channel, and the report shows the share of its decided quotes you actually win.'}
-            </p>
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* ══ what the configurator comes to, in three numbers ════════ */}
-      <section className={`${WRAP} pb-4`}>
-        <div className="mx-auto max-w-[1180px] grid gap-10 sm:grid-cols-3 sm:gap-12">
-          {([
-            { n: '15', l: sl ? 'korakov od izbire izdelka do oddanega povpraševanja' : 'steps from picking the product to sending the enquiry' },
-            { n: sl ? '24 ur' : '24 hours', l: sl ? 'na dan sprejema povpraševanja — tudi ponoči in čez vikend' : 'a day taking enquiries — at night and at the weekend too' },
-            { n: sl ? '5 minut' : '5 minutes', l: sl ? 'od obiska stranke na vaši spletni strani do ponudbe' : 'from the customer landing on your website to the offer' },
-          ] as const).map((x, i) => (
-            <Reveal key={x.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l sm:border-[rgba(4,24,24,0.10)]' : ''}>
-              <p className="text-[44px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{x.n}</p>
-              <p className="mt-4 text-[15px] leading-[1.5] max-w-[28ch]" style={{ color: MUTED }}>{x.l}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* ══ chapter: the quotes ════════════════════════════════════════════ */}
-      <section id="ponudbe" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
-        <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Od povpraševanja do izdane ponudbe' : 'From the enquiry to the issued quote'}</h2>
-      </section>
-
-      {/* ══ quotes ════════════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: PANEL }}>
-        <div className={`${WRAP} ${SECTION}`}>
-          <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-            <div className="max-w-[52ch]">
-              <h2 className={H2}>{sl ? 'Vidite, kje stoji vsaka ponudba' : 'See where every quote stands'}</h2>
-              <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-                {sl ? 'Ponudbo premaknete z vlečenjem iz stolpca v stolpec, vrednost in število pa se seštevata nad vsakim stolpcem. Enako lahko delate v seznamu, če vam je bližje.'
-                    : 'Drag a quote from column to column; the value and the count add up above each one. The same work can be done in a list, if that suits you better.'}
-              </p>
-            </div>
-            <Reveal><BoardCard /></Reveal>
-          </div>
-
-          <div className="mt-20 sm:mt-28 grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-            <HistoryCard />
-            <div className="max-w-[52ch]">
-              <Tag>{sl ? 'Zgodovina' : 'History'}</Tag>
-              <h2 className={`mt-6 ${H2}`}>{sl ? 'Kdo je kaj spremenil in kdaj' : 'Who changed what, and when'}</h2>
-              <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-                {sl ? 'Vsaka ponudba ima svojo časovnico: nastanek, shranjene spremembe z vrednostjo prej in potem, prehode med statusi, priloge in zamenjavo odgovorne osebe. Zapisa ni mogoče urediti ali izbrisati — tudi vam ne.'
-                    : 'Every quote keeps its own timeline: when it was made, saved edits with the value before and after, the moves between statuses, attachments and a change of assignee. The record cannot be edited or deleted — not even by you.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ statuses ══════════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: DARK, color: ON_DARK }}>
-        <div className={`${WRAP} py-16 sm:py-20`}>
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-            <div className="max-w-[40ch]">
-              <Eyebrow on="dark">{sl ? 'Pot ponudbe' : 'The path of a quote'}</Eyebrow>
-              <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Osem statusov, nobenega ugibanja' : 'Eight statuses, no guessing'}</h2>
-            </div>
-            <p className="text-[15px] leading-6 max-w-[42ch]" style={{ color: ON_DARK_MUTED }}>
-              {sl ? 'Vsak status ima svojo barvo in svoje dejanje. Vrednost in število se seštevata nad stolpcem, prehodi pa se zapišejo v zgodovino.'
-                  : 'Every status has its own colour and its own action. Value and count add up above the column, and the moves are written into the history.'}
-            </p>
-          </div>
-          <div className="mt-12 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-            {statuses.map(s => (
-              <div key={s.t} className="rounded-2xl px-4 py-5 text-center" style={{ backgroundColor: 'rgba(223,249,249,0.06)', border: `1px solid ${ON_DARK_HAIR}` }}>
-                <s.i className="w-5 h-5 mx-auto" style={{ color: LIME }} strokeWidth={1.6} />
-                <p className="mt-3 text-[14px] font-medium">{s.t}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ the pdf quote ═════════════════════════════════════════════ */}
-      <section className={`${WRAP} ${SECTION}`}>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-          <PdfCard />
-          <div className="max-w-[52ch]">
-            <Tag>{sl ? 'Dokument' : 'The document'}</Tag>
-            <h2 className={`mt-6 ${H2}`}>{sl ? 'Ponudba, ki jo stranka razume' : 'A quote the customer understands'}</h2>
-            <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-              {sl ? 'Vsaka pozicija ima risbo, mere in izbire, zraven pa ceno. Spodaj popust, DDV in znesek za plačilo, zgoraj pa vaši podatki in številka ponudbe.'
-                  : 'Every position carries a drawing, its sizes and choices, with the price beside it. The discount, VAT and the amount due sit at the bottom, your details and the quote number at the top.'}
-            </p>
-            <ul className="mt-7 space-y-3">
-              {(sl ? ['Vaša glava dokumenta in podatki podjetja', 'Plačilni pogoji, rok izvedbe in veljavnost', 'Cena z avansom in brez njega', 'Prenos v PDF z enim klikom']
-                   : ['Your letterhead and company details', 'Payment terms, lead time and validity', 'The price with and without an advance', 'Download as PDF in one click']).map(x => (
-                <li key={x} className={`flex items-start gap-3 ${BODY}`}>
-                  <Check className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: '#00a35f' }} />{x}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ reports ═══════════════════════════════════════════════════ */}
-      <section id="porocila" className="scroll-mt-24" style={{ backgroundColor: SOFT }}>
-        <div className={`${WRAP} ${SECTION}`}>
-          <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-            <div className="max-w-[52ch]">
-              <Tag>{sl ? 'Poročila' : 'Reports'}</Tag>
-              <h2 className={`mt-6 ${H2}`}>{sl ? 'Kateri kanal vam prinese posle' : 'Which channel brings the jobs'}</h2>
-              <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-                {sl ? 'Odprte, dobljene in izgubljene ponudbe s primerjavo s prejšnjim obdobjem, cel lijak po statusih, vrednost po skupinah izdelkov in uspešnost po prodajnih kanalih.'
-                    : 'Open, won and lost quotes compared with the period before, the whole funnel by status, value by product group and the win rate per sales channel.'}
-              </p>
-            </div>
-            <Shot src="/slike/porocila-kartice.jpg" alt={sl ? 'Poročila' : 'Reports'} />
-          </div>
-          <div className="mt-20 sm:mt-28 grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-            <RateCard />
-            <div className="max-w-[52ch]">
-              <Tag>{sl ? 'Prodajni kanali' : 'Sales channels'}</Tag>
-              <h2 className={`mt-6 ${H2}`}>{sl ? 'Koliko prinese in koliko od tega dobite' : 'How much it brings, and how much you win'}</h2>
-              <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-                {sl ? 'Vsako povpraševanje nosi kanal, od koder je prišlo. V poročilu vidite, koliko ponudb prinese posamezen kanal in kolikšen delež zaključenih ste po njem dobili — in kam se torej splača vlagati.'
-                    : 'Every enquiry carries the channel it came from. The report shows how many quotes each channel brings and the share of its decided quotes you won — so you know where to spend.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ chapter: the price list ════════════════════════════════════════════ */}
-      <section id="kalkulacija" className={`${WRAP} pt-24 sm:pt-32 pb-2 scroll-mt-24`}>
-        <h2 className="mx-auto max-w-[24ch] text-center text-[32px] leading-[1.12] sm:text-[42px] sm:leading-[1.1] lg:text-[48px] tracking-[-0.028em]">{sl ? 'Vaše cene, vaša marža, vsaka številka preverljiva' : 'Your prices, your margin, every number checkable'}</h2>
-      </section>
-
-      {/* ══ calculation ═══════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: DARKER, color: ON_DARK }}>
-        <div className={`${WRAP} ${SECTION}`}>
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:gap-20 lg:items-center">
-            <div>
-              <h2 className={`${H2} max-w-[22ch]`}>{sl ? 'Vsaka številka pove, od kod je' : 'Every number says where it came from'}</h2>
-              <p className={`mt-6 ${LEAD} max-w-[46ch]`} style={{ color: ON_DARK_MUTED }}>
-                {sl ? 'Cena okna ni črna skrinjica. Pri vsaki postavki vidite dolžino, površino in ceno, iz katerih je sestavljena: obseg okvirja z odpadkom, obseg kril, letvice, šipe z vstopom v utor, okovje po krilu in delo.'
-                    : 'The price of a window is not a black box. Every line shows the length, the area and the price behind it: the frame perimeter with waste, the sash perimeters, the beads, the panes with the rebate, hardware per sash and labour.'}
-              </p>
-              <ul className="mt-8 space-y-3">
-                {(sl ? ['Marža posebej za material in posebej za delo', 'Najnižja cena profila, kadar velja', 'Doplačilo za barvo v ceni profila']
-                     : ['Margin split between material and labour', 'The profile’s lowest price, where it applies', 'The colour surcharge inside the profile price']).map(x => (
-                  <li key={x} className={`flex items-start gap-3 ${BODY}`} style={{ color: ON_DARK }}>
-                    <Check className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: LIME }} />{x}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <CalcCard lifted />
-          </div>
-        </div>
-      </section>
-
-      {/* ══ price list ════════════════════════════════════════════════ */}
-      <section className={`${WRAP} ${SECTION}`}>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-          <Shot className="lg:order-2" src="/slike/cenik.jpg" alt={sl ? 'Cenik v aplikaciji' : 'The price list in the app'} />
-          <div className="max-w-[52ch] lg:order-1">
-            <Tag>{sl ? 'Vaš cenik' : 'Your price list'}</Tag>
-            <h2 className={`mt-6 ${H2}`}>{sl ? 'Nastavite ga enkrat, računa pa vsak dan' : 'Set it once, it prices every day'}</h2>
-            <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-              {sl ? 'Skupine izdelkov, profilni sistemi po tekočem metru, barve z doplačilom, paketi stekel, okovje po načinu odpiranja, kljuke, police, senčila, komarniki, strešna okna in storitve.'
-                  : 'Product groups, profile systems per metre, colours with a surcharge, glass packages, hardware per opening type, handles, sills, shading, screens, roof windows and services.'}
-            </p>
-            <p className={`mt-4 ${LEAD}`} style={{ color: MUTED }}>
-              {sl ? 'Konfigurator in ponudbe računajo iz istega cenika — spremenite ga enkrat in velja povsod.'
-                  : 'The configurator and the quotes price from the same list — change it once and it applies everywhere.'}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ who it is for ═════════════════════════════════════════════ */}
-      <section className={`${WRAP} ${SECTION}`}>
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-20">
-          <div>
-            <Eyebrow>{sl ? 'Za koga je' : 'Who it is for'}</Eyebrow>
-            <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Za vse, ki prodajajo okna' : 'For everyone who sells windows'}</h2>
-          </div>
-          <div className="grid gap-x-14 gap-y-10 sm:grid-cols-3">
-            {audience.map(a => (
-              <div key={a.t} className="pl-6 border-l" style={{ borderColor: HAIR }}>
-                <a.icon className="w-5 h-5" style={{ color: INK }} strokeWidth={1.5} />
-                <h3 className="mt-4 text-[17px] leading-6 font-medium tracking-[-0.01em]">{a.t}</h3>
-                <p className="mt-2 text-[15px] leading-[1.6]" style={{ color: MUTED }}>{a.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ how it works ══════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: PANEL }}>
-        <div className={`${WRAP} ${SECTION}`}>
-          <div className="max-w-[46ch]">
-            <Eyebrow>{sl ? 'Kako deluje' : 'How it works'}</Eyebrow>
-            <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Trije koraki do prve ponudbe' : 'Three steps to your first quote'}</h2>
-          </div>
-          <div className="mt-14 grid gap-10 sm:grid-cols-3 sm:gap-12">
-            {steps.map(s => (
-              <div key={s.n} className="pt-6 border-t" style={{ borderColor: 'rgba(4,24,24,0.14)' }}>
-                <span className="text-[13px] font-medium tabular-nums" style={{ color: MUTED }}>{s.n}</span>
-                <h3 className={`mt-3 ${H3}`}>{s.t}</h3>
-                <p className={`mt-3 ${BODY}`} style={{ color: MUTED }}>{s.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ everything inside ═════════════════════════════════════════ */}
-      <section className={`${WRAP} ${SECTION}`}>
-        <div className="max-w-[46ch]">
-          <Eyebrow>{sl ? 'Kaj je notri' : 'What is inside'}</Eyebrow>
-          <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Vse od povpraševanja do naročila' : 'Everything from the enquiry to the order'}</h2>
-        </div>
-        <div className="mt-14 grid gap-x-14 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {grid.map((g, i) => (
-            <Reveal key={g.t} delay={(i % 3) * 80} className="pl-6 border-l border-[rgba(4,24,24,0.10)]">
-              <g.icon className="w-5 h-5" style={{ color: INK }} strokeWidth={1.5} />
-              <h3 className="mt-4 text-[17px] leading-6 font-medium tracking-[-0.01em]">{g.t}</h3>
-              <p className="mt-2 text-[15px] leading-[1.6]" style={{ color: MUTED }}>{g.d}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* ══ pricing ═══════════════════════════════════════════════════ */}
-      <section id="cena" className={`${WRAP} ${SECTION} scroll-mt-24`}>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-20 lg:items-center">
-          <div className="max-w-[46ch]">
-            <Eyebrow>{sl ? 'Cena' : 'Pricing'}</Eyebrow>
-            <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Dogovorimo se za vaše podjetje' : 'Agreed for your company'}</h2>
-            <p className={`mt-6 ${LEAD}`} style={{ color: MUTED }}>
-              {sl ? 'Ceno postavimo glede na velikost ekipe in obseg cenika, račun prejmete mesečno. Pri vnosu cenika vam pomagamo, da so prve ponudbe takoj prave.'
-                  : 'The price follows the size of your team and your price list, and you are invoiced monthly. We help you set the list up so the first quotes are right away correct.'}
-            </p>
-          </div>
-          <div className="rounded-[24px] bg-white p-8 sm:p-10" style={{ boxShadow: SHADOW, border: `1px solid ${HAIR}` }}>
-            <ul className="grid gap-3.5 sm:grid-cols-2">
-              {(sl ? ['Neomejeno število ponudb', 'Konfigurator na vaši povezavi', 'Neomejeno uporabnikov', 'Pomoč pri vnosu cenika', 'Podatki v EU', 'Nočna varnostna kopija', 'Slovensko in angleško', 'Brez vezave']
-                   : ['Unlimited quotes', 'A configurator at your own link', 'Unlimited users', 'Help setting up the price list', 'Data in the EU', 'Nightly backup', 'Slovenian and English', 'No lock-in']
-              ).map(x => (
-                <li key={x} className="flex items-start gap-2.5 text-[16px] leading-7">
-                  <Check className="w-[18px] h-[18px] mt-1 shrink-0" style={{ color: '#00a35f' }} />{x}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-9 flex flex-col sm:flex-row gap-3">
-              <Cta to="/register">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
-              <a href="mailto:info@bimetric.si" className="inline-flex h-12 items-center gap-2 rounded-lg px-6 text-[16px] font-medium border transition-colors hover:bg-[#fafafa]"
-                style={{ borderColor: 'rgba(4,24,24,0.18)', color: INK }}>{sl ? 'Pišite nam' : 'Talk to us'}</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ faq ═══════════════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: PANEL }}>
-        <div className={`${WRAP} ${SECTION}`}>
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-20">
-            <div>
-              <Eyebrow>{sl ? 'Vprašanja' : 'Questions'}</Eyebrow>
-              <h2 className={`mt-5 ${H2} max-w-[22ch]`}>{sl ? 'Kar ljudje najprej vprašajo' : 'What people ask first'}</h2>
-            </div>
-            <div className="grid gap-x-14 gap-y-9 sm:grid-cols-2">
-              {faq.map(f => (
-                <div key={f.q} className="pt-6 border-t" style={{ borderColor: 'rgba(4,24,24,0.14)' }}>
-                  <h3 className="text-[18px] leading-7 font-medium tracking-[-0.01em]">{f.q}</h3>
-                  <p className={`mt-2.5 ${BODY}`} style={{ color: MUTED }}>{f.a}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ closing call ══════════════════════════════════════════════ */}
-      <section style={{ backgroundColor: DARK, color: ON_DARK }} className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(900px 400px at 50% 0%, rgba(161,237,134,0.18), rgba(7,41,40,0) 70%)' }} />
-        <div className={`relative ${WRAP} py-20 sm:py-28 text-center`}>
-          <h2 className="text-[32px] leading-[1.12] sm:text-[48px] sm:leading-[1.1] font-medium tracking-[-0.03em] max-w-[22ch] mx-auto">
-            {sl ? 'Naj stranke konfigurirajo, vi pa izdajate' : 'Let customers configure, and you issue'}
-          </h2>
-          <p className={`mt-6 ${LEAD} max-w-[46ch] mx-auto`} style={{ color: ON_DARK_MUTED }}>
-            {sl ? 'Postavite cenik, objavite konfigurator in prvo ponudbo izdate še danes.' : 'Set up the price list, publish the configurator and issue your first quote today.'}
-          </p>
-          <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
-            <Cta to="/register">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
-            <Ghost href="mailto:info@bimetric.si" on="dark">{sl ? 'Pišite nam' : 'Talk to us'}</Ghost>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ footer ════════════════════════════════════════════════════ */}
-      <footer style={{ backgroundColor: DARKER, color: ON_DARK }}>
-        <div className={`${WRAP} py-16`}>
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <AppLogo size="sm" showName dark />
-              <p className="mt-3 text-[15px] leading-6 max-w-[28ch]" style={{ color: ON_DARK_MUTED }}>
-                {sl ? 'Spletni konfigurator oken in ponudbe za ponudnike oken.' : 'An online window configurator and quotes for window suppliers.'}
-              </p>
-            </div>
-            <div>
-              <p className="text-[13px] font-medium uppercase" style={{ letterSpacing: '0.12em', color: LIME }}>{sl ? 'Izdelek' : 'Product'}</p>
-              <div className="mt-4 flex flex-col gap-2.5 text-[15px]">
-                <a href="/demo/konfigurator" className="transition-opacity hover:opacity-70">{sl ? 'Konfigurator' : 'Configurator'}</a>
-                <a href="#kalkulacija" className="transition-opacity hover:opacity-70">{sl ? 'Kalkulacija' : 'Calculation'}</a>
-                <a href="#cena" className="transition-opacity hover:opacity-70">{sl ? 'Cena' : 'Pricing'}</a>
-              </div>
-            </div>
-            <div>
-              <p className="text-[13px] font-medium uppercase" style={{ letterSpacing: '0.12em', color: LIME }}>{sl ? 'Pravno' : 'Legal'}</p>
-              <div className="mt-4 flex flex-col gap-2.5 text-[15px]">
-                <Link to="/terms" className="transition-opacity hover:opacity-70">{sl ? 'Pogoji uporabe' : 'Terms of service'}</Link>
-                <Link to="/privacy" className="transition-opacity hover:opacity-70">{sl ? 'Zasebnost' : 'Privacy'}</Link>
-              </div>
-            </div>
-            <div>
-              <p className="text-[13px] font-medium uppercase" style={{ letterSpacing: '0.12em', color: LIME }}>{sl ? 'Stik' : 'Contact'}</p>
-              <div className="mt-4 flex flex-col gap-2.5 text-[15px]">
-                <a href="mailto:info@bimetric.si" className="transition-opacity hover:opacity-70">info@bimetric.si</a>
-                <Link to="/login" className="transition-opacity hover:opacity-70">{sl ? 'Prijava' : 'Log in'}</Link>
-                <button type="button" onClick={() => setLang(sl ? 'en' : 'sl')} className="text-left transition-opacity hover:opacity-70">{sl ? 'English' : 'Slovensko'}</button>
-              </div>
-            </div>
-          </div>
-          <div className="mt-14 pt-6 border-t text-[13px]" style={{ borderColor: ON_DARK_HAIR, color: ON_DARK_MUTED }}>
-            {sl ? 'Storitev ponuja Bimetric · © ' : 'A service by Bimetric · © '}{new Date().getFullYear()} Fenestio
-          </div>
-        </div>
-      </footer>
+      <ClosingCall sl={sl} />
+      <PublicFooter sl={sl} setLang={setLang} />
     </div>
+  )
+}
+
+// small, quiet pictures of each getting-started step; drawn in markup so they stay sharp
+function StepArt({ step, sl }: { step: number; sl: boolean }) {
+  const line = 'rgba(4,24,24,0.10)'
+  let body: React.ReactNode
+  if (step === 0) {
+    body = (
+      <div className="w-full max-w-[200px] space-y-2">
+        <div className="h-8 rounded-md px-2.5 flex items-center text-[11px]" style={{ border: `1px solid ${line}`, color: 'rgba(4,24,24,0.55)' }}>{sl ? 'vaš e-naslov' : 'your email'}</div>
+        <div className="h-8 rounded-md flex items-center justify-center text-[11px] font-medium text-white" style={{ backgroundColor: INK }}>{sl ? 'Ustvari račun' : 'Create account'}</div>
+      </div>
+    )
+  } else if (step === 1) {
+    const rows: [string, string][] = sl ? [['PVC okno', '289 €'], ['Troslojno steklo', '+ 64 €'], ['Marža', '25 %']] : [['PVC window', '€289'], ['Triple glazing', '+ €64'], ['Margin', '25%']]
+    body = (
+      <div className="w-full max-w-[200px]">
+        {rows.map(([k, v], i) => (
+          <div key={k} className="flex items-center justify-between h-9 text-[11.5px]" style={{ borderTop: i ? `1px solid ${line}` : undefined, color: INK }}>
+            <span>{k}</span><span className="tabular-nums font-medium">{v}</span>
+          </div>
+        ))}
+      </div>
+    )
+  } else if (step === 2) {
+    body = (
+      <div className="w-full max-w-[220px] rounded-lg overflow-hidden" style={{ border: `1px solid ${line}` }}>
+        <div className="h-5 flex items-center gap-1 px-2" style={{ backgroundColor: '#f4f5f7', borderBottom: `1px solid ${line}` }}>
+          {[0, 1, 2].map(k => <span key={k} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'rgba(4,24,24,0.18)' }} />)}
+        </div>
+        <div className="p-4 flex items-center gap-4">
+          <svg width="44" height="56" viewBox="0 0 64 80" className="shrink-0" aria-hidden>
+            <rect x="1" y="1" width="62" height="78" rx="2" fill="#fff" stroke="#3b3f45" strokeWidth="2.5" />
+            <rect x="6" y="6" width="52" height="68" fill="#dbeafe" stroke="#3b3f45" strokeWidth="2" />
+            <line x1="32" y1="6" x2="32" y2="74" stroke="#3b3f45" strokeWidth="2" />
+          </svg>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex gap-1.5">
+              {['#ffffff', '#3b3f45', '#7a5232'].map((c, i) => (
+                <span key={c} className="w-4 h-4 rounded-full" style={{ backgroundColor: c, border: `1px solid ${line}`, boxShadow: i === 1 ? '0 0 0 1.5px #fff, 0 0 0 3px #266df0' : undefined }} />
+              ))}
+            </div>
+            <div className="inline-flex h-6 items-center px-2.5 rounded-md text-[10px] font-medium text-white whitespace-nowrap" style={{ backgroundColor: '#266df0' }}>{sl ? 'Pridobi ponudbo' : 'Get a quote'}</div>
+          </div>
+        </div>
+      </div>
+    )
+  } else {
+    const rows: [string, string, string, string][] = sl
+      ? [['Maja Kos', '2.480 €', 'Nova', '#266df0'], ['Gradnje Vrh', '6.920 €', 'Poslana', '#6b7280'], ['Tomaž Zupan', '1.750 €', 'Sprejeta', '#267a47']]
+      : [['Maja Kos', '€2,480', 'New', '#266df0'], ['Gradnje Vrh', '€6,920', 'Sent', '#6b7280'], ['Tomaž Zupan', '€1,750', 'Accepted', '#267a47']]
+    body = (
+      <div className="w-full max-w-[220px]">
+        {rows.map(([n, v, st, c], i) => (
+          <div key={n} className="flex items-center justify-between gap-3 h-9 text-[11.5px] whitespace-nowrap" style={{ borderTop: i ? `1px solid ${line}` : undefined, color: INK }}>
+            <span>{n}</span>
+            <span className="flex items-center gap-2.5">
+              <span className="hidden xl:inline tabular-nums font-medium">{v}</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium" style={{ color: c }}><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c }} />{st}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="app-ui h-[200px] rounded-[18px] bg-white flex items-center justify-center px-6">{body}</div>
   )
 }

@@ -9,6 +9,7 @@ import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import OnboardingPage from './pages/OnboardingPage'
+import ConfiguratorSetupPage from './pages/ConfiguratorSetupPage'
 import DashboardPage from './pages/DashboardPage'
 import CustomersPage from './pages/CustomersPage'
 import ConfiguratorSettingsPage from './pages/ConfiguratorSettingsPage'
@@ -22,6 +23,7 @@ import SettingsPage from './pages/SettingsPage'
 import UsersPage from './pages/UsersPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
+import PricingPage from './pages/PricingPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import AcceptInvitePage from './pages/AcceptInvitePage'
@@ -52,8 +54,10 @@ export default function Root() {
             <Route path="/login"            element={<LoginPage />} />
             <Route path="/register"         element={<RegisterPage />} />
             <Route path="/onboarding"       element={<OnboardingPage />} />
+            <Route path="/setup/configurator" element={<ConfiguratorSetupPage />} />
             <Route path="/privacy"          element={<PrivacyPage />} />
             <Route path="/terms"            element={<TermsPage />} />
+            <Route path="/cenik"            element={<PricingPage />} />
             <Route path="/forgot-password"  element={<ForgotPasswordPage />} />
             <Route path="/reset-password"   element={<ResetPasswordPage />} />
             <Route path="/accept-invite"    element={<AcceptInvitePage />} />

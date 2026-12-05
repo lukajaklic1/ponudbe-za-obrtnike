@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { House, Plus, UserPlus, Inbox, FileText, FileCheck, Send, Ruler, ArrowRight } from 'lucide-react'
+import { House, Plus, UserPlus, Inbox, FileText, FileCheck, Send, Ruler, ArrowRight, Check } from 'lucide-react'
+import { onboardingOf, cfgOnboardingOf } from './OnboardingPage'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -41,6 +42,17 @@ export default function HomePage() {
 
   const hello = sl ? 'Pozdravljeni' : 'Hello'
 
+  // the first steps of a new company: shown until each one is done (only for companies that went through the onboarding)
+  const cfg = company ? cfgOnboardingOf(company) : null
+  const setup = company && onboardingOf(company) !== null ? [
+    { done: true, to: '/settings', label: sl ? 'Podatki podjetja' : 'Company details', hint: sl ? 'Podjetje, naslov, ponudbe, bančni račun in pogoji.' : 'Company, address, quotes, bank account and terms.' },
+    { done: !!cfg && (cfg.done || cfg.step >= 5), to: '/setup/configurator', label: sl ? 'Izdelki in cene' : 'Products and prices', hint: sl ? 'Kaj prodajate, profili, barve, steklo, oprema in montaža.' : 'What you sell, profiles, colours, glass, extras and installation.' },
+    { done: !!cfg?.done, to: '/setup/configurator', label: sl ? 'Videz in objava konfiguratorja' : 'Configurator look and publishing', hint: sl ? 'Kako konfigurator deluje za stranke in kje je dostopen.' : 'How the configurator works for customers and where it is.' },
+    { done: (rows?.length ?? 0) > 0, to: '/quotes/new', label: sl ? 'Prva ponudba' : 'Your first quote', hint: sl ? 'Pripravite ponudbo sami ali počakajte na prvo povpraševanje.' : 'Make a quote yourself or wait for the first enquiry.' },
+  ] : []
+  const setupDone = setup.filter(x => x.done).length
+  const showSetup = setup.length > 0 && rows !== null && setupDone < setup.length
+
   const cards = [
     { icon: Inbox, bg: '#feeee1', fg: '#9e3f00', status: 'enquiry', label: sl ? 'Odprta povpraševanja' : 'Open enquiries', value: count('enquiry'), sub: '' },
     { icon: FileText, bg: '#eeeff1', fg: '#52525b', status: 'draft', label: sl ? 'Osnutki ponudb' : 'Draft offers', value: count('draft'), sub: '' },
@@ -61,6 +73,31 @@ export default function HomePage() {
           </div>}
         </div>
 
+        {showSetup && <div className="max-w-[640px] mx-auto rounded-xl border border-[#e4e4e7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+          <div className="px-6 pt-5 pb-4">
+            <h2 className="text-lg font-semibold text-gray-900">{sl ? 'Dobrodošli' : 'Welcome'}{profile?.first_name ? `, ${profile.first_name}` : ''}</h2>
+            <p className="text-sm text-[#52525b] mt-0.5">{sl ? 'Še nekaj korakov, pa lahko stranke pripravijo prvo ponudbo v vašem konfiguratorju.' : 'A few more steps and customers can make their first quote in your configurator.'}</p>
+            <div className="flex items-center gap-3 mt-4">
+              <div className="flex-1 h-[3px] rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-[#101112]" style={{ width: `${(setupDone / setup.length) * 100}%` }} /></div>
+              <span className="text-xs font-medium text-[#52525b] tabular-nums">{setupDone} / {setup.length}</span>
+            </div>
+          </div>
+          <div className="border-t border-gray-200">
+            {setup.map((x, i) => {
+              const next = !x.done && setup.findIndex(y => !y.done) === i
+              return <Link key={x.label} to={x.to} className="group flex items-center gap-3 px-6 py-3.5 border-b border-gray-200 last:border-b-0 hover:bg-[#fafafa] transition-colors">
+                <span className={x.done ? 'w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center shrink-0' : 'w-5 h-5 rounded-full border-[1.5px] border-gray-300 shrink-0'}>{x.done && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+                <span className="flex-1 min-w-0">
+                  <span className={x.done ? 'block text-sm font-medium text-[#6b6b6b] line-through' : 'block text-sm font-semibold text-gray-900'}>{x.label}</span>
+                  {!x.done && <span className="block text-xs text-[#52525b] mt-0.5">{x.hint}</span>}
+                </span>
+                {next ? <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#101112] text-white text-sm font-medium shrink-0">{sl ? 'Nadaljujte' : 'Continue'}<ArrowRight className="w-3.5 h-3.5" /></span>
+                  : <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-gray-900 shrink-0" />}
+              </Link>
+            })}
+          </div>
+        </div>}
+
         {canQuotes && <div>
           <h2 className="text-lg font-semibold text-gray-900 mb-3 text-center">{mine ? (sl ? 'Poglejte vaše odprte naloge' : 'Your open tasks') : (sl ? 'Poglejte odprte naloge celotnega podjetja' : 'See the open tasks of the whole company')}</h2>
           <div className="flex justify-center mb-5"><div className="inline-flex p-[3px] rounded-[11px] bg-[#f1f1f1]">
@@ -73,7 +110,7 @@ export default function HomePage() {
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: x.bg }}><x.icon className="w-4 h-4" style={{ color: x.fg }} /></div>
               <div className="text-sm font-medium text-gray-900 mt-3 min-h-[40px]">{x.label}</div>
               <div className="text-3xl font-bold tracking-[-0.03em] text-gray-900 tabular-nums mt-1">{rows === null ? '–' : x.value}</div>
-              <div className="text-xs font-medium text-[#7f7f7f] mt-1 mb-4 min-h-[16px]">{x.sub}</div>
+              <div className="text-xs font-medium text-[#6b6b6b] mt-1 mb-4 min-h-[16px]">{x.sub}</div>
               <Link to={`/quotes?status=${x.status}${qs}`} onClick={e => e.stopPropagation()}
                 className="mt-auto self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 transition-colors">{sl ? 'Prikaži vse' : 'Show all'}<ArrowRight className="w-3.5 h-3.5" /></Link>
             </div>

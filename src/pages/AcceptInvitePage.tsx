@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
 import AppLogo from '../components/ui/AppLogo'
+import AuthGradient from '../components/ui/AuthGradient'
 
 export default function AcceptInvitePage() {
   const navigate = useNavigate()
@@ -43,7 +44,8 @@ export default function AcceptInvitePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="relative isolate min-h-screen bg-white flex flex-col">
+      <AuthGradient />
       <div className="flex justify-center pt-10">
         <AppLogo size="md" showName={true} />
       </div>
@@ -60,7 +62,7 @@ export default function AcceptInvitePage() {
           ) : (
             <>
               <h1 className="text-2xl font-semibold text-gray-900 text-center mb-2">{a.title}</h1>
-              <p className="text-sm text-gray-400 text-center mb-8">
+              <p className="text-[15px] leading-6 text-[#3f3f46] text-center mb-8">
                 {lang === 'sl' ? 'Povabljeni ste bili v Fenestio. Nastavite geslo za vaš račun.' : "You've been invited to Fenestio. Set a password for your account."}
               </p>
 
@@ -70,7 +72,7 @@ export default function AcceptInvitePage() {
                   <input type="password" required autoComplete="new-password"
                     value={password} onChange={e => setPassword(e.target.value)}
                     placeholder={lang === 'sl' ? 'Vsaj 8 znakov' : 'Min. 8 characters'}
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 hover:border-gray-300 transition-colors"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] hover:border-gray-300 transition-colors"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -78,14 +80,14 @@ export default function AcceptInvitePage() {
                   <input type="password" required autoComplete="new-password"
                     value={confirm} onChange={e => setConfirm(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 hover:border-gray-300 transition-colors"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] hover:border-gray-300 transition-colors"
                   />
                 </div>
 
                 {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>}
 
                 <button type="submit" disabled={submitting}
-                  className="w-full bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors mt-1">
+                  className="w-full bg-[#101112] text-white rounded-lg py-2.5 text-sm font-medium hover:bg-[#2c2d30] disabled:opacity-60 disabled:cursor-not-allowed transition-colors mt-1">
                   {submitting ? a.joining : a.join}
                 </button>
               </form>
@@ -103,7 +105,7 @@ export default function AcceptInvitePage() {
         <div className="flex gap-1">
           {(['en', 'sl'] as const).map(l => (
             <button key={l} onClick={() => setLang(l)}
-              className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${lang === l ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-100'}`}>
+              className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${lang === l ? 'bg-[#101112] text-white' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-100'}`}>
               {l.toUpperCase()}
             </button>
           ))}

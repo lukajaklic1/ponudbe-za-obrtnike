@@ -32,7 +32,7 @@ export default function AppLogo({ size = 'md', showName = true, dark = false }: 
 
   return (
     <div className="flex items-center gap-2">
-      <span className="-translate-y-[2px]"><FenestioMark size={dim} color={dark ? '#dff9f9' : '#101112'} /></span>
+      <span className="-translate-y-[2px]"><FenestioMark size={dim} color={dark ? '#ffffff' : '#101112'} /></span>
       {showName && (
         <span className={`font-medium tracking-[-0.035em] leading-none ${fontSize} ${textColor}`}>
           fenestio

@@ -179,7 +179,7 @@ export default function CustomersPage() {
         <div className="relative max-w-xs w-full">
           <Search className="w-4 h-4 text-gray-900 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} placeholder={t.common.search}
-            className="w-full h-9 pl-9 pr-3 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            className="w-full h-9 pl-9 pr-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
         </div>
         <FilterSelect label={o.customerType} value={typeFilter} allLabel={t.common.all}
           options={[{ value: 'person', label: o.typePerson }, { value: 'company', label: o.typeCompany }]}
@@ -205,10 +205,10 @@ export default function CustomersPage() {
               <button key={c.id} type="button" onClick={() => canEdit && openEdit(c)} className="w-full text-left px-4 py-3.5 hover:bg-gray-50 transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-gray-900 truncate">{c.name}</span>
-                  <span className="shrink-0 text-xs font-medium text-[#7f7f7f]">{typeOf(c) === 'company' ? o.typeCompany : o.typePerson}</span>
+                  <span className="shrink-0 text-xs font-medium text-[#6b6b6b]">{typeOf(c) === 'company' ? o.typeCompany : o.typePerson}</span>
                 </div>
-                <div className="text-xs font-medium text-[#7f7f7f] truncate mt-0.5">{[c.email, c.phone].filter(Boolean).join(' · ') || '—'}</div>
-                <div className="flex items-center justify-between gap-2 mt-1 text-xs font-medium text-[#7f7f7f]">
+                <div className="text-xs font-medium text-[#6b6b6b] truncate mt-0.5">{[c.email, c.phone].filter(Boolean).join(' · ') || '—'}</div>
+                <div className="flex items-center justify-between gap-2 mt-1 text-xs font-medium text-[#6b6b6b]">
                   <span>{c.address_city ?? ''}</span>
                   <span>{s.quotesCount}: {counts[c.id] ?? 0}</span>
                 </div>
@@ -296,9 +296,9 @@ export default function CustomersPage() {
               <Select value={form.country} onChange={v => setForm(f => ({ ...f, country: v }))} options={COUNTRIES.map(c => ({ value: c.code, label: c[lang === 'en' ? 'en' : 'sl'] }))} />
             </div>
             <div className="sm:col-span-2 flex flex-col gap-1">
-              <label htmlFor="c-notes" className="text-xs font-medium" style={{ color: '#7f7f7f' }}>{o.customerNotes}</label>
+              <label htmlFor="c-notes" className="text-xs font-medium" style={{ color: '#6b6b6b' }}>{o.customerNotes}</label>
               <textarea id="c-notes" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder={o.customerNotesHint}
-                className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] resize-none" />
             </div>
           </div>
 

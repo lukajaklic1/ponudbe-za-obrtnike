@@ -12,6 +12,7 @@ import { useLanguage } from '../../hooks/useLanguage'
 import { cn } from '../../lib/cn'
 import AppLogo from '../ui/AppLogo'
 import { Avatar } from '../ui/PersonBadge'
+import { needsCfgSetup } from '../../pages/OnboardingPage'
 
 type NavKey = 'home' | 'dashboard' | 'windows' | 'configurator' | 'quotes' | 'customers'
 type PermModule = 'quotes' | 'customers' | 'price_list'
@@ -83,13 +84,14 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   function handleNavClick() {
     onClose?.()
   }
+  const setupLabel = lang === 'sl' ? 'Konfigurator še ni nastavljen' : 'The configurator is not set up yet'
   const newLabel = lang === 'sl' ? `Nova povpraševanja iz spletnega konfiguratorja: ${newQuotes}` : `New enquiries from the online configurator: ${newQuotes}`
   const linkTo = (to: string, Icon: typeof LayoutDashboard, label: string, count = 0, countTitle = '', fresh = 0) => (
     <NavLink
       key={to}
       to={to}
       onClick={handleNavClick}
-      title={rail ? [label, fresh ? newLabel : '', count ? countTitle : ''].filter(Boolean).join(' · ') : undefined}
+      title={rail ? [label, fresh ? setupLabel : '', count ? countTitle : ''].filter(Boolean).join(' · ') : undefined}
       aria-label={label}
       className={({ isActive }) => cn(
         'group flex items-center rounded-lg mb-0.5 text-sm font-medium transition-colors',
@@ -99,16 +101,18 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
     >
       <Icon className="w-4 h-4 shrink-0 text-gray-500" />
       {!rail && label}
+      {rail && fresh > 0 && <span aria-label={setupLabel} className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-[#266df0] ring-2 ring-[#fbfbfb]" />}
       {rail
         ? count > 0 && <span className={cn('absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums', 'bg-blue-600 text-white')}>{count}</span>
         : <span className="ml-auto flex items-center gap-1.5">
-            
+            {fresh > 0 && <span title={setupLabel} aria-label={setupLabel} className="w-2 h-2 rounded-full bg-[#266df0]" />}
             {count > 0 && <span title={countTitle} className="inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded-md bg-[#e5eeff] text-[#215bcf] text-xs font-medium tabular-nums">{count}</span>}
           </span>}
     </NavLink>
   )
   // the number next to Ponudbe = new enquiries not seen yet (opening the tab sets it back to zero)
-  const navLink = ({ to, icon, key }: NavItem) => linkTo(to, icon, t.nav[key], key === 'quotes' ? newQuotes : 0, newLabel)
+  const cfgTodo = needsCfgSetup(company)
+  const navLink = ({ to, icon, key }: NavItem) => linkTo(to, icon, t.nav[key], key === 'quotes' ? newQuotes : 0, newLabel, key === 'windows' && cfgTodo ? 1 : 0)
 
   if (rail) return (
     <aside className="w-14 bg-[#fbfbfb] border-r border-gray-200 flex flex-col h-screen shrink-0">
@@ -204,7 +208,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
                 onClick={() => setLang(l)}
                 className={cn(
                   'px-2 py-0.5 rounded text-xs font-medium transition-colors',
-                  lang === l ? 'bg-blue-600 text-white' : 'text-gray-500 hover:text-gray-900 hover:bg-[#f6f6f6]',
+                  lang === l ? 'bg-[#101112] text-white' : 'text-gray-500 hover:text-gray-900 hover:bg-[#f6f6f6]',
                 )}
               >
                 {l === 'en' ? 'EN' : 'SL'}

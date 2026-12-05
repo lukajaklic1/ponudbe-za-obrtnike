@@ -39,8 +39,8 @@ function StatCard({ icon: Icon, label, value, sub, delta, tone = 'grey' }:
       </div>
       <p className="text-xs font-medium text-label truncate" title={label}>{label}</p>
       <p className="text-2xl font-semibold text-gray-900 mt-0.5 tracking-tight whitespace-nowrap">{value}</p>
-      <p className="text-xs text-[#7f7f7f] mt-1 truncate" title={sub}>{sub}</p>
-      {delta && <p className="text-xs text-[#7f7f7f] mt-0.5 truncate" title={delta}>{delta}</p>}
+      <p className="text-xs text-[#6b6b6b] mt-1 truncate" title={sub}>{sub}</p>
+      {delta && <p className="text-xs text-[#6b6b6b] mt-0.5 truncate" title={delta}>{delta}</p>}
     </div>
   )
 }
@@ -56,7 +56,7 @@ function BreakdownRow({ name, caption, value, sub, segments }: {
     <div className="py-4 flex items-center gap-4 sm:gap-6">
       <div className="w-[120px] sm:w-[200px] shrink-0 min-w-0 text-left">
         <p className="text-sm font-medium text-gray-900 truncate" title={name}>{name}</p>
-        <p className="text-xs text-[#7f7f7f] mt-0.5 truncate">{caption}</p>
+        <p className="text-xs text-[#6b6b6b] mt-0.5 truncate">{caption}</p>
       </div>
       <div className="flex-1 min-w-0">
         <div className="h-3.5 rounded-full bg-[#f4f4f5] overflow-hidden flex">
@@ -67,7 +67,7 @@ function BreakdownRow({ name, caption, value, sub, segments }: {
       </div>
       <div className="w-[88px] sm:w-[120px] shrink-0 text-right">
         <p className="text-base font-semibold tabular-nums text-gray-900">{value}</p>
-        <p className="text-xs text-[#7f7f7f] tabular-nums truncate">{sub}</p>
+        <p className="text-xs text-[#6b6b6b] tabular-nums truncate">{sub}</p>
       </div>
     </div>
   )
@@ -82,7 +82,7 @@ function BreakdownCard({ title, hint, empty, children, legend }: {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-          <p className="text-xs text-[#7f7f7f] mt-1">{hint}</p>
+          <p className="text-xs text-[#6b6b6b] mt-1">{hint}</p>
         </div>
         {legend && <div className="flex items-center gap-3 shrink-0 pt-0.5">
           {legend.map(l => <span key={l.name} className="flex items-center gap-1.5 text-xs text-[#5e5e5e]">
@@ -414,7 +414,7 @@ export default function DashboardPage() {
               value={searchText}
               onChange={e => { setSearchText(e.target.value); setShowDropdown(true) }}
               onFocus={() => setShowDropdown(true)}
-              className="h-8 pl-9 pr-8 border border-gray-200 rounded-[10px] text-sm bg-white text-gray-900 shadow-[0_1px_2px_rgba(16,24,40,0.06)] hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 w-52 transition-colors"
+              className="h-8 pl-9 pr-8 border border-gray-300 rounded-[10px] text-sm bg-white text-gray-900 shadow-[0_1px_2px_rgba(16,24,40,0.06)] hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] w-52 transition-colors"
             />
             {(searchText || filterCustomerId) && (
               <button onClick={() => { setSearchText(''); setFilterCustomerId(null); setShowDropdown(false) }}
@@ -465,7 +465,7 @@ export default function DashboardPage() {
             <div key={f.key} className="px-4 py-3.5 min-w-0">
               <p className="text-xs font-medium text-label leading-4 min-h-8">{f.label}</p>
               <p className="text-lg font-semibold mt-0.5 tabular-nums text-gray-900">{f.count}</p>
-              <p className="text-xs text-[#7f7f7f] tabular-nums truncate" title={f.value ? money(f.value) : undefined}>{f.value ? money(f.value) : '—'}</p>
+              <p className="text-xs text-[#6b6b6b] tabular-nums truncate" title={f.value ? money(f.value) : undefined}>{f.value ? money(f.value) : '—'}</p>
             </div>
           ))}
         </div>
@@ -623,7 +623,7 @@ export default function DashboardPage() {
             <div>
               <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex-1 flex flex-col lg:min-h-[789px]">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900 px-6 pt-6 pb-4">{sl ? 'Stranke' : 'Customers'}
-                  <span className="inline-flex items-center h-[22px] px-2 rounded-md bg-[#f4f4f5] text-[#7f7f7f] text-xs font-medium tabular-nums">{sorted.length}</span></h2>
+                  <span className="inline-flex items-center h-[22px] px-2 rounded-md bg-[#f4f4f5] text-[#6b6b6b] text-xs font-medium tabular-nums">{sorted.length}</span></h2>
                 <div className="overflow-x-auto"><table className="w-full table-fixed text-sm font-medium">
                   <colgroup><col /><col className="w-[84px] sm:w-[110px]" /><col className="w-[110px] sm:w-[130px]" /><col className="hidden sm:table-column w-[130px]" /><col className="hidden sm:table-column w-[120px]" /></colgroup>
                   <thead className="bg-gray-50 border-y border-gray-200"><tr>

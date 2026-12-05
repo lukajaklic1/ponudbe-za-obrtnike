@@ -1,8 +1,10 @@
 import { useState, useEffect, createContext, useContext } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
+import { useCompany } from '../../hooks/useCompany'
+import { onboardingOf, needsCfgSetup } from '../../pages/OnboardingPage'
 import Sidebar from './Sidebar'
 import AppLogo from '../ui/AppLogo'
 
@@ -15,9 +17,11 @@ export const useSidebarCollapse = () => useContext(SidebarContext)
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { session, loading, isPasswordRecovery } = useAuth()
+  const { company, loading: companyLoading } = useCompany()
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  const { pathname } = useLocation()
 
   useEffect(() => {
     if (session) {
@@ -27,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [session])
 
-  if (loading || (session && isSuperAdmin === null)) {
+  if (loading || (session && (isSuperAdmin === null || companyLoading))) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />
@@ -38,6 +42,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!session || isPasswordRecovery) return <Navigate to={isPasswordRecovery ? '/reset-password' : '/'} replace />
 
   if (isSuperAdmin) return <Navigate to="/super-admin" replace />
+
+  // a new company first goes through the guided set-up
+  if (!company || onboardingOf(company)?.done === false) return <Navigate to="/onboarding" replace />
+  // the first time, the configurator is set up step by step; afterwards its pages show everything at once
+  if (needsCfgSetup(company) && ['/windows', '/configurator'].some(p => pathname === p || pathname.startsWith(p + '/'))) return <Navigate to="/setup/configurator" replace />
 
   return (
     <SidebarContext.Provider value={{ collapsed, toggle: () => setCollapsed(c => !c) }}>

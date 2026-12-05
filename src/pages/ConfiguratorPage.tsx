@@ -2,7 +2,7 @@ import type React from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import '@fontsource-variable/geist'
 import { THEME_FONTS } from '../lib/configuratorTheme'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { Plus, Trash2, Check, Loader2, Phone, Mail, ArrowLeft, FileText, EyeOff, Ban, Pencil, RotateCcw, ChevronDown } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
@@ -20,7 +20,7 @@ import SillIcon, { sillMaterialOf } from '../components/SillIcon'
 import ShadingIcon from '../components/ShadingIcon'
 import {
   costWindow, specToLayout, makeSpec, makeSlidingSpec, reshapeSpec, allowedCombos, allowedBands, bandKeyOf, comboKey, BAND_SHAPE, bandModeOf, sameField, pricingFrom, allowedVariants, applyVariant, specVariantKey, makeDoorSpec, makeWallSpec, type BuilderKind, type Variant, roofUnitPrice, productGroupOf, profileServes, colorPctOf, type ColorCatalog,
-  type WindowSpec, type Band, type Offer, type PricingSettings, type GlassType, type HandleType, type SillType, type ShadingType,
+  type WindowSpec, type Band, type Offer, type PricingSettings, type GlassType, type HandleType, type SillType, type ShadingType, type SpacerType, type TrimType,
 } from '../lib/costing'
 import { cn } from '../lib/cn'
 import Select from '../components/ui/Select'
@@ -46,7 +46,7 @@ export interface ConfigData {
   combos: { system_id: string; type_id: string }[]
   options: WindowOption[]
   /** windows built from sashes (null when the supplier did not set it up) */
-  builder?: { offer: Offer; pricing: PricingSettings | null; roof?: RoofCatalog | null; colors?: ColorCatalog | null; glass?: GlassType[] | null; handles?: HandleType[] | null; sills?: SillType[] | null; shading?: ShadingType[] | null; shade_colors?: ShadeColor[] | null } | null
+  builder?: { offer: Offer; pricing: PricingSettings | null; roof?: RoofCatalog | null; colors?: ColorCatalog | null; glass?: GlassType[] | null; handles?: HandleType[] | null; sills?: SillType[] | null; spacers?: SpacerType[] | null; trims?: TrimType[] | null; shading?: ShadingType[] | null; shade_colors?: ShadeColor[] | null } | null
 }
 
 export interface ConfigItem {
@@ -66,6 +66,9 @@ export interface ConfigItem {
   /** glass package and handle (ids from the supplier's price list; missing = the first = standard) */
   glass?: string | null
   handle?: string | null
+  /** spacer between the panes (id; missing = the first = standard) and finishing strip round the window (id; missing = none) */
+  spacer?: string | null
+  trim?: string | null
   /** window sills inside / outside (ids; missing = no sill) */
   sills?: { in?: string | null; out?: string | null } | null
   /** shading and insect screen (ids; missing = none) */
@@ -86,20 +89,20 @@ const INTERNAL_TXT = {
     stepProduct: 'Izberite tip izdelka', stepProductHint: 'Izberite vrsto izdelka za ponudbo.', stepSashes: 'Izberite število kril', stepDoorSashes: 'Izberite število kril', stepParts: 'Izberite število delov', stepRoof: 'Izberite model strešnega okna',
     stepSizeWindow: 'Vnesite mere okna', stepSizeDoor: 'Vnesite mere balkonskih vrat', stepSizeWall: 'Vnesite mere drsne stene',
     cBands: 'Izberite izvedbo', cBandsEnd: '', cOpening: 'Izberite način odpiranja kril', cMaterial: 'Izberite material okvirja', cColorOut: 'Izberite barvo okvirja zunaj', cColorIn: 'Izberite barvo okvirja znotraj',
-    cHandle: 'Izberite kljuko', cSillOut: 'Zunanja polica', cSillIn: 'Notranja polica', cShading: 'Senčila in komarniki', cExtras: 'Dodatna oprema', cServices: 'Storitve',
+    cHandle: 'Izberite kljuko', cSillOut: 'Zunanja polica', cSillIn: 'Notranja polica', cTrim: 'Zaključne letvice', cShading: 'Senčila in komarniki', cExtras: 'Dodatna oprema', cServices: 'Storitve',
   },
   en: {
     stepProduct: 'Choose the product type', stepProductHint: 'Choose the type of product for the quote.', stepSashes: 'Choose the number of sashes', stepDoorSashes: 'Choose the number of sashes', stepParts: 'Choose the number of panels', stepRoof: 'Choose the roof window model',
     stepSizeWindow: 'Enter the window size', stepSizeDoor: 'Enter the balcony door size', stepSizeWall: 'Enter the sliding wall size',
     cBands: 'Choose the version', cBandsEnd: '', cOpening: 'Choose how the sashes open', cMaterial: 'Choose the frame material', cColorOut: 'Choose the frame colour outside', cColorIn: 'Choose the frame colour inside',
-    cHandle: 'Choose the handle', cSillOut: 'Outside sill', cSillIn: 'Inside sill', cShading: 'Shading and insect screens', cExtras: 'Extra equipment', cServices: 'Services',
+    cHandle: 'Choose the handle', cSillOut: 'Outside sill', cSillIn: 'Inside sill', cTrim: 'Finishing strips', cShading: 'Shading and insect screens', cExtras: 'Extra equipment', cServices: 'Services',
   },
 }
 
 const TXT = {
   sl: {
     title: 'Konfigurator oken', notFound: 'Konfigurator ni na voljo.', notFoundHint: 'Ponudnik konfiguratorja še ni objavil.',
-    notIncluded: 'Ni vključena', includedTitle: 'Vključeno', windowsTotal: 'Okna skupaj', quoteWindows: 'Okna v ponudbi', quoteWindowsHint: 'Okna te ponudbe. Kliknite na okno za urejanje, dodajte novo ali ga odstranite.', qtyTitle: 'Količina', sizeTitle: 'Mere', forWindow: 'za okno', forDoor: 'za balkonska vrata', forWall: 'za drsno steno', forRoof: 'za strešno okno', ofWindow: 'vašega okna', ofDoor: 'vaših balkonskih vrat', ofWall: 'vaše drsne stene', ofRoof: 'vašega strešnega okna', cBands: 'Kakšna naj bo izvedba', cBandsEnd: '?', cProfile: 'Izberite profilni sistem', cGlass: 'Izberite steklo', cOpening: 'Kako naj se odpirajo krila?', cMaterial: 'Iz katerega materiala naj bo okvir?', cColorOut: 'V kateri barvi naj bo okvir zunaj?', cColorIn: 'V kateri barvi naj bo okvir znotraj?', cHandle: 'Katero kljuko želite?', cSillOut: 'Ali želite zunanjo polico?', cSillIn: 'Ali želite notranjo polico?', cShading: 'Ali želite senčila ali komarnik?', cExtras: 'Ali želite še kakšno dodatno opremo?', cServices: 'Katere storitve potrebujete?', stepSizeWindow: 'Vpišite mere vašega okna', stepSizeDoor: 'Vpišite mere vaših balkonskih vrat', stepSizeWall: 'Vpišite mere vaše drsne stene', roofWindow: 'Strešno okno', roofModelTitle: 'Model strešnega okna', roofVariant: 'Material in barva', roofDatasheet: 'Tehnični list (PDF)', roofSize: 'Mera', roofFlashing: 'Obroba za kritino', roofCenter: 'Vrtljivo', roofTop: 'Zgornje vrtišče', from: 'od',
+    notIncluded: 'Ni vključena', includedTitle: 'Vključeno', windowsTotal: 'Okna skupaj', quoteWindows: 'Okna v ponudbi', quoteWindowsHint: 'Okna te ponudbe. Kliknite na okno za urejanje, dodajte novo ali ga odstranite.', qtyTitle: 'Količina', sizeTitle: 'Mere', forWindow: 'za okno', forDoor: 'za balkonska vrata', forWall: 'za drsno steno', forRoof: 'za strešno okno', ofWindow: 'vašega okna', ofDoor: 'vaših balkonskih vrat', ofWall: 'vaše drsne stene', ofRoof: 'vašega strešnega okna', cBands: 'Kakšna naj bo izvedba', cBandsEnd: '?', cProfile: 'Izberite profilni sistem', cGlass: 'Izberite steklo', cOpening: 'Kako naj se odpirajo krila?', cMaterial: 'Iz katerega materiala naj bo okvir?', cColorOut: 'V kateri barvi naj bo okvir zunaj?', cColorIn: 'V kateri barvi naj bo okvir znotraj?', cHandle: 'Katero kljuko želite?', cSillOut: 'Ali želite zunanjo polico?', cSillIn: 'Ali želite notranjo polico?', cTrim: 'Ali želite zaključne letvice?', trimTitle: 'Zaključna letvica', trimHint: 'Letvice prekrijejo stik med okvirjem in steno. Cena se računa po obodu okna.', noTrim: 'Brez letvic', noTrimDesc: 'Okno ostane brez zaključnih letvic.', thick: 'debelina', wide: 'širina', colorWord: 'barva', spacerTitle: 'Distančnik med stekli', spacerHint: 'Distančnik ločuje stekla v paketu. Topli distančnik (TGI) zmanjša toplotne izgube ob robu stekla.', cShading: 'Ali želite senčila ali komarnik?', cExtras: 'Ali želite še kakšno dodatno opremo?', cServices: 'Katere storitve potrebujete?', stepSizeWindow: 'Vpišite mere vašega okna', stepSizeDoor: 'Vpišite mere vaših balkonskih vrat', stepSizeWall: 'Vpišite mere vaše drsne stene', roofWindow: 'Strešno okno', roofModelTitle: 'Model strešnega okna', roofVariant: 'Material in barva', roofDatasheet: 'Tehnični list (PDF)', roofSize: 'Mera', roofFlashing: 'Obroba za kritino', roofCenter: 'Vrtljivo', roofTop: 'Zgornje vrtišče', from: 'od',
     nSash: (n: number) => n === 1 ? 'Enokrilno okno' : n === 2 ? 'Dvokrilno okno' : n === 3 ? 'Trokrilno okno' : 'Štirikrilno okno', slidingWindow: 'Drsno okno', sillTitle: 'Police', shadeTitle: 'Senčila in komarniki', shadeColor: 'Barva senčila in omarice', shadeColorHint: 'Brez doplačila. Končno barvo potrdimo pri izmeri.',
     cVentOnly: 'Bi želeli mikroprezračevanje?', strapTitle: 'Stran traku', strapHint: 'Na kateri strani okna visi trak za dvigovanje. Privzeto je na nasprotni strani kljuke.',
     strapLeft: 'Trak na levi', strapRight: 'Trak na desni', strapLeftDesc: 'Trak pride iz omarice na levi strani okna.', strapRightDesc: 'Trak pride iz omarice na desni strani okna.',
@@ -144,7 +147,7 @@ const TXT = {
   },
   en: {
     title: 'Window configurator', notFound: 'Configurator not available.', notFoundHint: 'The supplier has not published the configurator yet.',
-    notIncluded: 'Not included', includedTitle: 'Included', windowsTotal: 'Windows total', quoteWindows: 'Windows in the quote', quoteWindowsHint: 'The windows of this quote. Click a window to edit it, add a new one or remove it.', qtyTitle: 'Quantity', sizeTitle: 'Size', forWindow: 'for the window', forDoor: 'for the balcony door', forWall: 'for the sliding wall', forRoof: 'for the roof window', ofWindow: 'your window', ofDoor: 'your balcony door', ofWall: 'your sliding wall', ofRoof: 'your roof window', cBands: 'What version of', cBandsEnd: ' would you like?', cProfile: 'Choose the profile system of', cGlass: 'Choose the glass of', cOpening: 'How should the sashes open?', cMaterial: 'What material should the frame be?', cColorOut: 'What colour should the frame be outside?', cColorIn: 'What colour should the frame be inside?', cHandle: 'Which handle would you like?', cSillOut: 'Would you like an outside sill?', cSillIn: 'Would you like an inside sill?', cShading: 'Would you like shading or an insect screen?', cExtras: 'Would you like any extra equipment?', cServices: 'Which services do you need?', stepSizeWindow: 'Enter the size of your window', stepSizeDoor: 'Enter the size of your balcony door', stepSizeWall: 'Enter the size of your sliding wall', roofWindow: 'Roof window', roofModelTitle: 'Roof window model', roofVariant: 'Material and colour', roofDatasheet: 'Technical sheet (PDF)', roofSize: 'Size', roofFlashing: 'Roof flashing', roofCenter: 'Centre pivot', roofTop: 'Top hung', from: 'from',
+    notIncluded: 'Not included', includedTitle: 'Included', windowsTotal: 'Windows total', quoteWindows: 'Windows in the quote', quoteWindowsHint: 'The windows of this quote. Click a window to edit it, add a new one or remove it.', qtyTitle: 'Quantity', sizeTitle: 'Size', forWindow: 'for the window', forDoor: 'for the balcony door', forWall: 'for the sliding wall', forRoof: 'for the roof window', ofWindow: 'your window', ofDoor: 'your balcony door', ofWall: 'your sliding wall', ofRoof: 'your roof window', cBands: 'What version of', cBandsEnd: ' would you like?', cProfile: 'Choose the profile system of', cGlass: 'Choose the glass of', cOpening: 'How should the sashes open?', cMaterial: 'What material should the frame be?', cColorOut: 'What colour should the frame be outside?', cColorIn: 'What colour should the frame be inside?', cHandle: 'Which handle would you like?', cSillOut: 'Would you like an outside sill?', cSillIn: 'Would you like an inside sill?', cTrim: 'Would you like finishing strips?', trimTitle: 'Finishing strip', trimHint: 'The strips cover the joint between the frame and the wall. Priced over the window perimeter.', noTrim: 'No strips', noTrimDesc: 'The window stays without finishing strips.', thick: 'thickness', wide: 'width', colorWord: 'colour', spacerTitle: 'Spacer between the panes', spacerHint: 'The spacer keeps the panes of the glass unit apart. A warm edge spacer (TGI) loses less heat at the glass edge.', cShading: 'Would you like shading or an insect screen?', cExtras: 'Would you like any extra equipment?', cServices: 'Which services do you need?', stepSizeWindow: 'Enter the size of your window', stepSizeDoor: 'Enter the size of your balcony door', stepSizeWall: 'Enter the size of your sliding wall', roofWindow: 'Roof window', roofModelTitle: 'Roof window model', roofVariant: 'Material and colour', roofDatasheet: 'Technical sheet (PDF)', roofSize: 'Size', roofFlashing: 'Roof flashing', roofCenter: 'Centre pivot', roofTop: 'Top hung', from: 'from',
     nSash: (n: number) => n === 1 ? 'Single sash' : n === 2 ? 'Double sash' : n === 3 ? 'Triple sash' : 'Four sashes', slidingWindow: 'Sliding window', sillTitle: 'Window sills', shadeTitle: 'Shading and insect screens', shadeColor: 'Colour of the shading and its box', shadeColorHint: 'No extra charge. We confirm the colour when measuring.',
     cVentOnly: 'Would you like micro-ventilation?', strapTitle: 'Side of the strap', strapHint: 'Which side of the window the pull strap hangs on. By default it is opposite the handle.',
     strapLeft: 'Strap on the left', strapRight: 'Strap on the right', strapLeftDesc: 'The strap comes out of the box on the left of the window.', strapRightDesc: 'The strap comes out of the box on the right of the window.',
@@ -233,6 +236,11 @@ export default function ConfiguratorPage() {
 }
 
 /** the supplier's own look as CSS variables (only what they changed; the rest stays default) */
+/** language of the customer's page: the starting language and whether the customer can switch it */
+export function configLang(t?: Record<string, string> | null): { lang: 'sl' | 'en'; switch: boolean } {
+  return { lang: t?.lang === 'en' ? 'en' : 'sl', switch: t?.lang_switch !== 'off' }
+}
+
 export function themeVars(t?: Record<string, string> | null): React.CSSProperties | undefined {
   if (!t) return undefined
   const v: Record<string, string> = {}
@@ -295,10 +303,15 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   data: ConfigData; slug?: string; mode?: 'public' | 'internal'; demo?: boolean; initialItems?: ConfigItem[]
   onAdd?: (windows: ConfiguredWindow[]) => void; onCancel?: () => void; addLabel?: string
 }) {
-  // the customer's page is in Slovene only (no language switch); inside the app it follows the app's language
   const { lang: appLang } = useLanguage()
   // the customer picks the language of the page (remembered on this device); inside the app it follows the app's language
-  const [publicLang, setPublicLang] = useState<'sl' | 'en'>(() => (typeof localStorage !== 'undefined' && localStorage.getItem('cfg-lang') === 'en' ? 'en' : 'sl'))
+  // the supplier sets the starting language and whether the customer may switch (kept in the theme)
+  const langCfg = configLang(rawData.company.theme)
+  const [publicLang, setPublicLang] = useState<'sl' | 'en'>(() => {
+    if (!langCfg.switch) return langCfg.lang
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('cfg-lang') : null
+    return saved === 'en' || saved === 'sl' ? saved : langCfg.lang
+  })
   const lang = mode === 'internal' ? appLang : publicLang
   const T = mode === 'internal' ? { ...TXT[lang], ...INTERNAL_TXT[lang] } : TXT[lang]
   // wood always has its natural colour first (no surcharge, the default); the other profiles do not
@@ -381,8 +394,9 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   const priceRange = (v: number) => `${money(Math.floor(v * 0.9 / 10) * 10, cur)} – ${money(Math.ceil(v * 1.1 / 10) * 10, cur)}`
 
   const builder = data?.builder ?? null
-  const bPricing = builder?.pricing ? pricingFrom({ ...builder.pricing, glass: builder.glass ?? undefined, handles: builder.handles ?? undefined, sills: builder.sills ?? undefined, shading: builder.shading ?? undefined }) : null
+  const bPricing = builder?.pricing ? pricingFrom({ ...builder.pricing, glass: builder.glass ?? undefined, handles: builder.handles ?? undefined, sills: builder.sills ?? undefined, spacers: builder.spacers ?? undefined, trims: builder.trims ?? undefined, shading: builder.shading ?? undefined }) : null
   const glassList = builder?.glass ?? [], handleList = builder?.handles ?? [], sillList = builder?.sills ?? [], shadeList = builder?.shading ?? []
+  const spacerList = builder?.spacers ?? [], trimList = builder?.trims ?? []
   const shadeColors = shadeColorsOf(builder?.shade_colors)
   const sashWidth = (n: number) => (n === 1 ? 900 : n * 650)
   const doorWidth = (n: number) => (n === 1 ? 900 : n * 700)
@@ -420,13 +434,13 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     if (!sy) return null
     const prof = {
       frame_m: Number(sy.frame_m ?? 0), sash_m: Number(sy.sash_m ?? 0), mullion_m: Number(sy.mullion_m ?? 0), bead_m: Number(sy.bead_m ?? 0),
-      frame_w: sy.frame_w, sash_w: sy.sash_w, mullion_w: sy.mullion_w,
+      frame_w: sy.frame_w, sash_w: sy.sash_w, mullion_w: sy.mullion_w, overlap_mm: sy.overlap_mm ?? undefined,
     }
     const colorPct = colorPctOf(data.builder?.colors?.[sy.material], it.colors?.out, it.colors?.in)
-    const c = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: it.glass, handleId: it.handle, sillIn: it.sills?.in, sillOut: it.sills?.out, shadeId: it.shading?.shade, screenId: it.shading?.screen, shadeBox: it.shading?.box ?? null, vent: !!it.vent })
+    const c = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: it.glass, handleId: it.handle, spacerId: it.spacer, trimId: it.trim, sillIn: it.sills?.in, sillOut: it.sills?.out, shadeId: it.shading?.shade, screenId: it.shading?.screen, shadeBox: it.shading?.box ?? null, vent: !!it.vent })
     // the profile's lowest price is for the window alone (standard glass and handle):
     // better glass, a dearer handle, sills, shading and insect screens are added on top of it
-    const win = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: glassList[0]?.id ?? it.glass, handleId: handleList[0]?.id ?? it.handle })
+    const win = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: glassList[0]?.id ?? it.glass, handleId: handleList[0]?.id ?? it.handle, spacerId: spacerList[0]?.id ?? it.spacer })
     return Math.round((Math.max(Number(sy.min_price ?? 0), win.price) + (c.price - win.price)) * 100) / 100
   }
 
@@ -631,7 +645,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
       p_items: items.map(x => x.roof
         ? { roof: x.roof, quantity: x.quantity, option_ids: [], label: x.label }
         : x.spec
-        ? { system_id: x.system_id, spec: x.spec, colors: x.colors ?? null, glass: x.glass ?? null, handle: x.handle ?? null, sills: x.sills ?? null, shading: x.shading ?? null, vent: !!x.vent, width: x.width, height: x.height, quantity: x.quantity, option_ids: x.option_ids, label: x.label }
+        ? { system_id: x.system_id, spec: x.spec, colors: x.colors ?? null, glass: x.glass ?? null, handle: x.handle ?? null, spacer: x.spacer ?? null, trim: x.trim ?? null, sills: x.sills ?? null, shading: x.shading ?? null, vent: !!x.vent, width: x.width, height: x.height, quantity: x.quantity, option_ids: x.option_ids, label: x.label }
         : { system_id: x.system_id, type_id: x.type_id, width: x.width, height: x.height, quantity: x.quantity, hinge: x.hinge, option_ids: x.option_ids, label: x.label }),
       p_note: [contact.note, withPdf ? T.pdfTaken : ''].filter(Boolean).join('\n'),
       p_services: services,
@@ -726,6 +740,9 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
       add(T.glassTitle, g ? [g.name, g.ug != null ? `Ug ${Number(g.ug).toFixed(1).replace('.', ',')} W/m²K` : null].filter(Boolean).join(', ') : null)
       const h = handleList.find(hh => hh.id === x.handle) ?? handleList[0]
       add(T.handleTitle, h ? `${h.name}${h.lockable ? ` · ${T.lockable}` : ''}` : null)
+      const spc = spacerList.find(y => y.id === x.spacer) ?? spacerList[0]
+      if (spc) add(T.spacerTitle, spc.color ? `${spc.name} (${spc.color})` : spc.name)
+      if (trimList.length) add(T.trimTitle, trimList.find(y => y.id === x.trim)?.name ?? T.none)
       if (x.vent) add(T.ventTitle, T.ventYesDesc)
       if (!full) { if (x.shading?.shade) add(T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lang)) }
       if (full) {
@@ -827,10 +844,11 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     ...(!roofSel ? ['profile'] : []),
     // outside and inside are steps of their own, so nobody mixes them up
     ...(colorList.length >= 2 ? ['colorOut', 'colorIn'] : []),
-    ...(spec && glassList.length > 1 ? ['glass'] : []),
+    ...(spec && (glassList.length > 1 || spacerList.length > 1) ? ['glass'] : []),
     ...(spec && (handleList.length > 1 || tiltSashes > 0) ? ['handle'] : []),
     ...(spec && sillList.some(x => x.side === 'outer') ? ['sillOut'] : []),
     ...(spec && sillList.some(x => x.side === 'inner') ? ['sillIn'] : []),
+    ...(spec && trimList.length > 0 ? ['trim'] : []),
     ...(spec && shadeList.length > 0 ? ['shading'] : []),
     ...(!roofSel && extraGroups.length > 0 ? ['extras'] : []),
     ...(!internal && data.options.some(isService) ? ['services'] : []),
@@ -903,6 +921,9 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   const sizeSummary = roofSel ? `${it.quantity} ${T.pcs}` : `${it.width ?? '—'} × ${it.height ?? '—'} mm${internal ? ` · ${it.quantity} ${T.pcs}` : ''}`
   const glassSummary = glassList.length ? (glassList.find(g => g.id === it.glass) ?? glassList[0]).name : ''
   const handleSummary = handleList.length ? (handleList.find(h => h.id === it.handle) ?? handleList[0]).name : ''
+  const spacerSel = spacerList.find(x => x.id === it.spacer) ?? spacerList[0]
+  const spacerName = spacerSel ? (spacerSel.color ? `${spacerSel.name} (${spacerSel.color})` : spacerSel.name) : ''
+  const trimSummary = trimList.find(x => x.id === it.trim)?.name ?? T.noTrim
   const sillsSummary = [it.sills?.in, it.sills?.out].map(id => sillList.find(x => x.id === id)?.name ?? '').filter(Boolean).join(', ') || T.noSill
   const shadingSummary = [it.shading?.shade, it.shading?.screen].map(id => shadeList.find(x => x.id === id)?.name ?? '').filter(Boolean).join(', ') || T.noShade
   // the chosen shading: a strap asks which side it hangs on, a box asks for its shape
@@ -977,13 +998,15 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
           <div className={cn('flex items-center gap-2.5 min-w-0', (stage === 'review' || stage === 'contact') && 'cursor-pointer')}
             onClick={() => { if (stage === 'review' || stage === 'contact') { setStage('config'); window.scrollTo({ top: 0 }) } }}>
             {/* only the supplier's logo; without a logo its name stands in */}
-            {data.company.logo_url
+            {demo
+              ? <Link to="/" aria-label="Fenestio" onClick={e => e.stopPropagation()} className="hover:opacity-80 transition-opacity"><AppLogo size="md" /></Link>
+              : data.company.logo_url
               ? <img src={data.company.logo_url} alt={data.company.name} className={cn('w-auto object-contain object-left', data.company.logo_size === 'l' ? 'h-16 sm:h-20 max-w-[240px] sm:max-w-[420px]' : data.company.logo_size === 's' ? 'h-7 sm:h-7 max-w-[120px] sm:max-w-[160px]' : 'h-11 sm:h-12 max-w-[180px] sm:max-w-[280px]')} />
               : <AppLogo size={data.company.logo_size === 'l' ? 'lg' : data.company.logo_size === 's' ? 'sm' : 'md'} />}
           </div>
           {/* contact as buttons (on a phone only the icons), then the language */}
           <div className="flex items-center gap-2">
-            {!internal && <PublicLangMenu lang={publicLang} setLang={l => { setPublicLang(l); try { localStorage.setItem('cfg-lang', l) } catch { /* ignore */ } }} />}
+            {!internal && langCfg.switch && <PublicLangMenu lang={publicLang} setLang={l => { setPublicLang(l); try { localStorage.setItem('cfg-lang', l) } catch { /* ignore */ } }} />}
             {/* contact shown as information, not as buttons (no link, no hover) */}
             {data.company.phone && <span title={data.company.phone}
               className="inline-flex items-center gap-2 h-10 px-3 sm:px-3.5 rounded-[10px] border border-[#eeeff1] bg-white text-sm font-medium text-gray-900 shadow-[0_1px_2px_rgba(16,24,40,0.06)] cursor-default select-text">
@@ -1296,7 +1319,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
               </>))}
 
 
-              {renderStep('glass', `${T.cGlass} ${ofN}`, glassSummary, <>
+              {renderStep('glass', `${T.cGlass} ${ofN}`, [glassSummary, spacerList.length > 1 ? spacerName : ''].filter(Boolean).join(', '), <>
 {/* glass package: cards with Ug; the first one is included */}
               {spec && glassList.length > 1 && <Sub>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1316,6 +1339,28 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                       <div className="flex justify-center py-2"><GlassIcon layers={g.layers ?? 2} size={104} /></div>
                       <div className="text-sm font-semibold text-gray-900 mt-1">{g.ug != null ? `Ug ${Number(g.ug).toFixed(1).replace('.', ',')}` : g.name}</div>
                       <div className="text-xs leading-5 text-[#5e5e5e] mt-1 flex-1">{g.ug != null ? g.name : null}{g.description ? <>{g.ug != null ? ' ' : ''}{g.description}</> : null}</div>
+                      <div className="text-sm font-medium text-gray-900 mt-2">{i === 0 ? T.included : d != null && d !== 0 ? `${d > 0 ? '+' : '−'} ${money(Math.abs(d), cur)} ${forN}` : ''}</div>
+                    </button>
+                  })}
+                </div>
+              </Sub>}
+
+              {/* spacer between the panes: the first one is included in the price */}
+              {spec && spacerList.length > 1 && <Sub>
+                <SubHead title={T.spacerTitle} hint={T.spacerHint} />
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {spacerList.map((x, i) => {
+                    const on = (spacerList.find(y => y.id === it.spacer) ?? spacerList[0]).id === x.id
+                    const d = i === 0 || !show ? null : (() => {
+                      const base = specBase({ ...it, spacer: spacerList[0].id }), p = specBase({ ...it, spacer: x.id })
+                      return base == null || p == null ? null : Math.round((p - base) * 100) / 100
+                    })()
+                    return <button key={x.id} onClick={() => update({ spacer: x.id })}
+                      className={cn('relative rounded-xl border p-3.5 text-left bg-white transition-colors flex flex-col', on ? '' : 'border-gray-200 hover:border-gray-400')}
+                      style={on ? selStyle(accent) : undefined}>
+                      {on && <SelBadge accent={accent} />}
+                      <div className="text-sm font-medium text-gray-900 pr-5">{x.color ? `${x.name} (${x.color})` : x.name}</div>
+                      <div className="text-xs leading-5 text-[#5e5e5e] mt-0.5 flex-1">{x.description}</div>
                       <div className="text-sm font-medium text-gray-900 mt-2">{i === 0 ? T.included : d != null && d !== 0 ? `${d > 0 ? '+' : '−'} ${money(Math.abs(d), cur)} ${forN}` : ''}</div>
                     </button>
                   })}
@@ -1399,6 +1444,31 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
               </Sub>}
 
               </>))}
+
+              {/* finishing strips around the window: none by default, priced over the window's perimeter */}
+              {renderStep('trim', T.cTrim, trimSummary, <>
+              {spec && trimList.length > 0 && <Sub>
+                <SubHead title="" hint={T.trimHint} />
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[null, ...trimList].map(x => {
+                    const id = x?.id ?? null
+                    const on = (it.trim ?? null) === id
+                    const none = specBase({ ...it, trim: null })
+                    const p = id && show ? specBase({ ...it, trim: id }) : null
+                    const d = p != null && none != null ? Math.round((p - none) * 100) / 100 : null
+                    const size = x ? [x.width_mm ? `${T.wide} ${x.width_mm} mm` : '', x.thickness_mm ? `${T.thick} ${x.thickness_mm} mm` : '', x.color ? `${T.colorWord} ${x.color}` : ''].filter(Boolean).join(', ') : ''
+                    return <button key={id ?? 'none'} onClick={() => update({ trim: id })}
+                      className={cn('relative rounded-xl border p-3.5 text-left bg-white transition-colors flex flex-col', on ? '' : 'border-gray-200 hover:border-gray-400')}
+                      style={on ? selStyle(accent) : undefined}>
+                      {on && <SelBadge accent={accent} />}
+                      <div className="text-sm font-medium text-gray-900 pr-5">{x ? x.name : T.noTrim}</div>
+                      <div className="text-xs leading-5 text-[#5e5e5e] mt-0.5 flex-1">{x ? [size ? size.charAt(0).toUpperCase() + size.slice(1) + '.' : '', x.description].filter(Boolean).join(' ') : T.noTrimDesc}</div>
+                      <div className="text-sm font-medium text-gray-900 mt-2">{id && d != null && d !== 0 ? `+ ${money(d, cur)}` : ''}</div>
+                    </button>
+                  })}
+                </div>
+              </Sub>}
+              </>)}
 
               {renderStep('shading', T.cShading, shadingSummary, <>
               {/* shading and insect screen, none by default */}
@@ -1788,6 +1858,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                   </>
                 })()
               )}
+              {!internal && stage === 'contact' && <button type="button" onClick={() => setAskStartOver(true)}
+                className="mt-2 w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-[#5e5e5e] hover:border-gray-400 hover:text-gray-900 transition-colors"><RotateCcw className="w-4 h-4" />{T.startOver}</button>}
             </div>
           </aside>
         </div>

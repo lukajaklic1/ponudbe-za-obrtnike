@@ -12,7 +12,25 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
 export async function offerPdfBlob(snap: OfferSnapshot, lang: 'sl' | 'en'): Promise<Blob> {
   // pictures of the windows (with sizes) for the positions from the configurator
   const drawings = await windowDrawings(snap.lines ?? []).catch(() => ({}))
-  return pdf(<OfferPdf snap={snap} lang={lang} drawings={drawings} />).toBlob()
+  const logo = await pdfLogo(snap.company?.logo_url ?? null)
+  const s = logo === (snap.company?.logo_url ?? null) ? snap : { ...snap, company: { ...snap.company, logo_url: logo } }
+  return pdf(<OfferPdf snap={s} lang={lang} drawings={drawings} />).toBlob()
+}
+
+// react-pdf can't draw SVG files: turn an SVG logo into a PNG data URL first.
+async function pdfLogo(url: string | null): Promise<string | null> {
+  if (!url || !/\.svg(\?|$)/i.test(url)) return url
+  try {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    await new Promise<void>((ok, fail) => { img.onload = () => ok(); img.onerror = () => fail(new Error('logo')); img.src = url })
+    const w = img.naturalWidth || 300, h = img.naturalHeight || 100
+    const scale = Math.max(1, 600 / w)
+    const c = document.createElement('canvas')
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale)
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+    return c.toDataURL('image/png')
+  } catch { return null }
 }
 
 export async function downloadOfferPdf(snap: OfferSnapshot, lang: 'sl' | 'en', fileName: string) {

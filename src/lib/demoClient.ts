@@ -2,7 +2,7 @@
 // project is configured in .env.local. Data lives in localStorage and is seeded
 // with a sample painting company so every screen can be clicked through.
 import { STARTER } from './starterPriceList'
-import { sampleColors, sampleGlass, sampleHandles, sampleSills, sampleShading, sampleRoofCatalog, DEFAULT_PRICING, SAMPLE_PROFILE_PRICES } from './costing'
+import { sampleColors, sampleGlass, sampleHandles, sampleSills, sampleSpacers, sampleTrims, sampleShading, sampleRoofCatalog, DEFAULT_PRICING, SAMPLE_PROFILE_PRICES } from './costing'
 import { buildSnapshot } from './offerSnapshot'
 import { lineTotal, quoteTotals } from './quoteTotals'
 
@@ -145,7 +145,7 @@ function seed(): DB {
   const colors = Object.fromEntries(['pvc', 'alu', 'wood'].map(m => [m, sampleColors()]))
   company.window_pricing = {
     ...DEFAULT_PRICING, margin_pct: 45, labour_margin_pct: 45, services_seeded: true,
-    colors, glass: sampleGlass(), handles: sampleHandles(), sills: sampleSills(), shading: sampleShading(), roof: sampleRoofCatalog(), shade_colors: [],
+    colors, glass: sampleGlass(), handles: sampleHandles(), sills: sampleSills(), spacers: sampleSpacers(), trims: sampleTrims(), shading: sampleShading(), roof: sampleRoofCatalog(), shade_colors: [],
   }
   const svc = (id: string, group_key: string, name: string, description: string, pricing: string, price: number, price_piece: number, per_item: string): Row => ({
     id, company_id: companyId, group_key, name, description, pricing, price, price_piece, per_item, is_default: false, sort_order: 0, is_active: true,
@@ -402,6 +402,8 @@ function rpc(fn: string, a: Record<string, any> = {}): { data: any; error: any }
           glass: (wp.glass ?? []).map((g: Row) => ({ ...g, cost_m2: Number(g.cost_m2 ?? 0) * mf })),
           handles: (wp.handles ?? []).map((h: Row) => ({ ...h, cost: Number(h.cost ?? 0) * mf })),
           sills: (wp.sills ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf })),
+          spacers: (wp.spacers ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf })),
+          trims: (wp.trims ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf })),
           shade_colors: wp.shade_colors ?? [],
           shading: (wp.shading ?? []).map((x: Row) => ({ ...x, cost: Number(x.cost ?? 0) * mf, fixed: Number(x.fixed ?? 0) * mf, per_w: Number(x.per_w ?? 0) * mf, per_h: Number(x.per_h ?? 0) * mf, min: r2(Number(x.min ?? 0)),
             box_bevel_cost: Number(x.box_bevel_cost ?? 0) * mf,

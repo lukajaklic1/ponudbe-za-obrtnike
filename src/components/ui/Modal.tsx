@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
@@ -20,7 +21,8 @@ export default function Modal({ open, onClose, title, children, size = 'md' }: M
 
   if (!open) return null
 
-  return (
+  // drawn on <body>, so a transformed parent (e.g. a centred form) never cuts the overlay short
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
       <div className={cn(
@@ -39,5 +41,5 @@ export default function Modal({ open, onClose, title, children, size = 'md' }: M
         <div className="px-6 py-5 overflow-y-auto">{children}</div>
       </div>
     </div>
-  )
+  , document.body)
 }

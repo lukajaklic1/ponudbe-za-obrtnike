@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-.text-label { color: #7f7f7f; }
+.text-label { color: #52525b; }
 
 /* ── Landing page animations ── */
 @keyframes fadeUp {
@@ -221,3 +221,34 @@ fieldset:disabled textarea:focus {
 
 /* demo configurator: the header sits under the demo notice bar */
 .demo-cfg header.sticky { top: var(--demo-bar, 44px); }
+
+/* The app shown inside the landing page (the CRM story) keeps the app's own type: Inter with its
+   character variants, exactly as in the app, instead of the public page's Geist. */
+.fen-public .app-ui,
+.fen-public .app-ui * {
+  font-family: 'Inter', sans-serif;
+  font-feature-settings: 'cv01', 'cv02', 'cv03', 'cv04', 'cv09', 'cv10';
+}
+
+/* fields the browser fills in itself keep our white background instead of the browser's blue */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #101112;
+  caret-color: #101112;
+  transition: background-color 9999s ease-out 0s;
+}
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset, 0 0 0 2px #eeeff1;
+}
+
+/* the quote terms editor: heading, bold and bullets look the same as on the quote */
+.terms-editor p { margin: 0; line-height: 1.5rem; }
+.terms-editor h3 { margin: 0.5rem 0 0.125rem; font-size: 0.875rem; font-weight: 600; line-height: 1.5rem; }
+.terms-editor h3:first-child { margin-top: 0; }
+.terms-editor ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
+.terms-editor li { line-height: 1.5rem; }
+.terms-editor strong, .terms-editor b { font-weight: 600; }

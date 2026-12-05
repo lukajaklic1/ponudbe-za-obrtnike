@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Select from '../components/ui/Select'
 import { Navigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { Calculator, Plus, Trash2, Check, Upload, ChevronDown, Pipette, ImagePlus, AlertTriangle } from 'lucide-react'
+import { Calculator, Plus, Trash2, Check, Upload, ChevronDown, Pipette, ImagePlus, AlertTriangle, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -15,7 +15,7 @@ import ProfileSection from '../components/ProfileSection'
 import { costWindow, layoutFor, pricingFrom, makeSpec, makeSlidingSpec, allCombos, comboKey, bandKeysFor, BAND_SHAPE, allVariants, allowedVariants, offerKey, type BuilderKind, allowedCombos, makeWallSpec, applyVariant, SAMPLE_PROFILE_PRICES, type PricingSettings, type ProfilePrices, type Offer, type WindowSpec, type BandKey } from '../lib/costing'
 import SpecDrawing from '../components/SpecDrawing'
 import RoofWindowDrawing from '../components/RoofWindowDrawing'
-import { sampleRoofCatalog, newRoofId, sampleColors, sampleGlass, sampleHandles, sampleSills, STANDARD_SILLS, newSillId, sampleShading, STANDARD_SHADING, HANDLE_COLORS, type RoofCatalog, type RoofOpening, type ProfileColor, type GlassType, type HandleType, type SillType, type ShadingType } from '../lib/costing'
+import { sampleRoofCatalog, newRoofId, sampleColors, sampleGlass, sampleHandles, sampleSills, sampleSpacers, sampleTrims, STANDARD_SILLS, newSillId, sampleShading, STANDARD_SHADING, HANDLE_COLORS, type RoofCatalog, type RoofOpening, type ProfileColor, type GlassType, type HandleType, type SillType, type ShadingType, type SpacerType, type TrimType } from '../lib/costing'
 import GlassIcon from '../components/GlassIcon'
 import HandleIcon from '../components/HandleIcon'
 import SillIcon, { SILL_MATERIALS, sillMaterialOf } from '../components/SillIcon'
@@ -45,10 +45,12 @@ interface ProfileRow {
   /** per-metre prices + visible widths in mm */
   frame_m: number | null; sash_m: number | null; mullion_m: number | null; bead_m: number | null
   frame_w: number; sash_w: number; mullion_w: number
+  /** how far the sash covers the frame opening on each side (mm) */
+  overlap_mm: number
   /** product groups the profile is used for; null = all */
   applies_to: string[] | null
 }
-const toPrices = (p: ProfileRow): ProfilePrices => ({ frame_m: p.frame_m ?? 0, sash_m: p.sash_m ?? 0, mullion_m: p.mullion_m ?? 0, bead_m: p.bead_m ?? 0, frame_w: p.frame_w, sash_w: p.sash_w, mullion_w: p.mullion_w })
+const toPrices = (p: ProfileRow): ProfilePrices => ({ frame_m: p.frame_m ?? 0, sash_m: p.sash_m ?? 0, mullion_m: p.mullion_m ?? 0, bead_m: p.bead_m ?? 0, frame_w: p.frame_w, sash_w: p.sash_w, mullion_w: p.mullion_w, overlap_mm: p.overlap_mm })
 // reference window used to compare profiles and to derive the per-m² price for the current configurator
 const REF = { template: 'double_mullion' as WindowTemplate, w: 1200, h: 1400 }
 interface OptionRow { key: string; id?: string; group_key: OptionGroup; name: string; pricing: OptionPricing; price: number | null; is_default: boolean; swatch?: string; description?: string; price_piece?: number | null; per_item?: PerItem }
@@ -79,10 +81,13 @@ function metreOrSample(x: Partial<WindowSystem> & { material: WindowMaterial }) 
     frame_m: has ? Number(x.frame_m ?? 0) : s.frame_m, sash_m: has ? Number(x.sash_m ?? 0) : s.sash_m,
     mullion_m: has ? Number(x.mullion_m ?? 0) : s.mullion_m, bead_m: has ? Number(x.bead_m ?? 0) : s.bead_m,
     frame_w: Number(x.frame_w ?? 70) || 70, sash_w: Number(x.sash_w ?? 78) || 78, mullion_w: Number(x.mullion_w ?? 82) || 82,
+    overlap_mm: Number(x.overlap_mm ?? 8),
   }
 }
 let seq = 0
 const nk = () => `o${++seq}`
+// money in the price list is shown with a comma, like the inputs
+const fmt2 = (x: number | null | undefined) => (Number(x ?? 0)).toFixed(2).replace('.', ',')
 
 /** "od N …": genitive, singular only after 1. */
 const ofOpenings = (n: number) => n === 1 ? 'načina odpiranja' : 'načinov odpiranja'
@@ -123,9 +128,9 @@ const TXT = {
     openings: 'Načini odpiranja', openFixed: 'Fiksno', openingsHint: 'Stranka v konfiguratorju za vsako krilo izbere enega od teh načinov. Cena se izračuna sama iz profila krila in okovja.',
     s1: 'Kaj ponujate?', s1hint: 'Izberite skupine izdelkov, ki jih prodajate.',
     surcharge: 'Doplačilo',
-    metrePrices: 'Nabavne cene profila na tekoči meter', frameM: 'Okvir', sashM: 'Krilo', mullionM: 'Steber / prečka', beadM: 'Pritrdilna letvica',
+    metrePrices: 'Nabavne cene profila na tekoči meter', frameM: 'Okvir', sashM: 'Krilo', mullionM: 'Steber / prečka', beadM: 'Pritrdilna letvica stekla', spacerTitle: 'Distančniki med stekli', spacerHint: 'Vpišite nabavno ceno distančnika na tekoči meter. Distančnik se računa po robu vsakega stekla, enkrat za vsako režo (pri dvoslojnem steklu enkrat, pri troslojnem dvakrat). Prvi distančnik je vključen v ceno okna, pri ostalih stranka v konfiguratorju vidi doplačilo.', spacerName: 'Distančnik, npr. TGI topli rob', spacerColorPh: 'npr. črna', spacerDescPh: 'npr. Topli rob, manj kondenza ob robu stekla.', spacerCost: 'Nabavna cena', addSpacer: 'Dodajte distančnik', colorLabel: 'Barva', trimTitle: 'Zaključne letvice', trimHint: 'Letvice, ki prekrijejo stik med okvirjem in steno. Cena se računa na tekoči meter po obodu okna (2 × širina + 2 × višina). Privzeto niso vključene, stranka jih doda v konfiguratorju.', trimName: 'Letvica, npr. Ravna letvica 40 mm', trimWidth: 'Širina', trimThick: 'Debelina', trimColorPh: 'npr. bela', trimCost: 'Nabavna cena', addTrim: 'Dodajte letvico',
     widths: 'Pogledne širine profilov', frameW: 'Okvir', sashW: 'Krilo', mullionW: 'Steber',
-    s3: 'Delo, odrez in marža', s3hint: 'Pri delu vpišite svoje stroške brez marže. Za okvir in za vsako krilo vpišete fiksni strošek, ki je enak pri vsakem kosu (priprava, vgradnja okovja, nastavitev), in strošek na tekoči meter, ki raste z velikostjo (razrez, varjenje, čiščenje spojev). Prečke se štejejo k okvirju. Česar ne potrebujete, pustite na 0. Odrez je delež profila, ki ob rezanju gre v izgubo. Marža na material se doda na profile, okovje, steklo, kljuke, police in senčila, marža na delo pa na strošek dela. Storitvam v naslednjih točkah se ne prišteje, ker zanje vpišete prodajne cene.',
+    s3: 'Delo, odrez in marža', s3hint: '',
     hasStrap: 'Dviguje se s trakom (stran traku izbere stranka)',
     hasBox: 'Ima omarico na steni (obliko izbere stranka)',
     bevelCost: 'Doplačilo za prisekano omarico', bevelCostHint: 'Nabavna cena razlike med prisekano in kvadratno omarico. Pustite 0, če doplačila ni.',
@@ -187,7 +192,7 @@ const TXT = {
     exWindow: 'Okovje okna', exTiltSash: 'Okovje pasivnega krila', exTtSash: 'Okovje krila odpiranje in kip',
     exWords2: (fw: string, ov: string, per: string, tilt: string, tt: string, tot: string) => `Okno nima stebra, zato se od širine odšteje le okvir na obeh straneh (${fw} mm), preostanek si delita krili; od višine se odšteje okvir zgoraj in spodaj. Krilo je na vsaki strani za ${ov} mm večje od odprtine, ker prekriva okvir, zato ima vsako krilo obseg ${per} m. Levo krilo je pasivno: nima kljuke, zaklene se z zapahi in se odpre šele za desnim. Okovje se izračuna za vsako krilo posebej po cenah njegovega načina odpiranja: pasivno krilo ${tilt} €, krilo odpiranje in kip ${tt} €. Okovje celega okna je vsota obeh, ${tot} €. To je strošek, marža se doda na celotno okno.`, exFormulaL: 'Okovje krila', exPerM: 'doplačilo na meter', exPerimeter: 'obseg krila', exSash: 'Krilo', exHw: 'Okovje krila',
     exWords: (fx: string, pm: string, per: string, tot: string) => `Vsako krilo dobi fiksno doplačilo ${fx} €, nato se za vsak meter obsega krila prišteje še ${pm} €. Krilo z obsegom ${per} m ima tako okovje v vrednosti ${tot} €. Dvokrilno okno ima dve krili, zato se okovje izračuna za vsako krilo posebej in sešteje. Znesek je strošek; marža se doda na celotno okno.`, hwIntro: 'Vnesite dodatne stroške, povezane z okovjem. Nastavite lahko fiksno doplačilo na krilo ter dodatno plačilo na tekoči meter obsega krila. Vnašajte samo stroškovne cene, ki bodo dodane k nabavnim cenam profilov. Marža se doda na koncu na celotno okno.', perSash: 'krilo', hwOpening: 'Način odpiranja', hwFixed: 'Fiksno doplačilo na krilo', hwPerM: 'Doplačilo na tekoči meter obsega krila', hwHint: 'Okovje krila = fiksni znesek + cena × obseg krila. Primer: krilo 130 × 150 cm ima obseg 5,6 m, pri 20 € + 1 €/tm je okovje 25,60 €. Pasivno krilo je drugo krilo dvokrilnega okna brez stebrička (brez kljuke).', hw: { tilt_turn: 'Odpiranje in kip', turn: 'Samo odpiranje', tilt: 'Samo kip', passive: 'Pasivno krilo brez kljuke', slide_window: 'Drsno okno', slide: 'Nagibno-drsna stena', lift_slide: 'Dvižno-drsna stena' },
-    glassM2: 'Osnovno steklo', labourWindow: 'Fiksno na okvir', labourFrameM: 'Na tekoči meter okvirja', labourSash: 'Fiksno na krilo', labourSashM: 'Na tekoči meter krila', labourParts: 'Deli', labourField: 'Na fiksno polje (nadsvetloba, spodnji del)', labourBar: 'Na prečko ali steber', labourWhole: 'Okno', labourM2: 'Na kvadratni meter okna', labourGroup: 'Stroški dela brez marže', labourFrame: 'Okvir', labourSashes: 'Krila', marginGroup: 'Izmet in marža', waste: 'Delež izmeta pri odrezu profilov', margin: 'Marža na material okna', labourMargin: 'Marža na delo', bothSides: 'Barva obojestransko',
+    glassM2: 'Osnovno steklo', labourWindow: 'Koliko znaša vaš fiksni strošek na okvir?', labourFrameM: 'Koliko znaša vaš variabilni strošek na tekoči meter okvira?', labourSash: 'Koliko znaša vaš fiksni strošek na posamezno krilo?', labourSashM: 'Koliko znaša vaš strošek na tekoči meter krila?', labourParts: 'Deli', labourField: 'Koliko znaša vaš fiksni strošek za vsako steklo, ki se ne odpira?', labourBar: 'Koliko znaša vaš strošek na prečko ali steber?', labourWhole: 'Okno', labourM2: 'Koliko znaša vaš strošek na kvadratni meter okna?', labourGroup: 'Stroški dela brez marže', labourExFrame: (f: string, m: string, t: string) => `Primer: Če je fiksni strošek ${f} € in variabilni ${m} € na meter, je pri okvirju dolgem 4 m skupni strošek ${t} €.`, labourHint: 'Vpišite vaše fiksne in variabilne stroške za vsak posamezni del okna. Fiksni stroški se računajo na enoto, variabilni pa po tekočem metru. Če sta nastavljena fiksni in variabilni strošek, se stroška seštejeta, torej vsota fiksnega stroška in variabilnega stroška glede na število tekočih metrov okna.', labourFrame: 'Okvir', labourSashes: 'Krila', marginGroup: 'Izmet in marža', waste: 'Delež izmeta pri odrezu profilov', wasteHint: 'Delež kupljenega profila, ki pri rezanju ostane kot odpadek.', marginHint: 'Dodatek na nabavno ceno profilov, okovja, stekla, kljuk, polic in senčil. Pri 45 % marži in nabavni ceni profila 100 € je prodajna cena 145 €.', labourMarginHint: 'Dodatek na stroške dela iz zgornjih polj. Pri 45 % marži in stroških dela 100 € je prodajna cena 145 €.', margin: 'Marža na material okna', labourMargin: 'Marža na delo', bothSides: 'Barva obojestransko',
     calc: 'Kalkulacija', cost: 'Strošek', marginLine: 'Marža na material', labourMarginLine: 'Marža na delo', windowPrice: 'Cena okna',
     s4: 'V katerih barvah so profili?', s4hint: 'Za vsak material izberite barve, ki jih ponujate. Doplačilo v % se prišteje k ceni profilov.',
     colorCount: (n: number) => `${n} ${n % 100 === 1 ? 'barva' : n % 100 === 2 ? 'barvi' : n % 100 === 3 || n % 100 === 4 ? 'barve' : 'barv'}`, showColors: 'Barve',
@@ -195,13 +200,13 @@ const TXT = {
     s2: 'Iz katerih materialov so okna, ki jih ponujate?', s2hint: 'Izberite materiale ter pod vsakim kreirajte profile, ki jih ponujate. Za vsak profil vpišite nabavne cene na tekoči meter ter najnižjo ceno okna v primeru manjših oken.',
     matName: 'Naziv profila', matNamePh: 'npr. PVC 82 mm, 7 komor', perM2: 'Cena na m²', minPrice: 'Najnižja cena okna',
     description: 'Opis za stranko', descriptionPh: 'npr. Uw do 0,75 W/m²K, primerno za pasivne hiše', addProfile: 'Dodaj profil', removeProfile: 'Odstrani profil', removeTitle: 'Odstranim profil?', removeItemTitle: 'Res želite odstraniti?', removeItemMsg: (n: string) => n.trim() ? `»${n.trim()}« bo odstranjeno, ko naslednjič shranite konfigurator.` : 'Vrstica bo odstranjena iz cenika, ko naslednjič shranite cenik.', photoRemoveMsg: (n: string) => `Slika profila »${n}« bo takoj odstranjena.`,
-    removeMsg: (n: string) => `Profil »${n}« bo dokončno odstranjen iz cenika šele, ko shranite cenik. Poslane ponudbe ostanejo nespremenjene.`, minTitle: 'Najnižja prodajna cena okna brez DDV', minHint: 'Določite najnižjo prodajno ceno okna. Če je izračunana cena manjšega okna nižja, se upošteva ta cena.',
-    metrePricesHint: 'Vpišite nabavne cene profilov na tekoči meter brez DDV.', widthsHint: 'Kolikšen del profila se vidi. Iz tega se izračuna velikost stekla.', usedFor: 'Uporablja se za', usedForTitle: 'Pri katerih izdelkih ponujate ta profil?', usedForHint: 'Profil bo stranki na voljo samo pri izbranih skupinah, po navedenih cenah.', colProfile: 'Profil', colFrame: 'Okvir €/m', colSash: 'Krilo €/m', colMullion: 'Steber €/m', colBead: 'Letvica €/m', colUsedFor: 'Uporablja se za', allProducts: 'Vsi izdelki', noProducts: 'Nikjer', editProfile: 'Uredi', showProfiles: 'Profili',
+    removeMsg: (n: string) => `Profil »${n}« bo dokončno odstranjen iz cenika šele, ko shranite cenik. Poslane ponudbe ostanejo nespremenjene.`, minTitle: 'Najnižja prodajna cena okna brez DDV', minHint: 'Določite najnižjo prodajno ceno okna, ki uporablja ta profil. Če je izračunana končna cena manjšega okna nižja, se upošteva ta cena.',
+    metrePricesHint: 'Vpišite nabavne cene profilov na tekoči meter brez DDV.', widthsHint: 'Pogledna širina je širina profila, kot jo vidite na oknu od spredaj, v milimetrih. Iz teh širin aplikacija pri vsakem oknu sama izračuna velikost kril in stekla, zato jih vpišete samo enkrat za vsak profil. Okvir in krilo se odštejeta na vseh štirih straneh, steber pa enkrat za vsak steber.', frameWHint: 'Razdalja od zunanjega roba okvirja do notranje svetle odprtine.', sashWHint: 'Razdalja od zunanjega roba krila do stekla.', mullionWHint: 'Celotna širina stebra ali prečke med dvema kriloma.', showExample: 'Prikaži primer', overlapW: 'Prekrivanje krila', overlapWHint: 'Za koliko krilo na vsaki strani prekrije okvir. Običajno znaša 6 do 10 mm.', exWidthsTitle: (w: number, h: number) => `Primer: okno ${w} × ${h} mm z enim krilom`, exColPart: 'Del okna', exColWidth: 'Širina (mm)', exColHeight: 'Višina (mm)', exArea: (m: string) => `Površina stekla: ${m} m²`, exStep1: 'Svetla odprtina v okvirju', exStep2: (ov: number) => `Krilo (prekrivanje ${ov} mm)`, exStep3: 'Vidni del stekla', exStep4: (r: number) => `Steklo (${r} mm v utor na vsaki strani)`, exWidthsNote: (mw: number) => `Pri oknu z več krili se od svetle odprtine odšteje še ${mw} mm za vsak steber, preostanek se razdeli med krila. Pri fiksnem delu ni krila, zato je steklo enako svetli odprtini, povečani za utor. Utor stekla nastavite v koraku Steklo.`, usedFor: 'Uporablja se za', usedForTitle: 'Pri katerih izdelkih ponujate ta profil?', usedForHint: 'Profil bo stranki na voljo samo pri izbranih skupinah, po navedenih cenah.', colProfile: 'Profil', colFrame: 'Okvir €/m', colSash: 'Krilo €/m', colMullion: 'Steber €/m', colBead: 'Pritrdilna letvica €/m', colUsedFor: 'Uporablja se za', allProducts: 'Vsi izdelki', noProducts: 'Nikjer', editProfile: 'Uredi', showProfiles: 'Profili',
     profileCount: (n: number) => `${n} ${n % 100 === 1 ? 'profil' : n % 100 === 2 ? 'profila' : n % 100 === 3 || n % 100 === 4 ? 'profili' : 'profilov'}`,
     priceLine: (f: string, s2: string, m2: string) => `okvir ${f}/m · krilo ${s2}/m · vmesnik ${m2}/m`,
     profilesLine: (names: string) => `Profili: ${names}`, noProfile: 'Za to skupino ni izbran noben profil. Dodajte ga v koraku 3.', isBase: 'Osnovni profil', moreThan: (pct: number, base: string) => `${pct}% dražji od profila ${base}`, photo: 'Naloži sliko', photoChange: 'Zamenjaj sliko', photoRemove: 'Odstrani sliko', photoHint: 'Prerez ali fotografija profila. Brez slike se prikaže risba.',
     add: 'Dodaj', name: 'Naziv', price: 'Cena', dflt: 'Privzeto', quick: 'Hitro dodaj:', remove: 'Odstrani',
-    save: 'Shrani', saved: 'Shranjeno', unsaved: 'Spremembe niso shranjene',
+    save: 'Shrani', saved: 'Shranjeno', unsaved: 'Spremembe niso shranjene', saveProfile: 'Shrani profil', nameNeeded: 'Vpišite naziv profila, potem ga lahko shranite.',
     example: 'Primer', exampleText: (shape: string, mat: string, price: string) => `${shape}, ${mat}, 1200 × 1400 mm: ${price}`,
     preview: 'Predogled cene', live: 'v živo', width: 'Širina', height: 'Višina', totalNet: 'Skupaj brez DDV', previewHint: 'Vključene so privzete izbire. Tako bo stranka videla ceno v konfiguratorju.',
   },
@@ -239,9 +244,9 @@ const TXT = {
     openings: 'Opening types', openFixed: 'Fixed', openingsHint: 'In the configurator the customer picks one of these for every sash. The price follows from the sash profile and hardware.',
     s1: 'What do you offer?', s1hint: 'Select the product groups you sell.',
     surcharge: 'Surcharge',
-    metrePrices: 'Purchase price of the profile per metre', frameM: 'Frame', sashM: 'Sash', mullionM: 'Mullion / transom', beadM: 'Glazing bead',
+    metrePrices: 'Purchase price of the profile per metre', frameM: 'Frame', sashM: 'Sash', mullionM: 'Mullion / transom', beadM: 'Glazing bead (holds the glass)', spacerTitle: 'Spacers between the panes', spacerHint: 'Enter the purchase price of the spacer per metre. It is counted along the edge of every pane, once for each gap (once for double glass, twice for triple). The first spacer is included in the window price; for the others the customer sees the surcharge.', spacerName: 'Spacer, e.g. TGI warm edge', spacerColorPh: 'e.g. black', spacerDescPh: 'e.g. Warm edge spacer, less condensation at the glass edge.', spacerCost: 'Purchase price', addSpacer: 'Add spacer', colorLabel: 'Colour', trimTitle: 'Finishing strips', trimHint: 'Strips that cover the joint between the frame and the wall. Priced per metre over the window perimeter (2 × width + 2 × height). Not included by default; the customer adds them in the configurator.', trimName: 'Strip, e.g. Flat strip 40 mm', trimWidth: 'Width', trimThick: 'Thickness', trimColorPh: 'e.g. white', trimCost: 'Purchase price', addTrim: 'Add strip',
     widths: 'Visible widths frame / sash / mullion', frameW: 'Frame', sashW: 'Sash', mullionW: 'Mullion',
-    s3: 'Labour, waste and margin', s3hint: 'For labour enter your own costs without margin. For the frame and for every sash enter a fixed cost that is the same for every piece (preparation, fitting hardware, adjusting) and a cost per metre that grows with the size (cutting, welding, cleaning the joints). Mullions count with the frame. Leave at 0 what you do not need. Waste is the share of the profile lost when cutting. The material margin goes on the profiles, hardware, glass, handles, sills and shading, the labour margin on the labour cost. Neither is added to the services in the next steps, because you enter sale prices for them.',
+    s3: 'Labour, waste and margin', s3hint: '',
     hasStrap: 'Pulled by a strap (the customer picks the side)',
     hasBox: 'Has a box on the wall (the customer picks its shape)',
     bevelCost: 'Surcharge for a bevelled box', bevelCostHint: 'Purchase price of the difference between a bevelled and a square box. Leave it at 0 when there is no surcharge.',
@@ -303,7 +308,7 @@ const TXT = {
     exWindow: 'Hardware of the window', exTiltSash: 'Passive sash hardware', exTtSash: 'Tilt & turn sash hardware',
     exWords2: (fw: string, ov: string, per: string, tilt: string, tt: string, tot: string) => `The window has no mullion, so only the frame on both sides (${fw} mm) is taken off the width and the sashes share the rest; the frame top and bottom is taken off the height. A sash is ${ov} mm larger than its opening on every side because it overlaps the frame, so each sash has a ${per} m perimeter. The left sash is passive: no handle, locked with bolts, it opens only after the right one. The hardware is worked out per sash with the prices of its opening: passive sash ${tilt} €, tilt & turn sash ${tt} €. The window's hardware is the sum, ${tot} €. This is a cost; the margin is added to the whole window.`, exFormulaL: 'Sash hardware', exPerM: 'amount per metre', exPerimeter: 'sash perimeter', exSash: 'Sash', exHw: 'Sash hardware',
     exWords: (fx: string, pm: string, per: string, tot: string) => `Every sash gets the fixed amount of ${fx} €, then ${pm} € for every metre of its perimeter. A sash with a ${per} m perimeter therefore has hardware worth ${tot} €. A double window has two sashes, so the hardware is worked out per sash and added up. The amount is a cost; the margin is added to the whole window.`, hwIntro: 'Enter the additional costs of the hardware. You can set a fixed amount per sash and an extra amount per metre of the sash perimeter. Enter cost prices only; they are added to the purchase prices of the profiles. The margin is added to the whole window at the end.', perSash: 'sash', hwOpening: 'Opening', hwFixed: 'Fixed', hwPerM: 'Per metre of sash perimeter', hwHint: 'Sash hardware = fixed amount + price × sash perimeter. Example: a 130 × 150 cm sash has a 5.6 m perimeter; at 20 € + 1 €/m the hardware is 25.60 €. A passive sash is the second sash of a double window without a mullion (no handle).', hw: { tilt_turn: 'Tilt & turn', turn: 'Turn only', tilt: 'Tilt only', passive: 'Passive sash (no handle)', slide_window: 'Sliding window', slide: 'Tilt and slide wall', lift_slide: 'Lift & slide wall' },
-    glassM2: 'Base glass', labourWindow: 'Fixed per frame', labourFrameM: 'Per metre of frame', labourSash: 'Fixed per sash', labourSashM: 'Per metre of sash', labourParts: 'Parts', labourField: 'Per fixed field (top light, bottom panel)', labourBar: 'Per transom or mullion', labourWhole: 'Window', labourM2: 'Per m² of the window', labourGroup: 'Labour costs without margin', labourFrame: 'Frame', labourSashes: 'Sashes', marginGroup: 'Waste and margin', waste: 'Share of profile wasted when cutting', margin: 'Margin on the window material', labourMargin: 'Margin on labour', bothSides: 'Colour both sides',
+    glassM2: 'Base glass', labourWindow: 'How much is your fixed cost per frame?', labourFrameM: 'How much is your variable cost per metre of frame?', labourSash: 'How much is your fixed cost per individual sash?', labourSashM: 'How much is your cost per metre of sash?', labourParts: 'Parts', labourField: 'How much is your cost for each pane that does not open?', labourBar: 'How much is your cost per transom or mullion?', labourWhole: 'Window', labourM2: 'How much is your cost per m² of the window?', labourGroup: 'Labour costs without margin', labourExFrame: (f: string, m: string, t: string) => `Example: if the fixed cost is ${f} € and the variable cost is ${m} € per metre, a frame 4 m long costs ${t} € in total.`, labourHint: 'Enter your fixed and variable costs for each part of the window. Fixed costs are charged per piece, variable costs per metre. If both are set, they are added together: the fixed cost plus the variable cost for the metres of the window.', labourFrame: 'Frame', labourSashes: 'Sashes', marginGroup: 'Waste and margin', waste: 'Share of profile wasted when cutting', wasteHint: 'The share of the bought profile that is left as offcut when cutting.', marginHint: 'Added on top of the purchase price of profiles, hardware, glass, handles, shelves and shading. At a 45 % margin and a profile purchase price of 100 €, the sale price is 145 €.', labourMarginHint: 'Added on top of the labour costs above. At a 45 % margin and labour costs of 100 €, the sale price is 145 €.', margin: 'Margin on the window material', labourMargin: 'Margin on labour', bothSides: 'Colour both sides',
     calc: 'Costing', cost: 'Cost', marginLine: 'Material margin', labourMarginLine: 'Labour margin', windowPrice: 'Window price',
     s4: 'Which colours are the profiles in?', s4hint: 'Choose the colours you offer for every material. The % surcharge is added to the profile price.',
     colorCount: (n: number) => `${n} ${n === 1 ? 'colour' : 'colours'}`, showColors: 'Colours',
@@ -311,13 +316,13 @@ const TXT = {
     s2: 'Which materials are your windows made of?', s2hint: 'Select the materials and create the profiles you offer under each. For every profile enter the purchase prices per metre and the minimum price of a window for smaller windows.',
     matName: 'Profile name', matNamePh: 'e.g. PVC 82 mm, 7 chambers', perM2: 'Price per m²', minPrice: 'Minimum window price',
     description: 'Description for customers', descriptionPh: 'e.g. Uw up to 0.75 W/m²K, passive-house ready', addProfile: 'Add profile', removeProfile: 'Remove profile', removeTitle: 'Remove the profile?', removeItemTitle: 'Remove it?', removeItemMsg: (n: string) => n.trim() ? `"${n.trim()}" is removed the next time you save the configurator.` : 'The row is removed from the price list the next time you save the price list.', photoRemoveMsg: (n: string) => `The picture of profile "${n}" is removed right away.`,
-    removeMsg: (n: string) => `Profile "${n}" is permanently removed from the price list only when you save it. Sent quotes stay as they are.`, minTitle: 'Minimum sale price of a window excl. VAT', minHint: 'Set the lowest sale price of a window. If the calculated price of a smaller window is lower, this price is used.',
-    metrePricesHint: 'Enter the purchase prices of the profiles per metre, excl. VAT.', widthsHint: 'How much of the profile is visible. The glass size follows from it.', usedFor: 'Used for', usedForTitle: 'For which products do you offer this profile?', usedForHint: 'Customers get the profile only for the selected groups, at these prices.', colProfile: 'Profile', colFrame: 'Frame €/m', colSash: 'Sash €/m', colMullion: 'Mullion €/m', colBead: 'Bead €/m', colUsedFor: 'Used for', allProducts: 'All products', noProducts: 'Nowhere', editProfile: 'Edit', showProfiles: 'Profiles',
+    removeMsg: (n: string) => `Profile "${n}" is permanently removed from the price list only when you save it. Sent quotes stay as they are.`, minTitle: 'Minimum sale price of a window excl. VAT', minHint: 'Set the lowest sale price of a window that uses this profile. If the calculated final price of a smaller window is lower, this price is used.',
+    metrePricesHint: 'Enter the purchase prices of the profiles per metre, excl. VAT.', widthsHint: 'The visible width is how wide the profile looks from the front, in millimetres. From these widths the app works out the sashes and the glass of every window, so you enter them only once per profile. The frame and the sash are taken off on all four sides, the mullion once for every mullion.', frameWHint: 'The distance from the outer edge of the frame to the inner clear opening.', sashWHint: 'The distance from the outer edge of the sash to the glass.', mullionWHint: 'The full width of a mullion or transom between two sashes.', showExample: 'Show example', overlapW: 'Sash overlap', overlapWHint: 'How far the sash covers the frame on each side. Usually 6 to 10 mm.', exWidthsTitle: (w: number, h: number) => `Example: a ${w} × ${h} mm window with one sash`, exColPart: 'Part of the window', exColWidth: 'Width (mm)', exColHeight: 'Height (mm)', exArea: (m: string) => `Glass area: ${m} m²`, exStep1: 'Clear opening in the frame', exStep2: (ov: number) => `Sash (overlap ${ov} mm)`, exStep3: 'Visible glass', exStep4: (r: number) => `Glass (${r} mm into the rebate on each side)`, exWidthsNote: (mw: number) => `In a window with several sashes, ${mw} mm is also taken off the clear opening for every mullion and the rest is split between the sashes. A fixed part has no sash, so its glass is the clear opening plus the rebate. The glass rebate is set in the Glass step.`, usedFor: 'Used for', usedForTitle: 'For which products do you offer this profile?', usedForHint: 'Customers get the profile only for the selected groups, at these prices.', colProfile: 'Profile', colFrame: 'Frame €/m', colSash: 'Sash €/m', colMullion: 'Mullion €/m', colBead: 'Bead €/m', colUsedFor: 'Used for', allProducts: 'All products', noProducts: 'Nowhere', editProfile: 'Edit', showProfiles: 'Profiles',
     profileCount: (n: number) => `${n} ${n === 1 ? 'profile' : 'profiles'}`,
     priceLine: (f: string, s2: string, m2: string) => `frame ${f}/m · sash ${s2}/m · mullion ${m2}/m`,
     profilesLine: (names: string) => `Profiles: ${names}`, noProfile: 'No profile is selected for this group. Add one in step 3.', isBase: 'Base profile', moreThan: (pct: number, base: string) => `${pct}% dearer than profile ${base}`, photo: 'Upload picture', photoChange: 'Replace picture', photoRemove: 'Remove picture', photoHint: 'Cross-section or photo of the profile. Without one a drawing is shown.',
     add: 'Add', name: 'Name', price: 'Price', dflt: 'Default', quick: 'Quick add:', remove: 'Remove',
-    save: 'Save', saved: 'Saved', unsaved: 'Unsaved changes',
+    save: 'Save', saved: 'Saved', unsaved: 'Unsaved changes', saveProfile: 'Save profile', nameNeeded: 'Enter the profile name, then you can save it.',
     example: 'Example', exampleText: (shape: string, mat: string, price: string) => `${shape}, ${mat}, 1200 × 1400 mm: ${price}`,
     preview: 'Price preview', live: 'live', width: 'Width', height: 'Height', totalNet: 'Total excl. VAT', previewHint: 'Default choices are included. This is the price the customer sees in the configurator.',
   },
@@ -375,7 +380,11 @@ function sectionsFor(lang: 'sl' | 'en'): Section[] {
   ]
 }
 
-export default function PriceListSetupPage() {
+/** Used by the onboarding: show only some steps of the price list, without the page header and save bar. */
+export interface PriceListEmbed { steps: number[]; saveRef: { current: (() => Promise<boolean>) | null } }
+const StepsShown = createContext<number[] | null>(null)
+
+export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed } = {}) {
   const { company, hasPerm, loading: permLoading } = useCompany()
   const { lang } = useLanguage()
   const T = TXT[lang]
@@ -399,6 +408,8 @@ export default function PriceListSetupPage() {
   const [variantTab, setVariantTab] = useState<Record<string, string>>({})
   const [openMat, setOpenMat] = useState<Record<string, boolean>>({})
   const [openProf, setOpenProf] = useState<Record<string, boolean>>({})
+  // the worked example under the profile widths: shown until the user hides it
+  const [hideWidthsEx, setHideWidthsEx] = useState(false)
   const [profileToRemove, setProfileToRemove] = useState<ProfileRow | null>(null)
   /** any other row with a bin: asks first, then removes (saved with the price list) */
   const [pendingRemove, setPendingRemove] = useState<{ name: string; run: () => void; msg?: string } | null>(null)
@@ -434,8 +445,9 @@ export default function PriceListSetupPage() {
         min_height: row?.min_height ?? 400, max_height: row?.max_height ?? st?.max_height ?? (isDoor(tpl) ? 2500 : 1800),
       }
     }))
-    setProfiles(sys.filter(x => (MATERIALS as string[]).includes(x.material)).map(x => ({
-      key: nk(), id: x.id, material: x.material, name: x.name, description: x.description ?? '',
+    // a profile keeps its key across a reload, so an open editor stays open after "Shrani profil"
+    setProfiles(prev => sys.filter(x => (MATERIALS as string[]).includes(x.material)).map(x => ({
+      key: prev.find(p => p.id === x.id)?.key ?? nk(), id: x.id, material: x.material, name: x.name, description: x.description ?? '',
       min: Number(x.min_price ?? 0) || null, image_url: x.image_url ?? null, applies_to: x.applies_to ?? null,
       // profiles without metre prices yet start from the sample prices of their material
       ...metreOrSample(x),
@@ -450,6 +462,8 @@ export default function PriceListSetupPage() {
       if (!pr.glass?.length) pr.glass = sampleGlass(pr.glass_m2)
       if (!pr.handles?.length) pr.handles = sampleHandles()
       if (!pr.sills?.length) pr.sills = sampleSills()
+      if (!pr.spacers?.length) pr.spacers = sampleSpacers()
+      if (!pr.trims) pr.trims = sampleTrims()
       if (!pr.shading?.length) pr.shading = sampleShading()
       // 'per piece' is no longer offered: it is the same as per window with only a fixed amount
       pr.shading = pr.shading.map(x => x.unit === 'piece' ? { ...x, unit: 'm2', fixed: (x.fixed ?? 0) + x.cost, cost: 0 } : x)
@@ -510,7 +524,7 @@ export default function PriceListSetupPage() {
               <div className="space-y-5">
               {/* every window type is a row; its openings open right underneath it */}
               <div>
-                <div className="text-xs font-medium text-[#7f7f7f] mb-2">{T.sashCount}</div>
+                <div className="text-xs font-medium text-[#6b6b6b] mb-2">{T.sashCount}</div>
                 <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
                   {[1, 2, 3].map(n => {
                     const ok = offerKey(n, kind)
@@ -527,13 +541,13 @@ export default function PriceListSetupPage() {
                     return <div key={n} className={cn(on ? 'bg-white' : 'bg-gray-50/60')}>
                       <div className="flex items-center gap-4 px-4 py-3">
                         <button type="button" disabled={!canEdit} onClick={() => setSashList(on ? sashList.filter(x => x !== n) : [...sashList, n].sort())}
-                          className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', on ? 'bg-[#266df0] border-[#266df0]' : 'border-gray-300 bg-white')}>
+                          className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', on ? 'bg-[#101112] border-[#101112]' : 'border-gray-300 bg-white')}>
                           {on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
                         </button>
                         <RowPic spec={makeSpec(n, 'none', 'none', 'fixed')} width={door ? drawW : n === 1 ? 1200 : 500 * n + 200} height={rowH} />
                         <div className="flex-1 min-w-0">
                           <div className={cn('text-sm font-medium', on ? 'text-gray-900' : 'text-gray-500')}>{door ? T.nDoor(n) : T.nSash(n)}</div>
-                          {on && <div className="text-xs font-medium text-[#7f7f7f] mt-0.5">{T.rowSummary(bandsPicked.length, onCount, variants.length, bandKeys.length)}</div>}
+                          {on && <div className="text-xs font-medium text-[#6b6b6b] mt-0.5">{T.rowSummary(bandsPicked.length, onCount, variants.length, bandKeys.length)}</div>}
                         </div>
                         {on && <button type="button" onClick={() => { setOpenSash(open ? null : ok); setVariantTab({}) }}
                           className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-100 transition-colors">
@@ -557,13 +571,13 @@ export default function PriceListSetupPage() {
                                 return <div key={k} className={cn(sel ? 'bg-white' : 'bg-gray-50/60')}>
                                   <div className="flex items-center gap-4 px-4 py-3">
                                     <button type="button" disabled={!canEdit} onClick={() => setBands(sel ? bandsPicked.filter(x => x !== k) : [...bandsPicked, k])}
-                                      className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', sel ? 'bg-[#266df0] border-[#266df0]' : 'border-gray-300 bg-white')}>
+                                      className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', sel ? 'bg-[#101112] border-[#101112]' : 'border-gray-300 bg-white')}>
                                       {sel && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
                                     </button>
                                     <RowPic spec={makeSpec(n, BAND_SHAPE[k][0], BAND_SHAPE[k][1], 'fixed')} width={drawW} height={rowH} slim={false} />
                                     <div className="flex-1 min-w-0">
                                       <div className={cn('text-sm font-medium', sel ? 'text-gray-900' : 'text-gray-500')}>{T.bandLabel[k]}</div>
-                                      {sel && <div className="text-xs font-medium text-[#7f7f7f] mt-0.5">{T.versionsCount(onN, list.length)}</div>}
+                                      {sel && <div className="text-xs font-medium text-[#6b6b6b] mt-0.5">{T.versionsCount(onN, list.length)}</div>}
                                     </div>
                                     {sel && <button type="button" onClick={() => setVariantTab(t => ({ ...t, [ok]: isOpen ? '' : k }))}
                                       className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-100 transition-colors">
@@ -585,7 +599,7 @@ export default function PriceListSetupPage() {
                                               const vs = !off.includes(v.key)
                                               return <button key={v.key} type="button" disabled={!canEdit} onClick={() => setOff(vs ? [...off, v.key] : off.filter(x => x !== v.key))}
                                                 className={cn('relative rounded-lg border p-3 flex items-center justify-center h-[190px] transition-colors', vs ? SEL_ON : SEL_OFF)}>
-                                                {vs && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#266df0] text-white flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>}
+                                                {vs && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>}
                                                 <span className={cn(!vs && 'opacity-40')}><SpecDrawing spec={applyVariant(makeSpec(n), v)} width={drawW} height={door ? 2300 : 1400} size={door ? 160 : n > 2 ? 170 : 150} photo className="max-w-full h-auto" /></span>
                                               </button>
                                             })}
@@ -618,9 +632,11 @@ export default function PriceListSetupPage() {
   const money = (n: number | null) => (n ?? 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (cur === 'EUR' ? '€' : cur)
   /** "Profili: PVC 76, PVC 82" at the top of a product group in step 2 (or a warning when none) */
   const groupProfiles = (g: string) => {
+    // the guided set-up asks for profiles in the next step, so the line (or warning) would only confuse here
+    if (embed) return null
     const list = profilesFor(g)
     return list.length
-      ? <p className="text-xs font-medium text-[#7f7f7f] mb-3">{T.profilesLine(list.map(p => p.name || L.materials[p.material]).join(', '))}</p>
+      ? <p className="text-xs font-medium text-[#6b6b6b] mb-3">{T.profilesLine(list.map(p => p.name || L.materials[p.material]).join(', '))}</p>
       : <p className="text-xs font-medium mb-3 rounded-lg px-2.5 py-1.5 inline-block" style={{ color: '#8a6100', backgroundColor: '#fef3cd' }}>{T.noProfile}</p>
   }
   // short line on a closed fold: how many window types and opening layouts are offered
@@ -647,8 +663,13 @@ export default function PriceListSetupPage() {
   function toggleMaterial(m: WindowMaterial) {
     const on = !matOn[m]
     setMatOn(x => ({ ...x, [m]: on }))
-    // switching a material on for the first time starts it with one profile
-    if (on && !profiles.some(p => p.material === m)) setProfiles(xs => [...xs, newProfile(m)])
+    // switching a material on starts it with one profile (the first time) and opens its first profile for editing
+    if (on) {
+      let first = profiles.find(p => p.material === m)
+      if (!first) { first = newProfile(m); const p = first; setProfiles(xs => [...xs, p]) }
+      const key = first.key
+      setOpenProf(o => ({ ...o, [key]: true }))
+    }
     touch()
   }
   function addProfile(m: WindowMaterial) { const p = newProfile(m); setProfiles(xs => [...xs, p]); setOpenProf(o => ({ ...o, [p.key]: true })); touch() }
@@ -725,8 +746,15 @@ export default function PriceListSetupPage() {
     touch()
   }
 
-  async function save() {
-    if (!company) return
+  if (embed) embed.saveRef.current = save
+  async function save(quiet = false): Promise<boolean> {
+    if (!company) return false
+    // the onboarding does not go on without something to sell
+    if (embed) {
+      const o = pricing.offer, sl = lang !== 'en'
+      if (embed.steps.includes(1) && !(o.windows || o.slidingWindows || o.doors || o.sliding || o.roof)) { toast.error(sl ? 'Izberite vsaj en izdelek, ki ga prodajate.' : 'Choose at least one product you sell.'); return false }
+      if (embed.steps.includes(3) && (o.windows || o.slidingWindows || o.doors || o.sliding) && !MATERIALS.some(m => matOn[m])) { toast.error(sl ? 'Izberite vsaj en material profila.' : 'Choose at least one profile material.'); return false }
+    }
     setSaving(true)
     try {
       const now = new Date().toISOString()
@@ -740,7 +768,7 @@ export default function PriceListSetupPage() {
       const ordered = MATERIALS.flatMap(m => profiles.filter(p => p.material === m))
       for (const [i, p] of ordered.entries()) {
         const payload = { name: p.name.trim() || L.materials[p.material], material: p.material, description: p.description.trim() || null, image_url: p.image_url, min_price: p.min ?? 0, is_active: !!matOn[p.material], sort_order: i, updated_at: now,
-          frame_m: p.frame_m ?? 0, sash_m: p.sash_m ?? 0, mullion_m: p.mullion_m ?? 0, bead_m: p.bead_m ?? 0, frame_w: p.frame_w, sash_w: p.sash_w, mullion_w: p.mullion_w, applies_to: p.applies_to,
+          frame_m: p.frame_m ?? 0, sash_m: p.sash_m ?? 0, mullion_m: p.mullion_m ?? 0, bead_m: p.bead_m ?? 0, frame_w: p.frame_w, sash_w: p.sash_w, mullion_w: p.mullion_w, overlap_mm: p.overlap_mm, applies_to: p.applies_to,
           price_per_m2: Math.round(salePrice(p, REF.template, REF.w, REF.h) / (REF.w * REF.h / 1e6) * 100) / 100 }
         if (p.id) {
           const { error } = await supabase.from('window_systems' as any).update(payload).eq('id', p.id); if (error) throw error
@@ -789,11 +817,13 @@ export default function PriceListSetupPage() {
           : await supabase.from('window_options' as any).insert({ ...payload, company_id: company.id })
         if (error) throw error
       }
-      toast.success(T.saved)
+      if (!embed && !quiet) toast.success(T.saved)
       setIsSample(false)
       await load()
+      return true
     } catch (e) {
       toast.error((e as Error).message)
+      return false
     } finally {
       setSaving(false)
     }
@@ -816,13 +846,13 @@ export default function PriceListSetupPage() {
                   {rows.map((r, i) => <div key={r.key} className="px-4 py-4 space-y-2">
                     <div className="flex items-center gap-3">
                       <input value={r.name} onChange={e => setOption(r.key, { name: e.target.value })} disabled={!canEdit} placeholder={t.namePh}
-                        className="flex-1 min-w-0 rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                      {firstPicked && i === 0 && <span className="shrink-0 text-xs font-medium text-[#7f7f7f]">{T.installFirst}</span>}
+                        className="flex-1 min-w-0 rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+                      {firstPicked && i === 0 && <span className="shrink-0 text-xs font-medium text-[#6b6b6b]">{T.installFirst}</span>}
                       {canEdit && <button type="button" onClick={() => askRemove(r.name, () => removeOption(r))} title={T.remove}
                         className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
                     </div>
                     {perItem && <div className="flex flex-col gap-1 sm:max-w-[calc(50%-6px)]">
-                      <label className="text-xs font-medium text-[#7f7f7f]">{T.perItemLabel}</label>
+                      <label className="text-xs font-medium text-[#6b6b6b]">{T.perItemLabel}</label>
                       <Select value={r.per_item ?? 'window'} disabled={!canEdit} onChange={per => setOption(r.key, per === 'window' ? { per_item: per } : { per_item: per, price: 0 })}
                         options={(['window', 'sill', 'shade', 'screen'] as const).map(k => ({ value: k, label: T.perItems[k] }))} />
                     </div>}
@@ -843,7 +873,7 @@ export default function PriceListSetupPage() {
                           const basis = r.pricing === 'm2' || r.pricing === 'width' ? r.pricing : 'perimeter'
                           return <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3 items-end">
                             <div className="flex flex-col gap-1">
-                              <label className="text-xs font-medium text-[#7f7f7f]">{T.serviceBasis}</label>
+                              <label className="text-xs font-medium text-[#6b6b6b]">{T.serviceBasis}</label>
                               <Select value={basis} disabled={!canEdit} onChange={v => setOption(r.key, { pricing: v as OptionPricing })}
                                 options={(['perimeter', 'width', 'm2'] as const).map(k => ({ value: k as string, label: T.serviceBases[k] }))} />
                             </div>
@@ -853,15 +883,15 @@ export default function PriceListSetupPage() {
                         })()}
                     </div>}
                     <div>
-                      <label className="block text-xs font-medium text-[#7f7f7f] mb-1">{T.glassDescLabel}</label>
+                      <label className="block text-xs font-medium text-[#6b6b6b] mb-1">{T.glassDescLabel}</label>
                       <textarea value={r.description ?? ''} onChange={e => setOption(r.key, { description: e.target.value })} disabled={!canEdit} placeholder={t.descPh} rows={2}
-                        className="w-full resize-y rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        className="w-full resize-y rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                     </div>
                   </div>)}
                 </div>}
                 {canEdit && <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => addOption(sec, roofOnly ? { name: '', pricing: 'piece', price: 0, per_item: 'roof' } : undefined)} className="inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline mr-2"><Plus className="w-4 h-4" />{t.add}</button>
-                  {unused.length > 0 && <span className="text-xs font-medium text-[#7f7f7f]">{T.quickAdd}</span>}
+                  {unused.length > 0 && <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>}
                   {unused.map(pr => <button key={pr.name} type="button" onClick={() => addOption(sec, pr)}
                     className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] border border-gray-200 bg-white text-xs font-medium text-gray-900 hover:bg-[#fbfbfb] hover:border-gray-300 transition-colors">+ {pr.name}</button>)}
                 </div>}
@@ -876,10 +906,11 @@ export default function PriceListSetupPage() {
       <ConfirmDialog open={!!pendingRemove} onClose={() => setPendingRemove(null)} danger
         title={T.removeItemTitle} message={pendingRemove ? pendingRemove.msg ?? T.removeItemMsg(pendingRemove.name) : ''} confirmLabel={T.remove}
         onConfirm={() => { pendingRemove?.run(); setPendingRemove(null) }} />
-      <PageHeader title={T.title} icon={Calculator} action={canEdit && <Button onClick={save} loading={saving} className="gap-2"><Check className="w-4 h-4" />{T.save}</Button>} />
-      <div className="px-6 py-6 pb-28">
+      {!embed && <PageHeader title={T.title} icon={Calculator} action={canEdit && <Button onClick={() => save()} loading={saving} className="gap-2"><Check className="w-4 h-4" />{T.save}</Button>} />}
+      <StepsShown.Provider value={embed?.steps ?? null}>
+      <div className={embed ? '' : 'px-6 py-6 pb-28'}>
         <div className="min-w-0">
-        {isSample && !loading && <div className="mb-5 flex items-start gap-3 rounded-xl px-4 py-3 text-sm" style={{ color: '#8a6100', backgroundColor: '#fef3cd' }}>
+        {!embed && isSample && !loading && <div className="mb-5 flex items-start gap-3 rounded-xl px-4 py-3 text-sm" style={{ color: '#8a6100', backgroundColor: '#fef3cd' }}>
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
           <div><div className="font-medium">{T.sampleTitle}</div><div className="mt-0.5">{T.sampleText}</div></div>
         </div>}
@@ -925,13 +956,13 @@ export default function PriceListSetupPage() {
                 pic={<SpecDrawing spec={makeSlidingSpec()} width={1600} height={1200} size={85} plain photo />}>
                 <div>
                 {groupProfiles('slidingWindows')}
-                <div className="text-xs font-medium text-[#7f7f7f] mb-3">{T.combosFor}</div>
+                <div className="text-xs font-medium text-[#6b6b6b] mb-3">{T.combosFor}</div>
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                   {all.map(c => {
                     const k = comboKey(c), sel = picked.includes(k)
                     return <button key={k} type="button" disabled={!canEdit} onClick={() => setPicked(sel ? picked.filter(x => x !== k) : [...picked, k])}
                       className={cn('relative rounded-lg border p-2 flex items-center justify-center h-[170px] transition-colors', sel ? SEL_ON : SEL_OFF)}>
-                      {sel && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#266df0] text-white flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>}
+                      {sel && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>}
                       <SpecDrawing spec={{ ...makeSlidingSpec(), main: c }} width={1600} height={1200} size={150} photo className="max-w-full h-auto" />
                     </button>
                   })}
@@ -954,7 +985,7 @@ export default function PriceListSetupPage() {
               return <Fold open={!!folds.walls} onToggle={() => { toggleFold('walls'); setOpenSash(null) }} title={T.catSliding} summary={T.wallsSummary(list.length, sum.on, sum.all)}
                 pic={<SpecDrawing spec={makeWallSpec(2)} width={2000} height={2200} size={64} plain photo />}>
                 {groupProfiles('walls')}
-                <div className="text-xs font-medium text-[#7f7f7f] mb-2">{T.panelCount}</div>
+                <div className="text-xs font-medium text-[#6b6b6b] mb-2">{T.panelCount}</div>
                 <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
                   {[2, 3, 4].map(n => {
                     const key = 'w' + n
@@ -966,13 +997,13 @@ export default function PriceListSetupPage() {
                     return <div key={n} className={cn(on ? 'bg-white' : 'bg-gray-50/60')}>
                       <div className="flex items-center gap-4 px-4 py-3">
                         <button type="button" disabled={!canEdit} onClick={() => setOffer({ wallSashes: on ? list.filter(x => x !== n) : [...list, n].sort() })}
-                          className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', on ? 'bg-[#266df0] border-[#266df0]' : 'border-gray-300 bg-white')}>
+                          className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', on ? 'bg-[#101112] border-[#101112]' : 'border-gray-300 bg-white')}>
                           {on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
                         </button>
                         <RowPic spec={makeSpec(n, 'none', 'none', 'fixed')} width={wW(n)} height={2200} />
                         <div className="flex-1 min-w-0">
                           <div className={cn('text-sm font-medium', on ? 'text-gray-900' : 'text-gray-500')}>{T.nWall(n)}</div>
-                          {on && <div className="text-xs font-medium text-[#7f7f7f] mt-0.5">{T.versionsCount(picked.length, all.length)}</div>}
+                          {on && <div className="text-xs font-medium text-[#6b6b6b] mt-0.5">{T.versionsCount(picked.length, all.length)}</div>}
                         </div>
                         {on && <button type="button" onClick={() => setOpenSash(open ? null : key)}
                           className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-100 transition-colors">
@@ -986,7 +1017,7 @@ export default function PriceListSetupPage() {
                               const k = comboKey(c), sel = picked.includes(k)
                               return <button key={k} type="button" disabled={!canEdit} onClick={() => setPicked(sel ? picked.filter(x => x !== k) : [...picked, k])}
                                 className={cn('relative rounded-lg border p-3 flex items-center justify-center h-[190px] transition-colors', sel ? SEL_ON : SEL_OFF)}>
-                                {sel && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#266df0] text-white flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>}
+                                {sel && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>}
                                 <span className={cn(!sel && 'opacity-40')}><SpecDrawing spec={{ ...makeWallSpec(n), main: c }} width={wW(n)} height={2200} size={170} photo className="max-w-full h-auto" /></span>
                               </button>
                             })}
@@ -1004,7 +1035,7 @@ export default function PriceListSetupPage() {
               const roof: RoofCatalog = pricing.roof ?? { models: [], flashings: [] }
               const setRoof = (r: RoofCatalog) => { setPricing(x => ({ ...x, roof: r })); touch() }
               const setModel = (id: string, patch: Partial<RoofCatalog['models'][number]>) => setRoof({ ...roof, models: roof.models.map(m => m.id === id ? { ...m, ...patch } : m) })
-              const inputCls = 'w-full rounded-lg border border-gray-200 hover:border-gray-400 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
+              const inputCls = 'w-full rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]'
               const chip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] border border-gray-200 bg-white text-xs font-medium text-gray-900 hover:bg-[#fbfbfb] hover:border-gray-300 transition-colors'
               const addBtn = 'inline-flex items-center gap-1.5 text-sm font-medium text-gray-900 hover:underline'
               const trash = 'shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50'
@@ -1014,7 +1045,7 @@ export default function PriceListSetupPage() {
               const n2 = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
               return <Fold open={!!folds.roof} onToggle={() => toggleFold('roof')} title={T.catRoof}
                 summary={T.roofSummary(roof.models.length, roof.models.reduce((a, m) => a + m.sizes.length, 0))} pic={<RoofWindowDrawing size={72} photo />}>
-                <p className="text-xs leading-5 text-[#7f7f7f] -mt-1 mb-4 max-w-3xl">{T.roofStepHint}</p>
+                <p className="text-xs leading-5 text-[#6b6b6b] -mt-1 mb-4 max-w-3xl">{T.roofStepHint}</p>
                 <div className="space-y-4">
                   {roof.models.map(m => {
                     const versions = m.variants ?? []
@@ -1036,15 +1067,15 @@ export default function PriceListSetupPage() {
                           <div className="flex items-start gap-3">
                             <div className="flex-1 grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)_220px] gap-3">
                               <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-[#7f7f7f]">{T.roofBrand}</label>
+                                <label className="text-xs font-medium text-[#6b6b6b]">{T.roofBrand}</label>
                                 <input value={m.brand ?? ''} onChange={e => setModel(m.id, { brand: e.target.value })} disabled={!canEdit} placeholder="Velux, Fakro, Roto" className={inputCls} />
                               </div>
                               <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-[#7f7f7f]">{T.roofModel}</label>
+                                <label className="text-xs font-medium text-[#6b6b6b]">{T.roofModel}</label>
                                 <input value={m.name} onChange={e => setModel(m.id, { name: e.target.value })} disabled={!canEdit} placeholder="GGL" className={inputCls} />
                               </div>
                               <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-[#7f7f7f]">{T.roofOpening}</label>
+                                <label className="text-xs font-medium text-[#6b6b6b]">{T.roofOpening}</label>
                                 <Select value={m.opening} onChange={v => setModel(m.id, { opening: v as RoofOpening })} disabled={!canEdit}
                                   options={[{ value: 'center', label: T.roofCenter }, { value: 'top', label: T.roofTop }]} />
                               </div>
@@ -1054,12 +1085,12 @@ export default function PriceListSetupPage() {
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-3 pr-0 md:pr-[44px]">
                             <div className="flex flex-col gap-1">
-                              <label className="text-xs font-medium text-[#7f7f7f]">{T.roofDescription}</label>
+                              <label className="text-xs font-medium text-[#6b6b6b]">{T.roofDescription}</label>
                               <textarea value={m.description ?? ''} onChange={e => setModel(m.id, { description: e.target.value })} disabled={!canEdit} rows={2}
                                 placeholder={lang === 'en' ? 'Triple glazing, Uw 1.0 W/m²K, wood or PVC' : 'Troslojno steklo, Uw 1,0 W/m²K, les ali PVC'} className={cn(inputCls, 'resize-y')} />
                             </div>
                             <div className="flex flex-col gap-1">
-                              <label className="text-xs font-medium text-[#7f7f7f]">{T.roofDatasheet}</label>
+                              <label className="text-xs font-medium text-[#6b6b6b]">{T.roofDatasheet}</label>
                               <input value={m.datasheet_url ?? ''} onChange={e => setModel(m.id, { datasheet_url: e.target.value })} disabled={!canEdit} placeholder="https://" className={inputCls} />
                             </div>
                           </div>
@@ -1069,7 +1100,7 @@ export default function PriceListSetupPage() {
                       {/* sizes with sale prices, as a small table */}
                       <div className="border-t border-gray-100 p-4">
                         <div className="field-label text-xs">{T.roofSizesTitle}</div>
-                        <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3">{T.roofSizesHint}</p>
+                        <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3">{T.roofSizesHint}</p>
                         {m.sizes.length > 0 && <div className="max-w-[560px] rounded-[10px] border border-gray-200 overflow-hidden">
                           <div className="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)_minmax(0,1.2fr)_36px] items-center gap-2 px-3 py-2.5 bg-[#fbfbfb] border-b border-gray-200 text-sm font-medium text-[#5e5e5e]">
                             <span>{T.roofColW}</span><span /><span>{T.roofColH}</span><span>{T.roofColPrice}</span><span />
@@ -1088,7 +1119,7 @@ export default function PriceListSetupPage() {
                         </div>}
                         {canEdit && <div className="flex flex-wrap items-center gap-2 mt-3">
                           <button type="button" onClick={() => setModel(m.id, { sizes: [...m.sizes, { id: newRoofId(), w: 78, h: 118, price: 0 }] })} className={cn(addBtn, 'mr-2')}><Plus className="w-4 h-4" />{T.roofAddSize}</button>
-                          {freeSizes.length > 0 && <span className="text-xs font-medium text-[#7f7f7f]">{T.quickAdd}</span>}
+                          {freeSizes.length > 0 && <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>}
                           {freeSizes.map(([w, h]) => <button key={`${w}x${h}`} type="button" className={chip}
                             onClick={() => setModel(m.id, { sizes: [...m.sizes, { id: newRoofId(), w, h, price: 0 }].sort((a, b) => a.w - b.w || a.h - b.h) })}>+ {w} × {h}</button>)}
                         </div>}
@@ -1097,7 +1128,7 @@ export default function PriceListSetupPage() {
                       {/* versions: the first is the base one, the others carry a surcharge in % on the size price */}
                       <div className="border-t border-gray-100 p-4">
                         <div className="field-label text-xs">{T.roofVersionsTitle}</div>
-                        <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3 max-w-3xl">{T.roofVersionsHint(n2(exPrice), n2(exPrice * 1.1))}</p>
+                        <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3 max-w-3xl">{T.roofVersionsHint(n2(exPrice), n2(exPrice * 1.1))}</p>
                         {versions.length > 0 ? <div className="max-w-[560px] space-y-2">
                           {versions.map((v, i) => (
                             <div key={v.id} className="flex items-center gap-2">
@@ -1115,10 +1146,10 @@ export default function PriceListSetupPage() {
                               })} className={trash}><Trash2 className="w-4 h-4" /></button> : <span className="w-8" />}
                             </div>
                           ))}
-                        </div> : <p className="text-xs text-[#7f7f7f]">{T.roofNoVersions}</p>}
+                        </div> : <p className="text-xs text-[#6b6b6b]">{T.roofNoVersions}</p>}
                         {canEdit && <div className="flex flex-wrap items-center gap-2 mt-3">
                           <button type="button" onClick={() => setVersions([...versions, { id: newRoofId(), name: '', pct: versions.length ? 10 : 0 }])} className={cn(addBtn, 'mr-2')}><Plus className="w-4 h-4" />{T.roofAddVersion}</button>
-                          {freeVersions.length > 0 && <span className="text-xs font-medium text-[#7f7f7f]">{T.quickAdd}</span>}
+                          {freeVersions.length > 0 && <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>}
                           {freeVersions.map(([a, b, pct]) => <button key={a} type="button" className={chip}
                             onClick={() => setVersions([...versions, { id: newRoofId(), name: lang === 'en' ? b : a, pct: versions.length ? pct || 10 : 0 }])}>+ {lang === 'en' ? b : a}</button>)}
                         </div>}
@@ -1131,14 +1162,14 @@ export default function PriceListSetupPage() {
                   {/* roof window work: a price per roof window, the customer picks it */}
                   <div className="pt-5 mt-1 border-t border-gray-100">
                     <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.roofWorkTitle}</div>
-                    <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3 max-w-3xl">{T.roofWorkHint}</p>
+                    <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3 max-w-3xl">{T.roofWorkHint}</p>
                     {serviceCards('finishing', false, { namePh: T.roofWorkPh, descPh: T.finishDescPh, add: T.roofWorkAdd }, false, false, true)}
                   </div>
 
                   {/* roof flashings: one price per window */}
                   <div className="pt-5 mt-1 border-t border-gray-100">
                     <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.roofFlashTitle}</div>
-                    <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3 max-w-3xl">{T.roofFlashHint}</p>
+                    <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3 max-w-3xl">{T.roofFlashHint}</p>
                     {roof.flashings.length > 0 && <div className="max-w-[720px] space-y-2">
                       {roof.flashings.map(f => (
                         <div key={f.id} className="flex items-center gap-2">
@@ -1151,7 +1182,7 @@ export default function PriceListSetupPage() {
                     </div>}
                     {canEdit && <div className="flex flex-wrap items-center gap-2 mt-3">
                       <button type="button" onClick={() => setRoof({ ...roof, flashings: [...roof.flashings, { id: newRoofId(), name: '', price: 0 }] })} className={cn(addBtn, 'mr-2')}><Plus className="w-4 h-4" />{T.roofAddFlashing}</button>
-                      {STD_FLASHINGS.filter(([a, b]) => !roof.flashings.some(x => [a, b].includes(x.name.trim()))).length > 0 && <span className="text-xs font-medium text-[#7f7f7f]">{T.quickAdd}</span>}
+                      {STD_FLASHINGS.filter(([a, b]) => !roof.flashings.some(x => [a, b].includes(x.name.trim()))).length > 0 && <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>}
                       {STD_FLASHINGS.filter(([a, b]) => !roof.flashings.some(x => [a, b].includes(x.name.trim()))).map(([a, b, price]) => <button key={a} type="button" className={chip}
                         onClick={() => setRoof({ ...roof, flashings: [...roof.flashings, { id: newRoofId(), name: lang === 'en' ? b : a, price }] })}>+ {lang === 'en' ? b : a}</button>)}
                     </div>}
@@ -1173,13 +1204,13 @@ export default function PriceListSetupPage() {
                 <div key={m} className={cn('rounded-xl border bg-white overflow-hidden transition-colors', on ? 'border-gray-300' : 'border-gray-200')}>
                   <div className={cn('flex items-center gap-4 px-4 py-3', !on && 'bg-gray-50/60')}>
                     <button type="button" disabled={!canEdit} onClick={() => { toggleMaterial(m); setOpenMat(o => ({ ...o, [m]: true })) }}
-                      className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', on ? 'bg-[#266df0] border-[#266df0]' : 'border-gray-300 bg-white')}>
+                      className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', on ? 'bg-[#101112] border-[#101112]' : 'border-gray-300 bg-white')}>
                       {on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
                     </button>
                     <ProfileSection material={m} size={44} />
                     <div className="flex-1 min-w-0">
                       <div className={cn('text-sm font-semibold', on ? 'text-gray-900' : 'text-gray-500')}>{L.materials[m]}</div>
-                      {on && <div className="text-xs font-medium text-[#7f7f7f] mt-0.5">{T.profileCount(list.length)}</div>}
+                      {on && <div className="text-xs font-medium text-[#6b6b6b] mt-0.5">{T.profileCount(list.length)}</div>}
                     </div>
                     {on && <button type="button" onClick={() => setOpenMat(o => ({ ...o, [m]: !open }))}
                       className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-100 transition-colors">
@@ -1189,10 +1220,7 @@ export default function PriceListSetupPage() {
                   {open && <div className="px-4 pb-4">
                     <div className="ml-[9px] pl-[25px] border-l-2 border-gray-200 space-y-3">
                     {list.length > 0 && <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
-                    {/* a small table: name, the three main per-metre prices, where it is used */}
-                    <div className="hidden lg:grid grid-cols-[48px_minmax(0,1fr)_88px_88px_88px_88px_360px_76px] items-center gap-4 px-4 py-2.5 bg-[#fbfbfb] border-b border-gray-200 text-sm font-medium text-[#5e5e5e]">
-                      <span /><span>{T.colProfile}</span><span className="text-right whitespace-nowrap">{T.colFrame}</span><span className="text-right whitespace-nowrap">{T.colSash}</span><span className="text-right whitespace-nowrap" title={T.mullionM}>{T.colMullion}</span><span className="text-right whitespace-nowrap">{T.colBead}</span><span className="text-right">{T.colUsedFor}</span><span />
-                    </div>
+                    {/* one row per profile: name, the per-metre prices and where it is used, wrapping onto a second line when narrow */}
                     {list.map(p => {
                       const pOpen = !!openProf[p.key]
                       const groups = offeredGroups
@@ -1205,26 +1233,27 @@ export default function PriceListSetupPage() {
                       const usedText = !p.applies_to || groups.every(g => p.applies_to!.includes(g)) ? T.allProducts
                         : groups.filter(g => p.applies_to!.includes(g)).map(groupLabel).join(', ') || T.noProducts
                       return <div key={p.key} className="bg-white">
-                        <div className="grid grid-cols-[48px_minmax(0,1fr)_76px] lg:grid-cols-[48px_minmax(0,1fr)_88px_88px_88px_88px_360px_76px] items-center gap-4 px-4 py-3">
-                          <div className="w-12 h-12 rounded-md border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden">
+                        <div className="flex items-start gap-4 px-4 py-3">
+                          <div className="w-12 h-12 rounded-md border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
                             {p.image_url ? <img src={p.image_url} alt="" className="max-w-full max-h-full object-contain" /> : <ProfileSection material={m} size={40} />}
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-sm font-medium text-gray-900 truncate">{p.name || L.materials[m]}</div>
-                            {p.description && <div className="text-xs font-medium text-[#7f7f7f] mt-0.5 truncate">{p.description}</div>}
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-semibold text-gray-900 truncate">{p.name || L.materials[m]}</div>
+                            {p.description && <div className="text-xs font-medium text-[#6b6b6b] mt-0.5 truncate">{p.description}</div>}
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs text-[#52525b]">
+                              {([[T.colFrame, p.frame_m], [T.colSash, p.sash_m], [T.colMullion, p.mullion_m], [T.colBead, p.bead_m]] as [string, number | null][]).map(([label, v]) =>
+                                <span key={label} className="whitespace-nowrap">{label.replace(' €/m', '')} <span className="font-semibold text-gray-900 tabular-nums">{money(v)}</span>/m</span>)}
+                            </div>
+                            <div className="flex flex-wrap gap-1 mt-2" title={usedText}>
+                              {/* every offered group: green where the profile is used, grey where not */}
+                              {groups.map(g => <span key={g} className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold whitespace-nowrap"
+                                style={serves(g) ? { color: '#267a47', backgroundColor: '#dbfce7' } : { color: '#6b6b6b', backgroundColor: '#f4f4f5' }}>{groupLabel(g)}</span>)}
+                            </div>
                           </div>
-                          <div className="hidden lg:block text-sm font-medium text-gray-900 text-right">{money(p.frame_m)}</div>
-                          <div className="hidden lg:block text-sm font-medium text-gray-900 text-right">{money(p.sash_m)}</div>
-                          <div className="hidden lg:block text-sm font-medium text-gray-900 text-right">{money(p.mullion_m)}</div>
-                          <div className="hidden lg:block text-sm font-medium text-gray-900 text-right">{money(p.bead_m)}</div>
-                          <div className="hidden lg:flex flex-nowrap justify-end gap-1" title={usedText}>
-                            {/* every offered group: blue where the profile is used, grey where not */}
-                            {groups.map(g => <span key={g} className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold whitespace-nowrap"
-                              style={serves(g) ? { color: '#267a47', backgroundColor: '#dbfce7' } : { color: '#7f7f7f', backgroundColor: '#f4f4f5' }}>{groupLabel(g)}</span>)}
-                          </div>
-                          <button type="button" onClick={() => setOpenProf(o => ({ ...o, [p.key]: !pOpen }))}
-                            className="justify-self-end inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-100">
-                            {pOpen ? T.hideOpenings : T.editProfile}<ChevronDown className={cn('w-3.5 h-3.5 transition-transform', pOpen && 'rotate-180')} />
+                          <button type="button" onClick={() => setOpenProf(o => ({ ...o, [p.key]: !pOpen }))} aria-expanded={pOpen}
+                            className={cn('shrink-0 inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border text-sm font-medium transition-colors',
+                              pOpen ? 'border-[#101112] bg-[#101112] text-white' : 'border-gray-300 bg-white text-gray-900 hover:border-gray-400')}>
+                            {pOpen ? T.hideOpenings : <><Pencil className="w-3.5 h-3.5" />{T.editProfile}</>}{pOpen && <ChevronDown className="w-3.5 h-3.5 rotate-180" />}
                           </button>
                         </div>
                         {pOpen && <div className="px-4 py-5 border-t border-gray-100 bg-gray-50/50">
@@ -1235,7 +1264,7 @@ export default function PriceListSetupPage() {
                               {p.image_url ? <img src={p.image_url} alt="" className="max-w-full max-h-full object-contain p-1" /> : <ProfileSection material={m} className="w-full h-full p-3" />}
                               {canEdit && <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) uploadPhoto(p, f); e.target.value = '' }} />}
                             </label>
-                            {canEdit && <div className="flex items-center justify-between mt-2 text-xs font-medium text-[#7f7f7f]">
+                            {canEdit && <div className="flex items-center justify-between mt-2 text-xs font-medium text-[#6b6b6b]">
                               <span className="inline-flex items-center gap-1"><Upload className="w-3 h-3" />{uploadingKey === p.key ? '…' : p.image_url ? T.photoChange : T.photo}</span>
                               {p.image_url && <button type="button" onClick={() => askRemove('', () => removePhoto(p), T.photoRemoveMsg(p.name || L.materials[p.material]))} className="hover:text-red-600" title={T.photoRemove}><Trash2 className="w-3.5 h-3.5" /></button>}
                             </div>}
@@ -1244,18 +1273,18 @@ export default function PriceListSetupPage() {
                             {/* name and description */}
                             <div className="pb-5 grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">
                               <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-[#7f7f7f]">{T.matName}</label>
-                                <input value={p.name} placeholder={T.matNamePh} onChange={e => setProfile(p.key, { name: e.target.value })} disabled={!canEdit} className="w-full rounded-lg border border-gray-200 hover:border-gray-400 bg-white px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                <label className="text-xs font-medium text-[#6b6b6b]">{T.matName}</label>
+                                <input value={p.name} placeholder={T.matNamePh} onChange={e => setProfile(p.key, { name: e.target.value })} disabled={!canEdit} className="w-full rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                               </div>
                               <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-[#7f7f7f]">{T.description}</label>
-                                <input value={p.description} placeholder={T.descriptionPh} onChange={e => setProfile(p.key, { description: e.target.value })} disabled={!canEdit} className="w-full rounded-lg border border-gray-200 hover:border-gray-400 bg-white px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                <label className="text-xs font-medium text-[#6b6b6b]">{T.description}</label>
+                                <input value={p.description} placeholder={T.descriptionPh} onChange={e => setProfile(p.key, { description: e.target.value })} disabled={!canEdit} className="w-full rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                               </div>
                             </div>
                             {/* purchase prices per metre */}
                             <div className="py-5">
                               <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.metrePrices}</div>
-                              <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3">{T.metrePricesHint}</p>
+                              <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3">{T.metrePricesHint}</p>
                               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                                 <NumberInput label={T.frameM} unit={`${cur}/m`} value={p.frame_m} onValue={v => setProfile(p.key, { frame_m: v })} decimals={2} />
                                 <NumberInput label={T.sashM} unit={`${cur}/m`} value={p.sash_m} onValue={v => setProfile(p.key, { sash_m: v })} decimals={2} />
@@ -1264,31 +1293,82 @@ export default function PriceListSetupPage() {
                               </div>
                             </div>
                             {/* visible widths + minimum price */}
-                            <div className="py-5 grid lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-6">
-                              <div>
-                                <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.widths}</div>
-                                <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3">{T.widthsHint}</p>
-                                <div className="grid grid-cols-3 gap-3">
-                                  <NumberInput label={T.frameW} unit="mm" value={p.frame_w} onValue={v => setProfile(p.key, { frame_w: v ?? 70 })} decimals={0} />
-                                  <NumberInput label={T.sashW} unit="mm" value={p.sash_w} onValue={v => setProfile(p.key, { sash_w: v ?? 78 })} decimals={0} />
-                                  <NumberInput label={T.mullionW} unit="mm" value={p.mullion_w} onValue={v => setProfile(p.key, { mullion_w: v ?? 82 })} decimals={0} />
+                            <div className="py-5">
+                              <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.widths}</div>
+                              <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3">{T.widthsHint}</p>
+                              <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                                {([['frame_w', T.frameW, T.frameWHint, 70], ['sash_w', T.sashW, T.sashWHint, 78], ['mullion_w', T.mullionW, T.mullionWHint, 82], ['overlap_mm', T.overlapW, T.overlapWHint, 8]] as const).map(([k, label, hint, def]) => (
+                                  <div key={k}>
+                                    <NumberInput label={label} unit="mm" value={p[k]} onValue={v => setProfile(p.key, { [k]: v ?? def })} decimals={0} />
+                                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{hint}</p>
+                                  </div>
+                                ))}
+                              </div>
+                              {/* worked example: how the widths turn into the sash and the glass the glazier bills */}
+                              {(() => {
+                                const W = 1200, H = 1400
+                                const fw = p.frame_w ?? 70, sw = p.sash_w ?? 78, mw = p.mullion_w ?? 82
+                                const ov = p.overlap_mm ?? 8, reb = pricing.glass_rebate_mm ?? 13
+                                const ow = W - 2 * fw, oh = H - 2 * fw
+                                const kw = ow + 2 * ov, kh = oh + 2 * ov
+                                const vw = kw - 2 * sw, vh = kh - 2 * sw
+                                const gw = vw + 2 * reb, gh = vh + 2 * reb
+                                const m2 = (gw * gh / 1e6).toLocaleString(lang === 'sl' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 2 })
+                                // each cell shows the whole sum, so the result can be checked by hand
+                                const rows: [string, string, number, string, number][] = [
+                                  [T.exStep1, `${W} − 2 × ${fw}`, ow, `${H} − 2 × ${fw}`, oh],
+                                  [T.exStep2(ov), `${ow} + 2 × ${ov}`, kw, `${oh} + 2 × ${ov}`, kh],
+                                  [T.exStep3, `${kw} − 2 × ${sw}`, vw, `${kh} − 2 × ${sw}`, vh],
+                                  [T.exStep4(reb), `${vw} + 2 × ${reb}`, gw, `${vh} + 2 × ${reb}`, gh],
+                                ]
+                                return <div className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="text-sm font-semibold text-gray-900">{T.exWidthsTitle(W, H)}</div>
+                                    <button type="button" onClick={() => setHideWidthsEx(x => !x)} className="shrink-0 inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline">
+                                      {hideWidthsEx ? T.showExample : T.hideOpenings}<ChevronDown className={cn('w-3.5 h-3.5 transition-transform', !hideWidthsEx && 'rotate-180')} />
+                                    </button>
+                                  </div>
+                                  {!hideWidthsEx && <>
+                                  <div className="mt-3 overflow-x-auto">
+                                    <table className="w-full text-sm tabular-nums">
+                                      <thead>
+                                        <tr className="text-xs font-medium text-gray-500 border-b border-gray-200">
+                                          <th className="text-left font-medium pb-2 pr-3">{T.exColPart}</th>
+                                          <th className="text-left font-medium pb-2 pr-3">{T.exColWidth}</th>
+                                          <th className="text-left font-medium pb-2">{T.exColHeight}</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {rows.map(([label, wCalc, wRes, hCalc, hRes], i) => (
+                                          <tr key={i} className={cn('border-b border-gray-100 last:border-0 align-top', i === rows.length - 1 && 'bg-gray-50')}>
+                                            <td className="py-3 pr-3 text-gray-900"><span className="text-gray-400 tabular-nums mr-2">{i + 1}</span>{label}</td>
+                                            <td className="py-3 pr-3 text-gray-500 whitespace-nowrap">{wCalc} = <span className="font-semibold text-gray-900">{wRes}</span></td>
+                                            <td className="py-3 text-gray-500 whitespace-nowrap">{hCalc} = <span className="font-semibold text-gray-900">{hRes}</span></td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                  <p className="text-sm font-semibold text-gray-900 mt-3">{T.exArea(m2)}</p>
+                                  <p className="text-xs leading-5 text-gray-500 mt-3">{T.exWidthsNote(mw)}</p>
+                                  </>}
                                 </div>
-                              </div>
-                              <div>
-                                <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.minTitle}</div>
-                                <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3">{T.minHint}</p>
-                                <NumberInput unit={cur} value={p.min} onValue={v => setProfile(p.key, { min: v })} decimals={2} />
-                              </div>
+                              })()}
+                            </div>
+                            <div className="py-5">
+                              <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.minTitle}</div>
+                              <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3">{T.minHint}</p>
+                              <div className="max-w-[240px]"><NumberInput unit={cur} value={p.min} onValue={v => setProfile(p.key, { min: v })} decimals={2} /></div>
                             </div>
                             {/* where the profile is used: the product groups offered in step 1 */}
                             {groups.length > 0 && <div className="py-5">
                               <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.usedForTitle}</div>
-                              <p className="text-xs leading-5 text-[#7f7f7f] mt-0.5 mb-3">{T.usedForHint}</p>
+                              <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3">{T.usedForHint}</p>
                               <div className="flex flex-wrap gap-x-6 gap-y-2">
                                 {groups.map(g => {
                                   const sel = serves(g)
                                   return <button key={g} type="button" disabled={!canEdit} onClick={() => toggleGroup(g)} className="inline-flex items-center gap-2 text-sm text-gray-900">
-                                    <span className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', sel ? 'bg-[#266df0] border-[#266df0]' : 'border-gray-300 bg-white')}>
+                                    <span className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', sel ? 'bg-[#101112] border-[#101112]' : 'border-gray-300 bg-white')}>
                                       {sel && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
                                     </span>{groupLabel(g)}
                                   </button>
@@ -1310,8 +1390,13 @@ export default function PriceListSetupPage() {
                                       {T.moreThan(pct, cheapest.name || L.materials[m])}
                                     </span>
                               })()}</div>
-                              {canEdit && <button type="button" onClick={() => setProfileToRemove(p)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />{T.removeProfile}</button>}
+                              {canEdit && <div className="flex items-center gap-2">
+                                <button type="button" onClick={() => setProfileToRemove(p)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" />{T.removeProfile}</button>
+                                {/* saves the whole price list, so the profile is kept even if the page is left a moment later */}
+                                <button type="button" disabled={saving} onClick={() => { if (!p.name.trim()) { toast.error(T.nameNeeded); return } save(true).then(ok => { if (ok) { setOpenProf(o => ({ ...o, [p.key]: false })); toast.success(T.saved) } }) }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-[#101112] hover:bg-[#2a2b2e] disabled:opacity-50"><Check className="w-3.5 h-3.5" />{T.saveProfile}</button>
+                              </div>}
                             </div>
                           </div>
                         </div>
@@ -1321,7 +1406,7 @@ export default function PriceListSetupPage() {
                     </div>}
                     {canEdit && <button type="button" onClick={() => addProfile(m)}
                       className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-900 hover:underline"><Plus className="w-4 h-4" />{T.addProfile}</button>}
-                    <p className="text-xs leading-5 text-[#7f7f7f]">{T.photoHint}</p>
+                    <p className="text-xs leading-5 text-[#6b6b6b]">{T.photoHint}</p>
                     </div>
                   </div>}
                 </div>
@@ -1346,12 +1431,12 @@ export default function PriceListSetupPage() {
                     <ProfileSection material={m} size={44} />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-gray-900">{L.materials[m]}</div>
-                      <div className="text-xs font-medium text-[#7f7f7f] mt-0.5">{T.colorCount(list.length)}</div>
+                      <div className="text-xs font-medium text-[#6b6b6b] mt-0.5">{T.colorCount(list.length)}</div>
                     </div>
                     {/* the first colours as a preview */}
                     <div className="hidden sm:flex items-center gap-1">
                       {list.slice(0, 10).map(c => { const spec = parseColor(c.look); return spec ? <ColorSwatch key={c.id} spec={spec} size={22} rounded={6} /> : null })}
-                      {list.length > 10 && <span className="text-xs font-medium text-[#7f7f7f] ml-1">+{list.length - 10}</span>}
+                      {list.length > 10 && <span className="text-xs font-medium text-[#6b6b6b] ml-1">+{list.length - 10}</span>}
                     </div>
                     <button type="button" onClick={() => setOpenColors(o => ({ ...o, [m]: !open }))}
                       className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-medium text-gray-900 hover:bg-gray-100 transition-colors">
@@ -1361,7 +1446,7 @@ export default function PriceListSetupPage() {
                   {open && <div className="px-4 pb-4">
                     <div className="ml-[9px] pl-[25px] border-l-2 border-gray-200 space-y-3">
                       <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
-                        <div className="hidden md:grid grid-cols-[36px_minmax(0,1fr)_120px_180px_180px_36px] items-center gap-3 px-4 py-2 bg-gray-50 text-xs font-medium text-[#7f7f7f]">
+                        <div className="hidden md:grid grid-cols-[36px_minmax(0,1fr)_120px_180px_180px_36px] items-center gap-3 px-4 py-2 bg-gray-50 text-xs font-medium text-[#6b6b6b]">
                           <span /><span>{T.colorName}</span><span>{T.colorCode}</span><span className="text-right">{T.colorOne}</span><span className="text-right">{T.colorBoth}</span><span />
                         </div>
                         {list.map(c => {
@@ -1382,14 +1467,14 @@ export default function PriceListSetupPage() {
                                 }} className="absolute inset-0 opacity-0 cursor-pointer" />}
                             </label>
                             <input value={c.name} onChange={e => setColor(c.id, { name: e.target.value })} disabled={!canEdit} placeholder={T.colorName}
-                              className="w-full rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                              className="w-full rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                             <input value={c.code ?? ''} disabled={!canEdit} placeholder="RAL …" title={T.ralHint}
                               onChange={e => {
                                 // a RAL code colours the swatch and names an unnamed colour
                                 const code = e.target.value, hex = ralHex(code)
                                 setColor(c.id, { code, ...(hex ? { look: encodeColor({ hex, finish: spec && spec.finish !== 'wood' ? spec.finish : 'smooth' }) } : {}), ...(hex && !c.name.trim() ? { name: ralName(code) ?? '' } : {}) })
                               }}
-                              className="hidden md:block w-full rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                              className="hidden md:block w-full rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                             <div className="hidden md:block"><NumberInput unit="%" value={c.one} onValue={v => setColor(c.id, { one: v ?? 0 })} decimals={0} /></div>
                             <div className="hidden md:block"><NumberInput unit="%" value={c.both} onValue={v => setColor(c.id, { both: v ?? 0 })} decimals={0} /></div>
                             {canEdit ? <button type="button" onClick={() => askRemove(c.name, () => setList(list.filter(x => x.id !== c.id)))} title={T.remove}
@@ -1431,7 +1516,7 @@ export default function PriceListSetupPage() {
               </div>
               <div className="pt-4 border-t border-gray-100 sm:max-w-[420px]">
                 <NumberInput label={T.ventSash} unit={cur} value={pricing.vent_sash ?? 0} onValue={v => setPrice({ vent_sash: v ?? 0 })} decimals={2} />
-                <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.ventHint}</p>
+                <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.ventHint}</p>
               </div>
             </div>
           </Step>
@@ -1451,7 +1536,7 @@ export default function PriceListSetupPage() {
                     {/* line 1: name, base badge, remove */}
                     <div className="flex items-center gap-3">
                       <input value={g.name} onChange={e => set(g.id, { name: e.target.value })} disabled={!canEdit} placeholder={T.glassName}
-                        className="flex-1 min-w-0 rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        className="flex-1 min-w-0 rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                       {i === 0 && <span className="shrink-0 text-xs font-semibold rounded-lg px-[7px] py-[3px]" style={{ color: '#267a47', backgroundColor: '#dbfce7' }}>{T.baseIncluded}</span>}
                       {canEdit && list.length > 1 && <button type="button" onClick={() => askRemove(g.name, () => setList(list.filter(x => x.id !== g.id)))} title={T.remove}
                         className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
@@ -1460,7 +1545,7 @@ export default function PriceListSetupPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <NumberInput label={T.ugLabel} unit="W/m²K" value={g.ug ?? null} onValue={v => set(g.id, { ug: v })} decimals={1} />
                       <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium text-[#7f7f7f]">{T.glassLayers}</label>
+                        <label className="text-xs font-medium text-[#6b6b6b]">{T.glassLayers}</label>
                         <Select value={g.layers ?? 2} disabled={!canEdit} onChange={v => set(g.id, { layers: Number(v) })}
                           options={[{ value: 2, label: T.layers2 }, { value: 3, label: T.layers3 }]} />
                       </div>
@@ -1468,9 +1553,9 @@ export default function PriceListSetupPage() {
                     </div>
                     {/* line 3: description on the customer's card */}
                     <div>
-                      <label className="block text-xs font-medium text-[#7f7f7f] mb-1">{T.glassDescLabel}</label>
+                      <label className="block text-xs font-medium text-[#6b6b6b] mb-1">{T.glassDescLabel}</label>
                       <textarea value={g.description ?? ''} onChange={e => set(g.id, { description: e.target.value })} disabled={!canEdit} placeholder={T.glassDescPh} rows={2}
-                        className="w-full resize-y rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        className="w-full resize-y rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                     </div>
                     </div>
                   </div>)}
@@ -1481,17 +1566,49 @@ export default function PriceListSetupPage() {
                 <div className="mt-5 pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
                   <div>
                     <NumberInput label={T.glassRebate} unit="mm" value={pricing.glass_rebate_mm ?? 13} onValue={v => setPrice({ glass_rebate_mm: v ?? 0 })} decimals={0} />
-                    <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.glassRebateHint}</p>
-                  </div>
-                  <div>
-                    <NumberInput label={T.overlap} unit="mm" value={pricing.overlap_mm ?? 8} onValue={v => setPrice({ overlap_mm: v ?? 8 })} decimals={0} />
-                    <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.overlapHint}</p>
+                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.glassRebateHint}</p>
                   </div>
                   <div>
                     <NumberInput label={T.glassMin} unit="m²" value={pricing.glass_min_m2 ?? 0} onValue={v => setPrice({ glass_min_m2: v ?? 0 })} decimals={2} />
-                    <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.glassMinHint}</p>
+                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.glassMinHint}</p>
                   </div>
                 </div>
+
+                {/* spacers between the panes: the first one is in the base price, the others are surcharges */}
+                {(() => {
+                  const sp = pricing.spacers ?? []
+                  const setSp = (next: SpacerType[]) => { setPricing(x => ({ ...x, spacers: next })); touch() }
+                  const setOne = (id: string, patch: Partial<SpacerType>) => setSp(sp.map(x => x.id === id ? { ...x, ...patch } : x))
+                  return <div className="mt-6 pt-5 border-t border-gray-100">
+                    <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.spacerTitle}</div>
+                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1 mb-3">{T.spacerHint}</p>
+                    {sp.length > 0 && <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden mb-2">
+                      {sp.map((x, i) => <div key={x.id} className="px-4 py-4 space-y-2">
+                        <div className="flex items-center gap-3">
+                          <input value={x.name} onChange={e => setOne(x.id, { name: e.target.value })} disabled={!canEdit} placeholder={T.spacerName}
+                            className="flex-1 min-w-0 rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+                          {i === 0 && <span className="shrink-0 text-xs font-semibold rounded-lg px-[7px] py-[3px]" style={{ color: '#267a47', backgroundColor: '#dbfce7' }}>{T.baseIncluded}</span>}
+                          {canEdit && sp.length > 1 && <button type="button" onClick={() => askRemove(x.name, () => setSp(sp.filter(y => y.id !== x.id)))} title={T.remove}
+                            className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                          <div className="flex flex-col gap-1">
+                            <label className="text-xs font-medium text-[#6b6b6b]">{T.colorLabel}</label>
+                            <input value={x.color ?? ''} onChange={e => setOne(x.id, { color: e.target.value })} disabled={!canEdit} placeholder={T.spacerColorPh} className="w-full rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+                          </div>
+                          <NumberInput label={T.spacerCost} unit={`${cur}/m`} value={x.cost_m} onValue={v => setOne(x.id, { cost_m: v ?? 0 })} decimals={2} />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#6b6b6b] mb-1">{T.glassDescLabel}</label>
+                          <textarea value={x.description ?? ''} onChange={e => setOne(x.id, { description: e.target.value })} disabled={!canEdit} placeholder={T.spacerDescPh} rows={2}
+                            className="w-full resize-y rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+                        </div>
+                      </div>)}
+                    </div>}
+                    {canEdit && <button type="button" onClick={() => setSp([...sp, { id: newRoofId(), name: '', color: '', cost_m: 0 }])}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline"><Plus className="w-4 h-4" />{T.addSpacer}</button>}
+                  </div>
+                })()}
               </div>
             })()}
           </Step>
@@ -1509,12 +1626,12 @@ export default function PriceListSetupPage() {
                       {/* the handle picture on the left: the supplier's photo, or the drawn handle in its colour */}
                       <div className="shrink-0 hidden sm:flex flex-col items-center gap-1.5 w-[104px] self-start">
                         <div className="w-full h-[92px] flex items-center justify-center rounded-lg bg-gray-50 border border-gray-100 overflow-hidden">
-                          {uploadingKey === h.id ? <span className="text-xs text-[#7f7f7f]">…</span>
+                          {uploadingKey === h.id ? <span className="text-xs text-[#6b6b6b]">…</span>
                             : h.image_url ? <img src={h.image_url} alt={h.name} className="max-w-full max-h-full object-contain p-1" />
                             : <HandleIcon look={h.look} lockable={h.lockable} size={64} />}
                         </div>
                         {canEdit && <div className="flex items-center gap-1">
-                          <label className="inline-flex items-center justify-center text-center gap-1 px-1.5 py-1 leading-4 rounded-md text-xs font-medium text-[#7f7f7f] hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors">
+                          <label className="inline-flex items-center justify-center text-center gap-1 px-1.5 py-1 leading-4 rounded-md text-xs font-medium text-[#6b6b6b] hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors">
                             <Upload className="w-3.5 h-3.5" />{h.image_url ? T.changePhoto : T.choosePhoto}
                             <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadRoofPhoto(h.id, f, url => set(h.id, { image_url: url }), 'handles') }} />
                           </label>
@@ -1526,7 +1643,7 @@ export default function PriceListSetupPage() {
                         {/* line 1: name, base badge, remove */}
                         <div className="flex items-center gap-3">
                           <input value={h.name} onChange={e => set(h.id, { name: e.target.value })} disabled={!canEdit} placeholder={T.handleName}
-                            className="flex-1 min-w-0 rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                            className="flex-1 min-w-0 rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                           {i === 0 && <span className="shrink-0 text-xs font-semibold rounded-lg px-[7px] py-[3px]" style={{ color: '#267a47', backgroundColor: '#dbfce7' }}>{T.baseIncluded}</span>}
                           {canEdit && list.length > 1 && <button type="button" onClick={() => askRemove(h.name, () => setList(list.filter(x => x.id !== h.id)))} title={T.remove}
                             className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
@@ -1570,12 +1687,12 @@ export default function PriceListSetupPage() {
                                 {canEdit && <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadRoofPhoto(x.id, f, url => set(x.id, { image_url: url }), 'sills') }} />}
                               </label>
                             : <div className="w-full h-[80px] flex items-center justify-center rounded-lg bg-gray-50 border border-gray-100 overflow-hidden">
-                                {uploadingKey === x.id ? <span className="text-xs text-[#7f7f7f]">…</span>
+                                {uploadingKey === x.id ? <span className="text-xs text-[#6b6b6b]">…</span>
                                   : x.image_url ? <img src={x.image_url} alt={x.name} className="max-w-full max-h-full object-contain p-1" />
                                   : <SillIcon material={x.material} size={64} />}
                               </div>}
                           {canEdit && (x.image_url || sillMaterialOf(x.material) !== 'none') && <div className="flex items-center gap-1">
-                            <label className="inline-flex items-center justify-center text-center gap-1 px-1.5 py-1 leading-4 rounded-md text-xs font-medium text-[#7f7f7f] hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors">
+                            <label className="inline-flex items-center justify-center text-center gap-1 px-1.5 py-1 leading-4 rounded-md text-xs font-medium text-[#6b6b6b] hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors">
                               <Upload className="w-3.5 h-3.5" />{x.image_url ? T.changePhoto : T.choosePhoto}
                               <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadRoofPhoto(x.id, f, url => set(x.id, { image_url: url }), 'sills') }} />
                             </label>
@@ -1586,22 +1703,22 @@ export default function PriceListSetupPage() {
                         <div className="flex-1 min-w-0 space-y-2">
                           <div className="flex items-center gap-3">
                             <input value={x.name} onChange={e => set(x.id, { name: e.target.value })} disabled={!canEdit} placeholder={T.sillName}
-                              className="flex-1 min-w-0 rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                              className="flex-1 min-w-0 rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                             {canEdit && <button type="button" onClick={() => askRemove(x.name, () => setAll(all.filter(y => y.id !== x.id)))} title={T.remove}
                               className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                             <div className="flex flex-col gap-1">
-                              <label className="text-xs font-medium text-[#7f7f7f]">{T.sillMaterial}</label>
+                              <label className="text-xs font-medium text-[#6b6b6b]">{T.sillMaterial}</label>
                               <Select value={sillMaterialOf(x.material)} disabled={!canEdit} onChange={v => set(x.id, { material: v })}
                                 options={SILL_MATERIALS.map(mt => ({ value: mt, label: T.sillMaterials[mt] }))} />
                             </div>
                             <NumberInput label={T.sillCost} unit={`${cur}/m`} value={x.cost_m} onValue={v => set(x.id, { cost_m: v ?? 0 })} decimals={2} />
                           </div>
                           <div>
-                              <label className="block text-xs font-medium text-[#7f7f7f] mb-1">{T.glassDescLabel}</label>
+                              <label className="block text-xs font-medium text-[#6b6b6b] mb-1">{T.glassDescLabel}</label>
                               <textarea value={x.description ?? ''} onChange={e => set(x.id, { description: e.target.value })} disabled={!canEdit} placeholder={T.sillDescPh} rows={2}
-                                className="w-full resize-y rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                className="w-full resize-y rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                           </div>
                         </div>
                       </div>)}
@@ -1612,7 +1729,7 @@ export default function PriceListSetupPage() {
                       return <div className="flex flex-wrap items-center gap-2">
                         <button type="button" onClick={() => setAll([...all, { id: newSillId(), side, name: '', material: 'none', cost_m: 0 }])}
                           className="inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline mr-2"><Plus className="w-4 h-4" />{side === 'inner' ? T.addSillInner : T.addSillOuter}</button>
-                        {unused.length > 0 && <span className="text-xs font-medium text-[#7f7f7f]">{T.quickAdd}</span>}
+                        {unused.length > 0 && <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>}
                         {unused.map(st => <button key={st.name} type="button" onClick={() => setAll([...all, { ...st, id: newSillId() }])}
                           className="inline-flex items-center gap-1.5 h-8 pl-1.5 pr-3 rounded-[10px] border border-gray-200 bg-white text-xs font-medium text-gray-900 hover:bg-[#fbfbfb] hover:border-gray-300 transition-colors">
                           <SillIcon material={st.material} size={16} />+ {st.name}</button>)}
@@ -1620,6 +1737,38 @@ export default function PriceListSetupPage() {
                     })()}
                   </div>
                 })}
+
+                {/* finishing strips around the window: not in the base price, the customer adds them */}
+                {(() => {
+                  const tr = pricing.trims ?? []
+                  const setTr = (next: TrimType[]) => { setPricing(x => ({ ...x, trims: next })); touch() }
+                  const setOne = (id: string, patch: Partial<TrimType>) => setTr(tr.map(x => x.id === id ? { ...x, ...patch } : x))
+                  return <div className="pt-5 border-t border-gray-100">
+                    <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.trimTitle}</div>
+                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1 mb-3">{T.trimHint}</p>
+                    {tr.length > 0 && <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden mb-2">
+                      {tr.map(x => <div key={x.id} className="px-4 py-4 space-y-2">
+                        <div className="flex items-center gap-3">
+                          <input value={x.name} onChange={e => setOne(x.id, { name: e.target.value })} disabled={!canEdit} placeholder={T.trimName}
+                            className="flex-1 min-w-0 rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+                          {canEdit && <button type="button" onClick={() => askRemove(x.name, () => setTr(tr.filter(y => y.id !== x.id)))} title={T.remove}
+                            className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
+                        </div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-start">
+                          <NumberInput label={T.trimWidth} unit="mm" value={x.width_mm ?? null} onValue={v => setOne(x.id, { width_mm: v })} decimals={0} />
+                          <NumberInput label={T.trimThick} unit="mm" value={x.thickness_mm ?? null} onValue={v => setOne(x.id, { thickness_mm: v })} decimals={0} />
+                          <div className="flex flex-col gap-1">
+                            <label className="text-xs font-medium text-[#6b6b6b]">{T.colorLabel}</label>
+                            <input value={x.color ?? ''} onChange={e => setOne(x.id, { color: e.target.value })} disabled={!canEdit} placeholder={T.trimColorPh} className="w-full rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+                          </div>
+                          <NumberInput label={T.trimCost} unit={`${cur}/m`} value={x.cost_m} onValue={v => setOne(x.id, { cost_m: v ?? 0 })} decimals={2} />
+                        </div>
+                      </div>)}
+                    </div>}
+                    {canEdit && <button type="button" onClick={() => setTr([...tr, { id: newRoofId(), name: '', width_mm: null, thickness_mm: null, color: '', cost_m: 0 }])}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline"><Plus className="w-4 h-4" />{T.addTrim}</button>}
+                  </div>
+                })()}
               </div>
             })()}
           </Step>
@@ -1648,12 +1797,12 @@ export default function PriceListSetupPage() {
                                   {canEdit && <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(x.id, f) }} />}
                                 </label>
                               : <div className="w-full h-[80px] flex items-center justify-center rounded-lg bg-gray-50 border border-gray-100 overflow-hidden">
-                                  {uploadingKey === x.id ? <span className="text-xs text-[#7f7f7f]">…</span>
+                                  {uploadingKey === x.id ? <span className="text-xs text-[#6b6b6b]">…</span>
                                     : x.image_url ? <img src={x.image_url} alt={x.name} className="max-w-full max-h-full object-contain p-1" />
                                     : <ShadingIcon kind={x.icon} size={64} />}
                                 </div>}
                             {canEdit && !noPic && <div className="flex items-center gap-1">
-                              <label className="inline-flex items-center justify-center text-center gap-1 px-1.5 py-1 leading-4 rounded-md text-xs font-medium text-[#7f7f7f] hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors">
+                              <label className="inline-flex items-center justify-center text-center gap-1 px-1.5 py-1 leading-4 rounded-md text-xs font-medium text-[#6b6b6b] hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors">
                                 <Upload className="w-3.5 h-3.5" />{x.image_url ? T.changePhoto : T.choosePhoto}
                                 <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(x.id, f) }} />
                               </label>
@@ -1664,18 +1813,18 @@ export default function PriceListSetupPage() {
                           <div className="flex-1 min-w-0 space-y-2">
                             <div className="flex items-center gap-3">
                               <input value={x.name} onChange={e => set(x.id, { name: e.target.value })} disabled={!canEdit} placeholder={kind === 'shade' ? T.shadeNamePh : T.screenNamePh}
-                                className="flex-1 min-w-0 rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                className="flex-1 min-w-0 rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                               {canEdit && <button type="button" onClick={() => askRemove(x.name, () => setAll(all.filter(y => y.id !== x.id)))} title={T.remove}
                                 className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                               <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-[#7f7f7f]">{T.shadeDrawing}</label>
+                                <label className="text-xs font-medium text-[#6b6b6b]">{T.shadeDrawing}</label>
                                 <Select value={x.icon ?? 'none'} disabled={!canEdit} onChange={v => { const icon = v as ShadingType['icon']; set(x.id, { icon, ...(icon === 'roller' || icon === 'blinds' ? {} : { allows_screen: false }) }) }}
                                   options={SHADING_ICONS.filter(k => kind === 'shade' ? ['blinds', 'roller', 'pleated', 'none'].includes(k) : ['screen', 'screen_roll', 'screen_pleated', 'none'].includes(k)).map(k => ({ value: k as string, label: T.shadeIcons[k] }))} />
                               </div>
                               <div className="flex flex-col gap-1">
-                                <label className="text-xs font-medium text-[#7f7f7f]">{T.shadeUnit}</label>
+                                <label className="text-xs font-medium text-[#6b6b6b]">{T.shadeUnit}</label>
                                 <Select value={x.unit} disabled={!canEdit} onChange={v => set(x.id, { unit: v as ShadingType['unit'] })}
                                   options={(['m2', 'sash'] as const).map(u => ({ value: u as string, label: T.shadeUnits[u] }))} />
                               </div>
@@ -1696,13 +1845,13 @@ export default function PriceListSetupPage() {
                                   <Checkbox checked={!!x.box} onChange={v => { if (canEdit) set(x.id, { box: v, box_bevel_cost: x.box_bevel_cost ?? 0 }) }} label={T.hasBox} />
                                   {x.box && <div className="rounded-lg bg-[#fbfbfb] border border-gray-200 p-3">
                                     <NumberInput label={T.bevelCost} unit={cur} value={x.box_bevel_cost ?? 0} onValue={v => set(x.id, { box_bevel_cost: v ?? 0 })} decimals={2} />
-                                    <p className="text-xs leading-5 text-[#7f7f7f] mt-1.5">{T.bevelCostHint}</p>
+                                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.bevelCostHint}</p>
                                   </div>}
                                 </div>
                               : <div className="space-y-2">
                                   <Checkbox checked={!!x.can_integrate} onChange={v => { if (canEdit) set(x.id, { can_integrate: v, integrated: x.integrated ?? {} }) }} label={T.canIntegrate} />
                                   {x.can_integrate && <div className="rounded-lg bg-[#fbfbfb] border border-gray-200 p-3">
-                                    <div className="text-xs leading-5 text-[#7f7f7f] mb-4">{T.integratedTitle}</div>
+                                    <div className="text-xs leading-5 text-[#6b6b6b] mb-4">{T.integratedTitle}</div>
                                     <div className="grid grid-cols-2 2xl:grid-cols-4 gap-3 items-start">
                                       {(['fixed', 'per_w', 'per_h', 'cost'] as const).map(f => (
                                         <NumberInput key={f} label={f === 'fixed' ? T.shadeFixed : f === 'per_w' ? T.shadePerW : f === 'per_h' ? T.shadePerH : T.shadeCostM2}
@@ -1713,9 +1862,9 @@ export default function PriceListSetupPage() {
                                   </div>}
                                 </div>}
                             <div>
-                              <label className="block text-xs font-medium text-[#7f7f7f] mb-1">{T.glassDescLabel}</label>
+                              <label className="block text-xs font-medium text-[#6b6b6b] mb-1">{T.glassDescLabel}</label>
                               <textarea value={x.description ?? ''} onChange={e => set(x.id, { description: e.target.value })} disabled={!canEdit} placeholder={T.shadeDescPh} rows={2}
-                                className="w-full resize-y rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                                className="w-full resize-y rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                             </div>
                           </div>
                         </div>
@@ -1726,7 +1875,7 @@ export default function PriceListSetupPage() {
                       return <div className="flex flex-wrap items-center gap-2">
                         <button type="button" onClick={() => setAll([...all, { id: newSillId(), kind, name: '', unit: kind === 'shade' ? 'm2' : 'sash', icon: 'none', cost: 0 }])}
                           className="inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline mr-2"><Plus className="w-4 h-4" />{kind === 'shade' ? T.addShade : T.addScreen}</button>
-                        {unused.length > 0 && <span className="text-xs font-medium text-[#7f7f7f]">{T.quickAdd}</span>}
+                        {unused.length > 0 && <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>}
                         {unused.map(st => <button key={st.name} type="button" onClick={() => setAll([...all, { ...st, id: newSillId() }])}
                           className="inline-flex items-center gap-1.5 h-8 pl-1.5 pr-3 rounded-[10px] border border-gray-200 bg-white text-xs font-medium text-gray-900 hover:bg-[#fbfbfb] hover:border-gray-300 transition-colors">
                           <ShadingIcon kind={st.icon} size={16} />+ {st.name}</button>)}
@@ -1752,19 +1901,19 @@ export default function PriceListSetupPage() {
                         <button type="button" aria-label={T.shadeColRemove} title={T.shadeColRemove} onClick={() => setOwn(base.filter(x => x.id !== c.id))} className="p-1 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100"><Trash2 className="w-3.5 h-3.5" /></button>
                       </span>)}
                     </div>
-                    {!own.length && <div className="text-xs text-[#7f7f7f] mt-2">{T.shadeColDefault}</div>}
+                    {!own.length && <div className="text-xs text-[#6b6b6b] mt-2">{T.shadeColDefault}</div>}
                     {unusedPresets.length > 0 && <div className="flex flex-wrap items-center gap-2 mt-3">
-                      <span className="text-xs font-medium text-[#7f7f7f]">{T.quickAdd}</span>
+                      <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>
                       {unusedPresets.map(p => <button key={p.id} type="button" onClick={() => setOwn([...base, p])}
                         className="inline-flex items-center gap-1.5 h-8 pl-1.5 pr-3 rounded-[10px] border border-gray-200 bg-white text-xs font-medium text-gray-900 hover:bg-[#fbfbfb] hover:border-gray-300 transition-colors">
                         <span className="w-4 h-4 rounded border border-black/10" style={{ background: p.hex }} />+ {shadeColorName(p, lang)}</button>)}
                     </div>}
                     <div className="flex flex-wrap items-end gap-3 mt-4">
                       <label className="flex flex-col gap-1 text-sm font-semibold text-gray-900">{T.shadeColName}
-                        <input value={newShade.name} onChange={e => setNewShade(v => ({ ...v, name: e.target.value.slice(0, 40) }))} className="h-10 w-[200px] rounded-lg border border-gray-200 hover:border-gray-400 bg-white px-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        <input value={newShade.name} onChange={e => setNewShade(v => ({ ...v, name: e.target.value.slice(0, 40) }))} className="h-10 w-[200px] rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                       </label>
                       <label className="flex flex-col gap-1 text-sm font-semibold text-gray-900">{T.shadeColCode}
-                        <input value={newShade.code} onChange={e => ralFill(e.target.value)} placeholder="RAL 7016" className="h-10 w-[140px] rounded-lg border border-gray-200 hover:border-gray-400 bg-white px-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        <input value={newShade.code} onChange={e => ralFill(e.target.value)} placeholder="RAL 7016" className="h-10 w-[140px] rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                       </label>
                       <input type="color" value={newShade.hex} onChange={e => setNewShade(v => ({ ...v, hex: e.target.value }))} aria-label={T.shadeColName} className="h-10 w-12 rounded border border-gray-200 bg-white p-1" />
                       <button type="button" onClick={() => {
@@ -1773,7 +1922,7 @@ export default function PriceListSetupPage() {
                         setOwn([...base, { id: 'c' + Math.random().toString(36).slice(2, 9), name, hex: newShade.hex }])
                         setNewShade({ name: '', hex: '#8b9094', code: '' })
                       }} className="inline-flex items-center gap-1 h-10 px-3 rounded-[10px] text-sm font-medium text-gray-900 hover:underline"><Plus className="w-4 h-4" />{T.shadeColAdd}</button>
-                      {own.length > 0 && <button type="button" onClick={() => setOwn([])} className="h-10 px-2 text-xs font-medium text-[#7f7f7f] hover:text-gray-900 hover:underline">{T.shadeColReset}</button>}
+                      {own.length > 0 && <button type="button" onClick={() => setOwn([])} className="h-10 px-2 text-xs font-medium text-[#6b6b6b] hover:text-gray-900 hover:underline">{T.shadeColReset}</button>}
                     </div>
                   </div>
                 })()}
@@ -1783,26 +1932,33 @@ export default function PriceListSetupPage() {
 
           {/* 10. labour, waste and margin: closes the window itself (the margin goes on the whole window, not on the services below) */}
           <Step n={10} title={T.s3} hint={T.s3hint}>
-            <div className="text-base font-semibold tracking-[-0.01em] text-gray-900 mb-3">{T.labourGroup}</div>
-            <div className="grid grid-cols-1 sm:grid-cols-[80px_minmax(0,1fr)_minmax(0,1fr)] gap-3 items-end mb-5">
-              <div className="text-sm font-medium text-[#5e5e5e] sm:pb-2.5">{T.labourFrame}</div>
+            <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.labourGroup}</div>
+            <p className="text-xs leading-5 text-[#52525b] mt-1.5 mb-5 tabular-nums">{T.labourHint} {T.labourExFrame(fmt2(pricing.labour_window), fmt2(pricing.labour_frame_m ?? 0), fmt2((pricing.labour_window ?? 0) + 4 * (pricing.labour_frame_m ?? 0)))}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-6 mb-10">
               <NumberInput label={T.labourWindow} unit={cur} value={pricing.labour_window} onValue={v => setPrice({ labour_window: v ?? 0 })} decimals={2} />
               <NumberInput label={T.labourFrameM} unit={`${cur}/m`} value={pricing.labour_frame_m ?? 0} onValue={v => setPrice({ labour_frame_m: v ?? 0 })} decimals={2} />
-              <div className="text-sm font-medium text-[#5e5e5e] sm:pb-2.5">{T.labourSashes}</div>
               <NumberInput label={T.labourSash} unit={cur} value={pricing.labour_sash} onValue={v => setPrice({ labour_sash: v ?? 0 })} decimals={2} />
               <NumberInput label={T.labourSashM} unit={`${cur}/m`} value={pricing.labour_sash_m ?? 0} onValue={v => setPrice({ labour_sash_m: v ?? 0 })} decimals={2} />
-              <div className="text-sm font-medium text-[#5e5e5e] sm:pb-2.5">{T.labourParts}</div>
               <NumberInput label={T.labourField} unit={cur} value={pricing.labour_field ?? 12} onValue={v => setPrice({ labour_field: v ?? 0 })} decimals={2} />
-              <NumberInput label={T.labourBar} unit={cur} value={pricing.labour_bar ?? 8} onValue={v => setPrice({ labour_bar: v ?? 0 })} decimals={2} />
-              <div className="text-sm font-medium text-[#5e5e5e] sm:pb-2.5">{T.labourWhole}</div>
-              <NumberInput label={T.labourM2} unit={`${cur}/m²`} value={pricing.labour_m2 ?? 0} onValue={v => setPrice({ labour_m2: v ?? 0 })} decimals={2} />
               <div />
+              <NumberInput label={T.labourBar} unit={cur} value={pricing.labour_bar ?? 8} onValue={v => setPrice({ labour_bar: v ?? 0 })} decimals={2} />
+              <div />
+              <NumberInput label={T.labourM2} unit={`${cur}/m²`} value={pricing.labour_m2 ?? 0} onValue={v => setPrice({ labour_m2: v ?? 0 })} decimals={2} />
             </div>
             <div className="text-base font-semibold tracking-[-0.01em] text-gray-900 mb-3">{T.marginGroup}</div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
-              <NumberInput label={T.waste} unit="%" value={pricing.waste_pct} onValue={v => setPrice({ waste_pct: v ?? 0 })} decimals={0} />
-              <NumberInput label={T.margin} unit="%" value={pricing.margin_pct} onValue={v => setPrice({ margin_pct: v ?? 0 })} decimals={0} />
-              <NumberInput label={T.labourMargin} unit="%" value={pricing.labour_margin_pct ?? pricing.margin_pct} onValue={v => setPrice({ labour_margin_pct: v ?? 0 })} decimals={0} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
+              <div>
+                <NumberInput label={T.waste} unit="%" value={pricing.waste_pct} onValue={v => setPrice({ waste_pct: v ?? 0 })} decimals={0} />
+                <p className="text-xs leading-5 text-[#52525b] mt-1.5">{T.wasteHint}</p>
+              </div>
+              <div>
+                <NumberInput label={T.margin} unit="%" value={pricing.margin_pct} onValue={v => setPrice({ margin_pct: v ?? 0 })} decimals={0} />
+                <p className="text-xs leading-5 text-[#52525b] mt-1.5">{T.marginHint}</p>
+              </div>
+              <div>
+                <NumberInput label={T.labourMargin} unit="%" value={pricing.labour_margin_pct ?? pricing.margin_pct} onValue={v => setPrice({ labour_margin_pct: v ?? 0 })} decimals={0} />
+                <p className="text-xs leading-5 text-[#52525b] mt-1.5">{T.labourMarginHint}</p>
+              </div>
             </div>
           </Step>
 
@@ -1839,14 +1995,14 @@ export default function PriceListSetupPage() {
                         <input type="color" value={r.swatch ?? '#ffffff'} disabled={!canEdit} onChange={e => setOption(r.key, { swatch: e.target.value })} className="absolute inset-0 opacity-0 cursor-pointer" />
                       </label>}
                       <input value={r.name} onChange={e => setOption(r.key, { name: e.target.value })} placeholder={T.name} disabled={!canEdit}
-                        className="flex-1 min-w-[200px] rounded-lg border border-gray-200 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        className="flex-1 min-w-[200px] rounded-lg border border-gray-300 hover:border-gray-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                       <div className="w-32"><NumberInput value={r.price} onValue={v => setOption(r.key, { price: v })} unit={r.pricing === 'percent' ? '%' : cur} decimals={2} /></div>
                       {sec.units.length > 1
                         ? <span className="block w-48"><Select value={r.pricing} disabled={!canEdit} onChange={v => setOption(r.key, { pricing: v as OptionPricing })}
                             options={sec.units.map(u => ({ value: u as string, label: L.pricing[u] }))} /></span>
                         : <span className="text-sm text-gray-500 px-1">{L.pricing[r.pricing]}</span>}
                       <button type="button" disabled={!canEdit} onClick={() => setDefault(sec, r)} title={T.dflt}
-                        className={cn('inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border text-xs font-medium transition-colors', r.is_default ? 'border-[#266df0] bg-white text-gray-900' : 'border-gray-200 text-[#5e5e5e] hover:text-gray-900 hover:border-gray-400')}>
+                        className={cn('inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border text-xs font-medium transition-colors', r.is_default ? 'border-[#101112] bg-white text-gray-900' : 'border-gray-200 text-[#5e5e5e] hover:text-gray-900 hover:border-gray-400')}>
                         {r.is_default && <Check className="w-3 h-3" />}{T.dflt}
                       </button>
                       {canEdit && <button type="button" onClick={() => askRemove(r.name, () => removeOption(r))} title={T.remove} className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
@@ -1856,7 +2012,7 @@ export default function PriceListSetupPage() {
                 {canEdit && <div className="flex flex-wrap items-center gap-2 mt-3">
                   <button type="button" onClick={() => addOption(sec)} className="inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline"><Plus className="w-4 h-4" />{T.add}</button>
                   {unused.length > 0 && <>
-                    <span className="text-xs font-medium text-[#7f7f7f] ml-2">{T.quick}</span>
+                    <span className="text-xs font-medium text-[#6b6b6b] ml-2">{T.quick}</span>
                     {unused.map(p => <button key={p.name} type="button" onClick={() => addOption(sec, p)}
                       className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] border border-gray-200 bg-white text-xs font-medium text-gray-900 hover:bg-[#fbfbfb] hover:border-gray-300 transition-colors">{p.swatch && <span className="w-3 h-3 rounded-full border border-gray-300" style={{ backgroundColor: p.swatch }} />}+ {p.name}</button>)}
                   </>}
@@ -1872,10 +2028,11 @@ export default function PriceListSetupPage() {
 
       </div>
 
+      </StepsShown.Provider>
       {/* sticky save bar */}
-      {canEdit && dirty && <div className="fixed bottom-0 right-0 left-0 lg:left-72 z-30 bg-white border-t border-gray-200 px-6 py-3 flex items-center justify-end gap-3">
+      {!embed && canEdit && dirty && <div className="fixed bottom-0 right-0 left-0 lg:left-72 z-30 bg-white border-t border-gray-200 px-6 py-3 flex items-center justify-end gap-3">
         <span className="text-sm font-medium text-[#5e5e5e]">{T.unsaved}</span>
-        <Button onClick={save} loading={saving} className="gap-2"><Check className="w-4 h-4" />{T.save}</Button>
+        <Button onClick={() => save()} loading={saving} className="gap-2"><Check className="w-4 h-4" />{T.save}</Button>
       </div>}
     </div>
   )
@@ -1895,11 +2052,11 @@ function AllRow({ all, some, onToggle, label, count, disabled, plain }: { all: b
   return (
     <div className={cn('flex items-center gap-4', plain ? 'pb-1' : 'px-4 py-2.5 bg-[#fbfbfb]')}>
       <button type="button" disabled={disabled} onClick={onToggle} title={all ? 'Počisti vse' : 'Izberi vse'}
-        className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', some ? 'bg-[#266df0] border-[#266df0]' : 'border-gray-300 bg-white')}>
+        className={cn('w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 border', some ? 'bg-[#101112] border-[#101112]' : 'border-gray-300 bg-white')}>
         {all ? <Check className="w-3 h-3 text-white" strokeWidth={3} /> : some ? <span className="w-2 h-0.5 rounded bg-white" /> : null}
       </button>
       <span className="text-xs font-medium text-gray-900">{label}</span>
-      <span className="text-xs font-medium text-[#7f7f7f]">{count}</span>
+      <span className="text-xs font-medium text-[#6b6b6b]">{count}</span>
     </div>
   )
 }
@@ -1914,7 +2071,7 @@ function Fold({ open, onToggle, title, summary, pic, children }: { open: boolean
         {pic && <div className="w-[120px] h-[72px] flex items-center justify-center shrink-0 [&_svg]:max-w-full [&_svg]:max-h-full [&_svg]:w-auto [&_svg]:h-auto">{pic}</div>}
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-gray-900">{title}</div>
-          <div className="text-xs font-medium text-[#7f7f7f] mt-0.5">{summary}</div>
+          <div className="text-xs font-medium text-[#6b6b6b] mt-0.5">{summary}</div>
         </div>
         <ChevronDown className={cn('w-4 h-4 text-gray-500 shrink-0 transition-transform', open && 'rotate-180')} />
       </button>
@@ -1923,21 +2080,31 @@ function Fold({ open, onToggle, title, summary, pic, children }: { open: boolean
   )
 }
 
-// Selected card: blue outline, light blue tint and a check badge in the corner (same everywhere)
-const SEL_ON = 'border-[#266df0] bg-[#f5f8ff] shadow-[inset_0_0_0_1px_#266df0]'
+// Selected card: black outline, light blue tint and a check badge in the corner (same everywhere)
+const SEL_ON = 'border-[#101112] bg-[#f5f8ff] shadow-[inset_0_0_0_1px_#101112]'
 const SEL_OFF = 'border-gray-200 bg-white hover:border-gray-300'
 function SelBadge() {
-  return <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#266df0] text-white flex items-center justify-center shadow-sm"><Check className="w-3 h-3" strokeWidth={3} /></span>
+  return <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center shadow-sm"><Check className="w-3 h-3" strokeWidth={3} /></span>
 }
 
 function Step({ n, title, hint, children }: { n: number; title: string; hint: string; children: React.ReactNode }) {
+  const shown = useContext(StepsShown)
+  if (shown && !shown.includes(Math.min(n, 15))) return null
+  // in the guided set-up with one topic per step the page heading already says what to do; the card keeps the text
+  // only where it explains how the price is worked out (the first steps would just repeat the heading)
+  if (shown && shown.length === 1 && n < 15) return (
+    <section className="bg-white rounded-xl border border-gray-200 p-5">
+      {hint && ![1, 2, 3, 4].includes(n) && <p className="text-sm leading-5 text-[#52525b] mb-5">{hint}</p>}
+      {children}
+    </section>
+  )
   return (
     <section className="bg-white rounded-xl border border-gray-200 p-5">
       <div className="flex items-start gap-3 mb-4">
-        <span className="w-6 h-6 rounded-full bg-gray-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">{n}</span>
+        {!shown && <span className="w-6 h-6 rounded-full bg-gray-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">{n}</span>}
         <div>
           <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-          <p className="text-xs font-medium text-[#7f7f7f] mt-1 max-w-3xl">{hint}</p>
+          <p className="text-xs font-medium text-[#6b6b6b] mt-1 max-w-3xl">{hint}</p>
         </div>
       </div>
       {children}
@@ -1991,7 +2158,7 @@ function HandleColorPicker({ label, look, code, disabled, onChange, customLabel,
     <span className="field-label text-xs">{label}</span>
     <div className="relative">
       <button ref={btnRef} type="button" disabled={disabled} onClick={toggle}
-        className="w-full flex items-center gap-2 h-10 rounded-lg border border-gray-200 hover:border-gray-400 bg-white pl-2.5 pr-2 text-sm text-left focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:hover:border-gray-200">
+        className="w-full flex items-center gap-2 h-10 rounded-lg border border-gray-300 hover:border-gray-400 bg-white pl-2.5 pr-2 text-sm text-left focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] disabled:hover:border-gray-300">
         {circle(look ?? '#ffffff')}
         <span className="flex-1 min-w-0 truncate">
           <span className="text-gray-900">{preset ? nameOf(preset) : customShort}</span>
@@ -2007,7 +2174,7 @@ function HandleColorPicker({ label, look, code, disabled, onChange, customLabel,
             className={cn('flex w-full items-center gap-2.5 px-3 py-1.5 text-sm whitespace-nowrap hover:bg-[#f4f4f5] transition-colors', on ? 'text-gray-900 font-medium' : 'text-gray-700')}>
             {circle(c.look)}
             <span className="flex-1 text-left">{nameOf(c)}</span>
-            {c.code && <span className="text-xs text-[#7f7f7f]">{c.code}</span>}
+            {c.code && <span className="text-xs text-[#6b6b6b]">{c.code}</span>}
             <Check className={cn('w-3.5 h-3.5', on ? 'text-gray-900' : 'invisible')} />
           </button>
         })}
@@ -2017,7 +2184,7 @@ function HandleColorPicker({ label, look, code, disabled, onChange, customLabel,
           className="flex w-full items-center gap-2.5 px-3 py-1.5 text-sm whitespace-nowrap text-gray-700 hover:bg-[#f4f4f5] transition-colors">
           <span className="w-5 h-5 rounded-full shrink-0 border border-dashed border-gray-300 bg-white flex items-center justify-center"><Pipette className="w-3 h-3 text-gray-500" /></span>
           <span className="flex-1 text-left">{customLabel}</span>
-          {!preset && <span className="text-xs text-[#7f7f7f]">{customCode}</span>}
+          {!preset && <span className="text-xs text-[#6b6b6b]">{customCode}</span>}
           <Check className={cn('w-3.5 h-3.5', !preset ? 'text-gray-900' : 'invisible')} />
         </button>
       </div>, document.body)}

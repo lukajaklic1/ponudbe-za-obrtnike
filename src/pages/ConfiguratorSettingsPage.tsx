@@ -172,7 +172,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
       </div>}
       <div className="basis-full flex flex-wrap items-center gap-2">
         <div className={cn('flex-1 min-w-0 flex items-center rounded-lg border bg-gray-50 text-sm overflow-hidden', slugOk ? 'border-gray-200' : 'border-red-400')}>
-          <span className="pl-3 text-[#7f7f7f] shrink-0 hidden sm:inline">{window.location.origin}/k/</span>
+          <span className="pl-3 text-[#6b6b6b] shrink-0 hidden sm:inline">{window.location.origin}/k/</span>
           <input value={form.slug} disabled={!canEdit} onChange={e => setForm({ ...form, slug: slugify(e.target.value) })} aria-label={T.cfgSlug}
             className="flex-1 min-w-0 bg-transparent px-1 sm:pl-0 sm:pr-3 py-2 text-gray-900 font-medium focus:outline-none" />
         </div>
@@ -181,7 +181,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
           <a href={savedUrl} target="_blank" rel="noreferrer"><Button variant="secondary" className="gap-1.5"><ExternalLink className="w-4 h-4" />{T.open}</Button></a>
         </>}
         {!slugOk && <p className="basis-full text-xs font-medium text-red-600">{T.slugInvalid}</p>}
-        {slugOk && savedSlug && form.slug !== savedSlug && <p className="basis-full text-xs font-medium text-[#7f7f7f]">{T.slugChangeHint.split("§").map((s: string) => <span key={s} className="block">{s}</span>)}</p>}
+        {slugOk && savedSlug && form.slug !== savedSlug && <p className="basis-full text-xs font-medium text-[#6b6b6b]">{T.slugChangeHint.split("§").map((s: string) => <span key={s} className="block">{s}</span>)}</p>}
       </div>
       {canEdit && <div className="basis-full flex justify-end"><Button onClick={() => save('status')} loading={saving === 'status'}>{T.save}</Button></div>}
     </Card>
@@ -237,7 +237,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <label className="!font-semibold">Pisava in barve</label>
-          {Object.keys(form.theme).length > 0 && <button type="button" disabled={!canEdit} onClick={() => setForm(f => ({ ...f, theme: {} }))} className="text-sm font-medium text-[#5e5e5e] hover:text-gray-900 underline">Ponastavi na privzeto</button>}
+          {Object.keys(form.theme).some(k => k !== 'lang' && k !== 'lang_switch') && <button type="button" disabled={!canEdit} onClick={() => setForm(f => ({ ...f, theme: Object.fromEntries(Object.entries(f.theme).filter(([k]) => k === 'lang' || k === 'lang_switch')) }))} className="text-sm font-medium text-[#5e5e5e] hover:text-gray-900 underline">Ponastavi na privzeto</button>}
         </div>
         <p className="text-sm font-medium text-[#5e5e5e]">Kar ne spremenite, ostane privzeto.</p>
         <div className="flex flex-col gap-1 mt-1 sm:max-w-[calc((100%-1.5rem)/3)]">
@@ -265,6 +265,20 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
             </div>
           </div>
         </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <label className="!font-semibold">{lang === 'en' ? 'Language' : 'Jezik konfiguratorja'}</label>
+        <p className="text-sm font-medium text-[#5e5e5e]">{lang === 'en' ? 'The language the configurator opens in for your customers.' : 'V katerem jeziku se konfigurator odpre vašim strankam.'}</p>
+        <div className="inline-flex p-1 rounded-[10px] bg-[#f1f1f1] w-fit mt-1">
+          {(['sl', 'en'] as const).map(k => { const on = (form.theme.lang === 'en' ? 'en' : 'sl') === k
+            return <button key={k} type="button" disabled={!canEdit} onClick={() => setForm(f => { const t = { ...f.theme }; if (k === 'en') t.lang = 'en'; else delete t.lang; return { ...f, theme: t } })}
+              className={cn('h-9 px-4 rounded-lg text-sm font-semibold transition-colors', on ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900')}>
+              {k === 'sl' ? (lang === 'en' ? 'Slovene' : 'Slovenščina') : (lang === 'en' ? 'English' : 'Angleščina')}</button> })}
+        </div>
+        <label className="mt-2 flex items-center gap-2.5 cursor-pointer !font-medium text-sm text-gray-900">
+          <input type="checkbox" disabled={!canEdit} checked={form.theme.lang_switch !== 'off'} onChange={e => setForm(f => { const t = { ...f.theme }; if (e.target.checked) delete t.lang_switch; else t.lang_switch = 'off'; return { ...f, theme: t } })} className="w-4 h-4 accent-[#266df0]" />
+          {lang === 'en' ? 'Customers can switch between Slovene and English' : 'Stranka lahko zamenja jezik (slovenščina / angleščina)'}
+        </label>
       </div>
       {canEdit && <div className="flex justify-end"><Button onClick={() => save('look')} loading={saving === 'look'}>{T.save}</Button></div>}
     </Card>

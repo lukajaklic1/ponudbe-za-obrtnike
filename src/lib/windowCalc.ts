@@ -9,6 +9,7 @@ export interface RawSystem {
   id: string; name: string; material: string
   frame_m?: number | null; sash_m?: number | null; mullion_m?: number | null; bead_m?: number | null
   frame_w?: number | null; sash_w?: number | null; mullion_w?: number | null
+  overlap_mm?: number | null
   min_price?: number | null
 }
 
@@ -34,7 +35,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 const LABELS_EN: Record<string, string> = {
   frame: 'Frame', mullion: 'Mullion / transom', sash: 'Sashes', bead: 'Glazing beads', glass: 'Glass', handle: 'Handles', labour: 'Labour',
   sill_inner: 'Inside sill', sill_outer: 'Outside sill', shade_shade: 'Shading', shade_screen: 'Insect screen',
-  vent: 'Micro-ventilation', shade_box: 'Bevelled shutter box',
+  vent: 'Micro-ventilation', shade_box: 'Bevelled shutter box', spacer: 'Spacer', trim: 'Finishing strip',
+  paneEdge: 'pane edges', windowPerimeter: 'window perimeter',
   // the words inside the explanation of a line
   waste: 'waste', colourPrice: 'price with the colour surcharge', rebate: 'the pane reaches ${reb} mm into the rebate on every side',
   glassMin: 'smallest billed pane', perSash: 'sash perimeter', perHandle: 'one handle per opening sash',
@@ -54,13 +56,13 @@ export function calcWindowItem(item: ConfigItem, rawPricing: unknown, systems: R
   if (!sy) return null
   const prof = {
     frame_m: Number(sy.frame_m ?? 0), sash_m: Number(sy.sash_m ?? 0), mullion_m: Number(sy.mullion_m ?? 0), bead_m: Number(sy.bead_m ?? 0),
-    frame_w: sy.frame_w ?? undefined, sash_w: sy.sash_w ?? undefined, mullion_w: sy.mullion_w ?? undefined,
+    frame_w: sy.frame_w ?? undefined, sash_w: sy.sash_w ?? undefined, mullion_w: sy.mullion_w ?? undefined, overlap_mm: sy.overlap_mm ?? undefined,
   }
   const colors = (pr as unknown as { colors?: Record<string, import('./costing').ProfileColor[]> }).colors
   const colorPct = colorPctOf(colors?.[sy.material], item.colors?.out, item.colors?.in)
   const layout = specToLayout(item.spec)
   const labels = lang === 'en' ? { ...CALC_LABELS.en, ...LABELS_EN } : CALC_LABELS.sl
-  const all = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: item.glass, handleId: item.handle, sillIn: item.sills?.in, sillOut: item.sills?.out, shadeId: item.shading?.shade, screenId: item.shading?.screen, shadeBox: item.shading?.box ?? null, vent: !!item.vent, labels })
+  const all = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: item.glass, handleId: item.handle, spacerId: item.spacer, trimId: item.trim, sillIn: item.sills?.in, sillOut: item.sills?.out, shadeId: item.shading?.shade, screenId: item.shading?.screen, shadeBox: item.shading?.box ?? null, vent: !!item.vent, labels })
   // the window alone: standard glass and handle, nothing on top (the lowest price of the profile is for this)
   const alone = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: pr.glass?.[0]?.id ?? item.glass, handleId: pr.handles?.[0]?.id ?? item.handle, labels })
   const minPrice = Number(sy.min_price ?? 0)

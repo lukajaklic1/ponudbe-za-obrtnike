@@ -9,6 +9,9 @@ interface Props {
   value: number | null
   onValue: (v: number | null) => void
   decimals?: number
+  placeholder?: string
+  /** red star after the label, like Input */
+  requiredMark?: boolean
 }
 
 function fmt(n: number, decimals?: number): string {

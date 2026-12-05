@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer'
+import { parseTerms, type TermsInline } from '../lib/richTerms'
 import type { OfferSnapshot, OfferSnapshotLine } from '../types/database'
 import FontRegular from '../assets/Arial.ttf?url'
 import FontBold from '../assets/Arial-Bold.ttf?url'
@@ -91,6 +92,9 @@ const s = StyleSheet.create({
   notesText: { fontSize: 8.5, lineHeight: 1.6 },
   termsBox: { marginTop: 14, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 10 },
   termsText: { fontSize: 7.5, color: c.muted, lineHeight: 1.5 },
+  termsHeading: { fontSize: 8, fontWeight: 700, color: c.text, marginTop: 5, marginBottom: 1 },
+  termsBullet: { flexDirection: 'row', paddingLeft: 2 },
+  termsDot: { width: 9, fontSize: 7.5, color: c.muted, lineHeight: 1.5 },
 
 
   footer: { position: 'absolute', bottom: 18, left: 40, right: 40, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6 },
@@ -196,7 +200,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
       <Page size="A4" style={s.page}>
         <View style={s.headerRow}>
           <View style={s.companyBlock}>
-            {company.logo_url && !/\.svg(\?|$)/i.test(company.logo_url) ? <Image src={company.logo_url} style={{ maxWidth: 140, maxHeight: 44, objectFit: 'contain', marginBottom: 8 }} /> : null}
+            {company.logo_url ? <Image src={company.logo_url} style={{ maxWidth: 140, maxHeight: 44, objectFit: 'contain', marginBottom: 8 }} /> : null}
             <Text style={s.companyName}>{company.name}</Text>
             {company.address && <Text style={s.companyDetail}>{company.address}</Text>}
             {company.phone && <Text style={s.companyDetail}>{company.phone}</Text>}
@@ -379,7 +383,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
         {terms && (
           <View style={s.termsBox}>
             <Text style={s.smallLabel}>{T.terms}</Text>
-            <Text style={s.termsText}>{terms}</Text>
+            <TermsPdf src={terms} />
           </View>
         )}
 
@@ -398,4 +402,17 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
       </Page>
     </Document>
   )
+}
+
+/** the terms with their three kinds of formatting: headings, bold and bullets (see lib/richTerms) */
+function TermsPdf({ src }: { src: string }) {
+  const runs = (parts: TermsInline) => parts.map((x, i) => x.bold ? <Text key={i} style={{ fontWeight: 700, color: c.text }}>{x.text}</Text> : x.text)
+  return <View>
+    {parseTerms(src).map((b, i) => {
+      if (b.kind === 'gap') return <View key={i} style={{ height: 5 }} />
+      if (b.kind === 'heading') return <Text key={i} style={[s.termsHeading, i === 0 ? { marginTop: 0 } : {}]}>{b.parts.map(x => x.text).join('')}</Text>
+      if (b.kind === 'bullet') return <View key={i} style={s.termsBullet}><Text style={s.termsDot}>•</Text><Text style={[s.termsText, { flex: 1 }]}>{runs(b.parts)}</Text></View>
+      return <Text key={i} style={s.termsText}>{runs(b.parts)}</Text>
+    })}
+  </View>
 }

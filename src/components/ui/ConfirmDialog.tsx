@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
@@ -29,7 +30,8 @@ export default function ConfirmDialog({
 
   if (!open) return null
 
-  return (
+  // drawn on <body>, so a transformed parent (e.g. a centred form) never cuts the overlay short
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/25 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm">
@@ -52,7 +54,7 @@ export default function ConfirmDialog({
           <button
             onClick={onClose}
             disabled={loading}
-            className="px-4 py-2 text-sm font-medium text-[#7f7f7f] bg-white border border-gray-200 rounded-lg hover:bg-[#f6f6f6] transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-[#6b6b6b] bg-white border border-gray-200 rounded-lg hover:bg-[#f6f6f6] transition-colors disabled:opacity-50"
           >
             {cancelLabel ?? t.common.cancel}
           </button>
@@ -78,5 +80,5 @@ export default function ConfirmDialog({
         </div>
       </div>
     </div>
-  )
+  , document.body)
 }

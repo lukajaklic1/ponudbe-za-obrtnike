@@ -88,7 +88,7 @@ export default function QuoteHistory({ quoteId, companyId, lang, statusLabels, r
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 mb-5">
       <h2 className="flex items-center gap-2 text-base font-semibold tracking-[-0.01em] text-gray-900 mb-4">
-        <History className="w-4 h-4 text-[#7f7f7f]" />{sl ? 'Zgodovina ponudbe' : 'Quote history'}
+        <History className="w-4 h-4 text-[#6b6b6b]" />{sl ? 'Zgodovina ponudbe' : 'Quote history'}
       </h2>
       <ol className="relative">
         {events.map((e, i) => {
@@ -101,7 +101,7 @@ export default function QuoteHistory({ quoteId, companyId, lang, statusLabels, r
               <p className="text-sm font-medium text-gray-900">
                 {text}{detail && <span className="font-normal text-[#5e5e5e]"> · {detail}</span>}
               </p>
-              <p className="text-xs text-[#7f7f7f] mt-0.5">{who(e)} · {when(e.created_at)}</p>
+              <p className="text-xs text-[#6b6b6b] mt-0.5">{who(e)} · {when(e.created_at)}</p>
             </li>
           )
         })}

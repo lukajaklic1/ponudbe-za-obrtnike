@@ -26,6 +26,8 @@ export interface WindowSystem {
   /** per-metre prices and visible widths (mm) for the metre costing */
   frame_m?: number; sash_m?: number; mullion_m?: number; bead_m?: number
   frame_w?: number; sash_w?: number; mullion_w?: number
+  /** sash overlap over the frame opening on each side (mm) */
+  overlap_mm?: number | null
   /** product groups the profile is used for (windows, slidingWindows, doors, walls); null = all */
   applies_to?: string[] | null
 }
