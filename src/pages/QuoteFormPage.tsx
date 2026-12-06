@@ -10,6 +10,7 @@ import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
 import { toast } from '../components/ui/Toast'
 import Button from '../components/ui/Button'
+import Checkbox from '../components/ui/Checkbox'
 import Input from '../components/ui/Input'
 import NumberInput from '../components/ui/NumberInput'
 import Modal from '../components/ui/Modal'
@@ -21,7 +22,7 @@ import { advanceTotal, lineTotal, quoteTotals, roomAreas } from '../lib/quoteTot
 import { PRICE_UNITS, VAT_RATES } from '../lib/quoteTotals'
 import { isService, serviceLine, SERVICE_GROUPS, WL, type WindowOption } from '../lib/windows'
 import { COUNTRIES } from '../lib/siPosts'
-import { windowFromConfigurator, serviceFromConfigurator, isAutoService } from '../lib/legacyWindow'
+import { windowFromConfigurator, serviceFromConfigurator, isAutoService, screenName } from '../lib/legacyWindow'
 import { ConfiguratorCore, PostFields, isUsable, type ConfigData, type ConfigItem, type ConfiguredWindow } from './ConfiguratorPage'
 import SpecDrawing from '../components/SpecDrawing'
 import WindowDrawing from '../components/WindowDrawing'
@@ -29,7 +30,7 @@ import RoofWindowDrawing from '../components/RoofWindowDrawing'
 import SillIcon from '../components/SillIcon'
 import ShadingIcon from '../components/ShadingIcon'
 import WindowCalcTable from '../components/WindowCalcTable'
-import { calcWindowItem, type RawSystem } from '../lib/windowCalc'
+import { calcWindowItem, drawingExtrasOf, subsOfItem, type RawSystem } from '../lib/windowCalc'
 import type { Customer, Quote, QuoteLine, QuoteAttachment, QuoteStatus, OfferSnapshot, PriceItem, PriceUnit } from '../types/database'
 import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
 import { isNewEnquiry, notifyQuotesChanged } from '../lib/newEnquiry'
@@ -210,7 +211,16 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
   const [historyKey, setHistoryKey] = useState(0)
   const [snapshot, setSnapshot] = useState<OfferSnapshot | null>(null)
   // The PDF always shows the company's current logo (old logo files are deleted on replace)
-  const pdfSnap = useMemo(() => snapshot ? { ...snapshot, company: { ...snapshot.company, logo_url: company?.logo_url ?? null } } : null, [snapshot, company?.logo_url])
+  // the salesperson responsible for the quote: his name, phone and e-mail go on the PDF
+  const [seller, setSeller] = useState<OfferSnapshot['seller']>(null)
+  async function loadSeller(userId: string | null | undefined) {
+    if (!userId) { setSeller(null); return }
+    const { data: u } = await supabase.from('users').select('first_name, last_name, email, phone').eq('id', userId).maybeSingle()
+    const x = u as { first_name: string; last_name: string; email: string | null; phone: string | null } | null
+    setSeller(x ? { name: `${x.first_name ?? ''} ${x.last_name ?? ''}`.trim(), email: x.email, phone: x.phone } : null)
+  }
+  // an offer frozen before the salesperson was part of it gets the one responsible now
+  const frozenSnap = useMemo(() => snapshot ? { ...snapshot, seller: snapshot.seller ?? seller, company: { ...snapshot.company, logo_url: company?.logo_url ?? null } } : null, [snapshot, seller, company?.logo_url])
   const isSaved = !!quoteNumber
   const [customerId, setCustomerId] = useState('')
   const [contactPerson, setContactPerson] = useState('')
@@ -301,6 +311,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
         setFromConfigurator(quote.source === 'configurator')
         setStatusState(quote.status); setBackStatus(quote.sent_at ? 'sent' : 'downloaded')
         if (quote.snapshot) setSnapshot(quote.snapshot as OfferSnapshot)
+        loadSeller(quote.assignee_id ?? quote.created_by)
         // opening an enquiry from the configurator: it is no longer new
         if (isNewEnquiry(quote)) {
           supabase.from('quotes').update({ viewed_at: new Date().toISOString() } as any).eq('id', quote.id).then(() => notifyQuotesChanged())
@@ -443,23 +454,56 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
   // an enquiry from the customer's configurator comes in as plain lines: its windows become real window positions
   // ("Uredi okno" then opens the configurator on exactly this window) and its services become chosen services again
   useEffect(() => {
-    if (!cfg || loading) return
+    if (!cfg || loading || !rawSystems.length) return
     // services are matched by name, so only an enquiry is read that way, and only once: a line the user writes
     // himself never turns into a service behind his back
     const readServices = fromConfigurator && !servicesRead.current
     servicesRead.current = true
-    const out = lines.map(l => {
-      const w = windowFromConfigurator(l, cfg, sl, nk, uid)
-      if (w) return { ...l, config: w }
-      const o = readServices ? serviceFromConfigurator(l, svcOptions) : null
-      if (o) return { ...l, config: { kind: 'service', option_id: o.id, auto: isAutoService(o) } as unknown as Record<string, unknown> }
-      return l
+    // the sills, shading and insect screen of a window are sub-positions with their pictures, as on a quote made in the app.
+    // a window from the customer's configurator (or one turned into a position before) gets the ones it is missing;
+    // the position keeps its price: the window gets what is left after the extras
+    const codesOf = new Map<string, Set<string>>(), lastSub = new Map<string, number>()
+    lines.forEach((l, i) => { const c = subCfg(l); if (c) { (codesOf.get(c.parent) ?? codesOf.set(c.parent, new Set()).get(c.parent)!).add(c.code); lastSub.set(c.parent, i) } })
+    const screens = (cfg.builder?.shading ?? []).filter(x => x.kind === 'screen')
+    const adding = new Map<string, LineRow[]>()
+    const mapped = lines.map((l): LineRow => {
+      const had = windowCfg(l)
+      let w = had ?? (windowFromConfigurator(l, cfg, sl, nk, uid) as WindowConfig | null)
+      if (!w) {
+        const o = readServices ? serviceFromConfigurator(l, svcOptions) : null
+        return o ? { ...l, config: { kind: 'service', option_id: o.id, auto: isAutoService(o) } as unknown as Record<string, unknown> } : l
+      }
+      // an insect screen built into the shutter box ("Rolo komarnik (vgrajen)") was not found by its name before
+      if (!w.item.shading?.screen) {
+        const nm = screenName(w.rows.find(([k]) => /^(komarnik|insect screen)$/i.test(k))?.[1]).trim().toLowerCase()
+        const id = nm ? screens.find(x => x.name.trim().toLowerCase() === nm)?.id : null
+        if (id) w = { ...w, item: { ...w.item, shading: { ...w.item.shading, screen: id } } }
+      }
+      const changed = w !== had
+      const u = w.uid ?? uid()
+      if (!w.uid) w = { ...w, uid: u }
+      const have = codesOf.get(u) ?? new Set<string>()
+      const missing = subsOfItem(w.item, company?.window_pricing ?? null, rawSystems, sl ? 'sl' : 'en').filter(x => !have.has(x.code))
+      const extra = missing.reduce((a, x) => a + x.unitPrice, 0)
+      const total = Number(l.unit_price ?? 0)
+      const cfgW = w as unknown as Record<string, unknown>
+      if (!missing.length || extra <= 0 || extra >= total) return changed ? { ...l, config: cfgW } : l
+      adding.set(u, missing.map(sb => ({ ...l, key: nk(), price_item_id: null, name: sb.title, description: sb.rows.map(([k, v]) => `${k}: ${v}`).join(' · '),
+        unit: 'pcs' as PriceUnit, unit_price: sb.unitPrice, discount_pct: l.discount_pct ?? 0,
+        config: { kind: 'sub', parent: u, code: sb.code, title: sb.title, rows: sb.rows, image_url: sb.image_url, sill: sb.sill, shade: sb.shade, color: sb.color } as unknown as Record<string, unknown> })))
+      return { ...l, unit_price: Math.round((total - extra) * 100) / 100, config: cfgW }
     })
-    if (out.every((l, i) => l === lines[i])) return
+    // new extras go after the ones the window already has (or right after the window)
+    const out = mapped.flatMap((l, i): LineRow[] => {
+      const wu = windowCfg(l)?.uid, su = subCfg(l)?.parent
+      const after = wu && !lastSub.has(wu) ? adding.get(wu) : su && lastSub.get(su) === i ? adding.get(su) : undefined
+      return after ? [l, ...after] : [l]
+    })
+    if (out.length === lines.length && out.every((l, i) => l === lines[i])) return
     const picked = out.map(l => serviceCfg(l)).filter((c): c is ServiceConfig => !!c && !c.auto).map(c => c.option_id)
     setLines(out)
     setChosenServices(sv => [...new Set([...sv, ...picked])])
-  }, [cfg, loading, lines, svcOptions, fromConfigurator])
+  }, [cfg, loading, lines, svcOptions, fromConfigurator, rawSystems])
   // keep the service lines in step with the windows (only when something really changed)
   useEffect(() => {
     if (readOnly || !cfg) return
@@ -678,6 +722,14 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
     navigate('/quotes')
   }
 
+  /** a new quote: the one making it is responsible for it */
+  async function mySeller(): Promise<OfferSnapshot['seller']> {
+    const me = (await supabase.auth.getUser()).data.user?.id
+    if (!me) return null
+    const { data: u } = await supabase.from('users').select('first_name, last_name, email, phone').eq('id', me).maybeSingle()
+    const x = u as { first_name: string; last_name: string; email: string | null; phone: string | null } | null
+    return x ? { name: `${x.first_name ?? ''} ${x.last_name ?? ''}`.trim(), email: x.email, phone: x.phone } : null
+  }
   // Issue (or re-issue after edits): save, freeze a snapshot for the PDF, go to read-only review.
   async function issue() {
     if (!company) return
@@ -690,7 +742,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       quote_number: res.number, title: '', valid_until: validUntil || null, lead_time: leadTime || null, payment_terms: paymentTerms || null, parity: parity || null,
       contact_person: contactPerson.trim() || null, contact_email: contactEmail.trim() || null, contact_phone: contactPhone.trim() || null,
       notes: notes || null, site_address: siteAddress || null, discount_pct: discountPct ?? 0, advance_discount_pct: advancePct || null, reverse_charge: reverseCharge,
-    } as Quote, cust, company, lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map(l => ({ room: l.room.trim() || null, name: l.name, description: l.description || null, unit: l.unit, ...num(l), config: l.config })))
+    } as Quote, cust, company, lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map(l => ({ room: l.room.trim() || null, name: l.name, description: l.description || null, unit: l.unit, ...num(l), config: l.config })), seller ?? await mySeller())
     // issuing locks the offer (Izdano); "Označi kot poslano" then marks it as sent to the customer.
     // An offer that was already sent (or downloaded, or is in measurement) and is issued again keeps that status.
     const newStatus: QuoteStatus = status === 'sent' || status === 'downloaded' || status === 'measure' ? status : 'issued'
@@ -703,10 +755,24 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
     navigate(`/quotes/${res.id}`)
   }
 
+  // an offer that came from the online configurator has no frozen copy yet: its PDF is built from what is saved
+  const liveKey = readOnly && !frozenSnap ? JSON.stringify([lines, customerId, quoteNumber, validUntil, leadTime, paymentTerms, notes, siteAddress, discountPct, advancePct]) : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // the PDF draws the room of the shutter box above the window (its height from the current price list)
+  const withBox = (snap: OfferSnapshot | null) => snap ? { ...snap, lines: snap.lines.map(l => {
+    const c = l.config as { kind?: string; item?: ConfigItem; box_mm?: number } | null | undefined
+    return c?.kind === 'window' && c.item && c.box_mm == null ? { ...l, config: { ...c, box_mm: drawingExtrasOf(c.item, company?.window_pricing ?? null).boxMm } } : l
+  }) } : null
+  const pdfSnap = useMemo(() => withBox(frozenSnap ?? (readOnly && company && quoteNumber && lines.some(l => l.name.trim()) ? buildSnapshot({
+      quote_number: quoteNumber, title: '', valid_until: validUntil || null, lead_time: leadTime || null, payment_terms: paymentTerms || null, parity: parity || null,
+      contact_person: contactPerson.trim() || null, contact_email: contactEmail.trim() || null, contact_phone: contactPhone.trim() || null,
+      notes: notes || null, site_address: siteAddress || null, discount_pct: discountPct ?? 0, advance_discount_pct: advancePct || null, reverse_charge: reverseCharge,
+    } as Quote, customers.find(c => c.id === customerId) ?? null, company, lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map(l => ({ room: l.room.trim() || null, name: l.name, description: l.description || null, unit: l.unit, ...num(l), config: l.config })), seller) : null)), [frozenSnap, liveKey, company, customers, readOnly, seller])
+
   async function downloadPdf() {
-    if (!snapshot) return
+    if (!pdfSnap) return
     setDownloading(true)
-    try { await downloadOfferPdf(pdfSnap ?? snapshot, lang, `Ponudba_${quoteNumber}.pdf`) }
+    try { await downloadOfferPdf(pdfSnap, lang, `Ponudba_${quoteNumber}.pdf`) }
     catch (e) { console.error('offer pdf download', e); toast.error(o.pdfError) }
     setDownloading(false)
   }
@@ -764,7 +830,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
               <Button variant="secondary" onClick={() => navigate(`/quotes/${id}/edit`)} className="gap-1.5"><Pencil className="w-3.5 h-3.5" />{s.editOffer}</Button>}
             {hasPerm('quotes', 'create') && isDraftLike(status) &&
               <Button loading={saving} onClick={() => { if (requiredOk()) setConfirm('issue') }}>{s.issueOffer}</Button>}
-            {!isDraftLike(status) && snapshot?.lines &&
+            {!isDraftLike(status) && pdfSnap?.lines &&
               <Button variant="secondary" className="gap-1.5" loading={downloading} onClick={downloadPdf}><Download className="w-3.5 h-3.5" />{s.downloadPdf}</Button>}
             {hasPerm('quotes', 'create') && status === 'issued' &&
               <Button onClick={() => setConfirm('sent')} className="gap-1.5"><Send className="w-3.5 h-3.5" />{s.markSentLabel}</Button>}
@@ -783,7 +849,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       {!ro && alreadySent && <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">{s.alreadySent}</div>}
 
       {/* PDF tab only once the offer is issued (a draft has no PDF yet) */}
-      {ro && !isDraftLike(status) && snapshot?.lines && (
+      {ro && !isDraftLike(status) && pdfSnap?.lines && (
         <div className="flex items-center gap-1 border-b border-gray-200 mb-5">
           {([['overview', s.tabOverview], ['pdf', s.tabPdf]] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)}
@@ -803,7 +869,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
               <div ref={custRef} className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-[#6b6b6b]">{s.customer}</label>
                 {ro
-                  ? <div className="rounded-lg border px-3 py-2 text-sm" style={{ backgroundColor: '#f9fafb', borderColor: '#eeeff1', color: '#5e5e5e' }}>{selectedCustomer?.name ?? '—'}</div>
+                  ? <div className="rounded-lg border px-3 py-2 text-sm" style={{ backgroundColor: '#f9fafb', borderColor: '#dcdfe3', color: '#5e5e5e' }}>{selectedCustomer?.name ?? '—'}</div>
                   : <CustomerSearch customers={customers} value={customerId} placeholder={o.searchCustomer} emptyText={o.noCustomerMatch} error={missing === 'customer'}
                       labels={{ person: o.typePerson, company: o.typeCompany }}
                       onChange={cid => {
@@ -860,8 +926,8 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
             <h2 className="text-[22px] leading-7 tracking-[-0.02em] font-semibold text-gray-900 mb-4">{lang === 'en' ? 'Commercial terms' : 'Komercialni pogoji'}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="lg:col-span-3 text-sm font-semibold text-gray-900 pt-0 flex items-center justify-between gap-3">
-                <span>{lang === 'en' ? 'Address of the works' : 'Naslov montaže'}</span>
-                {!ro && selectedCustomer && <label className="flex items-center gap-2 text-xs font-normal normal-case tracking-normal text-[#6b6b6b] cursor-pointer"><input type="checkbox" className="rounded border-gray-300" checked={!!siteAddress && siteAddress === custAddr} onChange={e => setSiteAddress(e.target.checked ? custAddr : '')} />{lang === 'en' ? 'Same as the customer address' : 'Enako kot naslov stranke'}</label>}
+                <span>{lang === 'en' ? 'Delivery address' : 'Naslov dostave'}</span>
+                {!ro && selectedCustomer && <span className="normal-case tracking-normal font-normal"><Checkbox size="xs" checked={!!siteAddress && siteAddress === custAddr} onChange={v => setSiteAddress(v ? custAddr : '')} label={lang === 'en' ? 'Same as the customer address' : 'Enako kot naslov stranke'} /></span>}
               </div>
               <div className="lg:col-span-3"><Input id="q-site" label={lang === 'en' ? 'Street and house number' : 'Ulica in hišna številka'} value={site.street} onChange={e => setSite(x => ({ ...x, street: e.target.value }))} /></div>
               <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -891,7 +957,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
               <div className="lg:col-span-2 flex flex-col gap-1">
                 <label className="text-xs font-medium text-[#6b6b6b]">{s.paymentTerms}</label>
                 {ro
-                  ? <div className="rounded-lg border px-3 py-2 text-sm min-h-[38px]" style={{ backgroundColor: '#f9fafb', borderColor: '#eeeff1', color: '#5e5e5e' }}>{paymentTerms || '—'}</div>
+                  ? <div className="rounded-lg border px-3 py-2 text-sm min-h-[38px]" style={{ backgroundColor: '#f9fafb', borderColor: '#dcdfe3', color: '#5e5e5e' }}>{paymentTerms || '—'}</div>
                   : termOptions.length === 0
                     ? <button type="button" onClick={() => navigate('/settings')} className="rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-900 text-left hover:bg-blue-50/40">{o.addTermsInSettings}</button>
                     : <Select value={paymentTerms} onChange={setPaymentTerms}
@@ -903,7 +969,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-[#6b6b6b]">{s.notes}</label>
               <textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder={ro ? '' : o.notesHint}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] resize-none disabled:bg-gray-50 disabled:text-[#5e5e5e] disabled:border-[#eeeff1]" />
+                className="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] resize-none disabled:bg-gray-50 disabled:text-[#5e5e5e] disabled:border-[#dcdfe3]" />
             </div>
           </fieldset>
 
@@ -955,7 +1021,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                   {/* drawing with the sizes */}
                   <div className={`flex items-start justify-center ${!ro && cfg ? 'cursor-pointer' : ''}`} onClick={() => { if (!ro && cfg) setCfgOpen({ key: l.key, items: [it] }) }} title={!ro && cfg ? o.editWindow : undefined}>
                     {it.roof ? <RoofWindowDrawing size={130} />
-                      : it.spec ? <SpecDrawing spec={it.spec} width={it.width ?? 0} height={it.height ?? 0} size={160} showDims />
+                      : it.spec ? <SpecDrawing spec={it.spec} width={it.width ?? 0} height={it.height ?? 0} size={160} showDims photo extras={drawingExtrasOf(it, company?.window_pricing ?? null)} />
                       : w.template ? <WindowDrawing template={w.template as never} width={it.width ?? 0} height={it.height ?? 0} hinge={it.hinge} size={160} showDims /> : null}
                   </div>
                   {/* every choice */}
@@ -977,7 +1043,13 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                       </div>
                     </div>
                     <dl className="mt-2 grid grid-cols-[minmax(110px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-                      {w.rows.map(([k, v]) => <div key={k} className="contents"><dt className="font-medium text-[#5e5e5e]">{k}</dt><dd className="font-medium text-gray-900">{v}</dd></div>)}
+                      {(() => {
+                        // what has a line of its own below (sill, shading, insect screen, its colour) is not repeated here, as on the configurator
+                        const subs = subsOf(l).map(x => subCfg(x)!)
+                        const kinds = new Set(subs.map(x => x.rows.find(([k]) => /^(vrsta|kind|type)$/i.test(k))?.[1]).filter(Boolean))
+                        const col = subs.some(x => x.color)
+                        return w.rows.filter(([k]) => !kinds.has(k) && !(col && /^(barva senčila|colour of the shading)/i.test(k)))
+                      })().map(([k, v]) => <div key={k} className="contents"><dt className="font-medium text-[#5e5e5e]">{k}</dt><dd className="font-medium text-gray-900">{v}</dd></div>)}
                     </dl>
                     {subsOf(l).length > 0 && <div className="mt-3 rounded-[10px] border border-gray-200 divide-y divide-gray-100">
                       {subsOf(l).map(sl => {
@@ -988,7 +1060,16 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                             {sc.image_url ? <img src={sc.image_url} alt="" className="max-w-full max-h-full object-contain" />
                               : sc.sill != null || !sc.shade ? <SillIcon material={sc.sill} size={44} /> : <ShadingIcon kind={sc.shade} size={44} />}
                           </div>
-                          <div className="min-w-0"><div className="font-medium text-gray-900">{sc.title}</div><div className="text-xs text-[#6b6b6b]">{sc.rows.map(([k, v]) => `${k}: ${v}`).join(' · ')}</div></div>
+                          {(() => {
+                            // like on the configurator: "Notranja polica: PVC polica, bela", the colour as a swatch, then the sizes
+                            const isKind = (k: string) => /^(vrsta|kind|type)$/i.test(k), isCol = (k: string) => !!sc.color && /barva|colour/i.test(k)
+                            const kind = sc.rows.find(([k]) => isKind(k))?.[1]
+                            return <div className="min-w-0">
+                              <div className="font-medium text-gray-900">{kind ? `${kind}: ` : ''}{sc.title}</div>
+                              {sc.color && <div className="flex items-center gap-1.5 text-xs text-[#5e5e5e]"><span className="w-3 h-3 shrink-0 rounded-[3px] border border-black/20" style={{ background: sc.color }} />{sc.rows.find(([k]) => isCol(k))?.[1]}</div>}
+                              <div className="text-xs text-[#6b6b6b]">{sc.rows.filter(([k]) => !isKind(k) && !isCol(k)).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>
+                            </div>
+                          })()}
                           <div className="text-right whitespace-nowrap"><span className="font-medium text-[#5e5e5e] mr-3">{(sl.quantity ?? 0).toLocaleString('de-DE')} × {money(sl.unit_price ?? 0)}</span><span className="font-semibold text-gray-900">{money(lineTotal(num(sl)))}</span></div>
                         </div>
                       })}
@@ -1019,7 +1100,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                   {opts.map(x => {
                     const on = chosenServices.includes(x.id)
                     return <button key={x.id} type="button" onClick={() => toggleService(x)}
-                      className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-sm font-medium transition-colors ${on ? 'border-blue-600 bg-white text-gray-900 shadow-[inset_0_0_0_1px_#266df0]' : 'border-gray-200 bg-white text-gray-900 hover:border-gray-400'}`}>
+                      className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border text-sm font-medium transition-colors ${on ? 'border-[#101112] bg-white text-gray-900 shadow-[inset_0_0_0_1px_#101112]' : 'border-gray-200 bg-white text-gray-900 hover:border-gray-400'}`}>
                       {on && <Check className="w-3.5 h-3.5" />}{x.name}{svcAmount(x) > 0 && <span className="font-normal text-[#5e5e5e]">{money(svcAmount(x))}</span>}
                     </button>
                   })}
@@ -1266,8 +1347,8 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
           </div>
         })()}
       </aside></div>) : (
-        snapshot?.lines ? (
-          <OfferPdfPreview snap={pdfSnap ?? snapshot} lang={lang} errorLabel={o.pdfError} />
+        pdfSnap?.lines ? (
+          <OfferPdfPreview snap={pdfSnap} lang={lang} errorLabel={o.pdfError} />
         ) : <div className="bg-white rounded-xl border border-gray-200 p-6 text-center text-gray-400">{s.saveQuoteFirst}</div>
       )}
 

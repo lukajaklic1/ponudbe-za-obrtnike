@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
-import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink } from 'lucide-react'
+import { Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink, Globe, House } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useCompany } from '../hooks/useCompany'
@@ -9,11 +9,13 @@ import { SI_AREAS, DEFAULT_AREA, normalizeAreas, type InstallArea } from '../lib
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
 import Button from '../components/ui/Button'
+import Checkbox from '../components/ui/Checkbox'
 import { toast } from '../components/ui/Toast'
 import { cn } from '../lib/cn'
 import PriceListSetupPage from './PriceListSetupPage'
-import { Card, Segmented, cfgOnboardingOf, markOnboarding, onboardingOf } from './OnboardingPage'
+import { Card, Segmented, cfgOnboardingOf, cfgPriceListDone, cfgPublished, markOnboarding, onboardingOf } from './OnboardingPage'
 import type { Company } from '../types/database'
+import { THEME_FONTS, THEME_DEFAULTS } from '../lib/configuratorTheme'
 
 type Lang = 'sl' | 'en'
 const TXT = {
@@ -26,7 +28,7 @@ const TXT = {
       { title: 'Materiali in profili', hint: 'Izberite materiale in profile, ki jih uporabljate, ter vpišite njihove nabavne cene.' },
       { title: 'Delo, odrez in marža', hint: 'Vpišite svoje stroške dela, odrez in maržo. Iz njih Fenestio izračuna ceno vsakega okna.' },
       { title: 'Okovje', hint: 'Vpišite dodatne stroške okovja za vsako krilo.' },
-      { title: 'Barve profilov', hint: 'Izberite barve, ki jih ponujate za vsak material, in njihovo doplačilo.' },
+      { title: 'Barve profilov', hint: 'Izberite barve, ki jih ponujate za vsak material, in njihovo doplačilo. Doplačilo se računa kot odstotek nabavne cene profilov. Če je okno barvno samo na eni strani, velja doplačilo za eno stran, če je barvno na obeh straneh, pa doplačilo za obe strani. Primer: pri 15 % doplačilu in profilih, katerih nabavna cena znaša 100 €, znaša doplačilo 15 €.' },
       { title: 'Steklo', hint: 'Izberite vrste stekla, ki jih ponujate, in vpišite njihove nabavne cene.' },
       { title: 'Kljuke', hint: 'Izberite kljuke, ki jih ponujate, in vpišite njihove nabavne cene.' },
       { title: 'Police', hint: 'Izberite notranje in zunanje police, ki jih ponujate, in vpišite njihove nabavne cene.' },
@@ -37,19 +39,29 @@ const TXT = {
       { title: 'Dostava in odvoz', hint: 'Koliko zaračunate za dostavo novih in odvoz starih oken.' },
       { title: 'Objavite konfigurator', hint: 'Izberite, kako konfigurator deluje za vaše stranke, v katerem jeziku se odpre in na kateri povezavi je dostopen.' },
     ],
+    lookTitle: 'Videz konfiguratorja', lookHint: 'Izberite pisavo in barve, ki jih stranke vidijo na vaši strani. Kar ne spremenite, ostane privzeto.',
+    logoSize: 'Velikost logotipa', logoSizes: { s: 'Majhen', m: 'Srednji', l: 'Velik' } as Record<string, string>,
+    font: 'Pisava', colours: [['button', 'Gumbi in izbrane možnosti'], ['bg', 'Ozadje strani'], ['ink', 'Naslovi in glavno besedilo'], ['muted', 'Sivo besedilo'], ['border', 'Obrobe']] as [string, string][],
+    byDefault: 'privzeto', reset: 'ponastavi',
     langTitle: 'Jezik konfiguratorja', langHint: 'V katerem jeziku se konfigurator odpre vašim strankam.', langSl: 'Slovenščina', langEn: 'Angleščina',
     langSwitch: 'Stranka lahko zamenja jezik', langSwitchHint: 'V zgornjem desnem kotu konfiguratorja se prikaže izbira med slovenščino in angleščino.',
-    howTitle: 'Kako konfigurator deluje za stranke', areaTitle: 'Kje izvajate montažo',
-    areaHint: 'Če ne izberete nobene regije, velja vsa Slovenija. Stranka izven območja lahko pošlje povpraševanje brez montaže.',
+    howTitle: 'Nastavitve delovanja konfiguratorja', howHint: 'Izberite eno od spodnjih opcij, ki bo definirala delovanje vašega konfiguratorja.', areaTitle: 'Območje montaže',
+    areaHint: 'Izberite regije, v katerih izvajate montažo. Če ne izberete nobene, velja vsa Slovenija. Stranka izven območja lahko pošlje povpraševanje brez montaže.',
     linkTitle: 'Povezava do konfiguratorja', publish: 'Konfigurator objavite takoj', publishHint: 'Stranke ga lahko odprejo na tej povezavi. Pozneje ga lahko skrijete.',
     slugInvalid: 'Povezava: 3–40 znakov, male črke, številke in vezaji', slugTaken: 'Ta povezava je že zasedena, izberite drugo.',
-    doneTitle: 'Konfigurator je pripravljen', doneHint: 'Odslej vse nastavitve konfiguratorja najdete na eni strani in jih lahko kadar koli uredite.',
+    finishPrices: 'Zaključite cenik', backToApp: 'Nazaj v aplikacijo', publishCta: 'Objavite konfigurator',
+    priceDoneTitle: 'Vaš konfigurator je pripravljen',
+    priceDoneHint: 'Fenestio lahko na podlagi vnesenih podatkov samodejno izračuna cene vaših izdelkov. Konfigurator lahko objavite za svoje stranke ali začnete samostojno pripravljati ponudbe.',
+    choicePublish: 'Objavite konfigurator', choicePublishHint: 'Prilagodite nastavitve konfiguratorja in omogočite strankam samostojno konfiguracijo izdelkov ter pridobivanje ponudb.', choicePublishCta: 'Nadaljujte z objavo konfiguratorja',
+    choiceHome: 'Odprite aplikacijo', choiceHomeHint: 'Preverite izračune cen, pripravite prve ponudbe in spoznajte funkcionalnosti aplikacije.', choiceHomeCta: 'Odprite aplikacijo',
+    choiceNote: 'Konfigurator lahko objavite tudi pozneje v aplikaciji.',
+    doneTitle: 'Konfigurator je objavljen', doneHint: 'Stranke ga lahko odprejo na vaši povezavi. Vse nastavitve konfiguratorja najdete na eni strani in jih lahko kadar koli uredite.',
     openCfg: 'Odprite konfigurator', toApp: 'Na domačo stran',
     combos: [
-      ['live', 'pdf', 'Cene in ponudba takoj', 'Stranka med izbiro vidi cene in na koncu takoj prenese ponudbo.'],
-      ['never', 'pdf', 'Brez cen, ponudba takoj', 'Stranka med izbiro ne vidi cen, na koncu pa takoj prenese ponudbo.'],
-      ['live', 'enquiry', 'Cene in povpraševanje', 'Stranka vidi cene in pošlje povpraševanje. Vi ga pregledate ter stranki pošljete ponudbo.'],
-      ['never', 'enquiry', 'Samo povpraševanje', 'Stranka ne vidi cen in pošlje povpraševanje. Vi ga pregledate ter stranki pošljete ponudbo.'],
+      ['live', 'pdf', 'Sprotne cene, ponudba takoj', 'Stranka med konfiguracijo vidi cene. Po konfiguraciji lahko takoj prenese ponudbo.'],
+      ['never', 'pdf', 'Brez cen, ponudba takoj', 'Stranka med konfiguracijo ne vidi cen. Po konfiguraciji lahko takoj prenese ponudbo.'],
+      ['live', 'enquiry', 'Sprotne cene, povpraševanje', 'Stranka med konfiguracijo vidi cene. Po konfiguraciji pošlje povpraševanje. Vi povpraševanje potrdite, izdate ponudbo in jo pošljete stranki.'],
+      ['never', 'enquiry', 'Brez cen, povpraševanje', 'Stranka med konfiguracijo ne vidi cen. Po konfiguraciji pošlje povpraševanje. Vi povpraševanje potrdite, izdate ponudbo in jo pošljete stranki.'],
     ] as [string, string, string, string][],
   },
   en: {
@@ -61,7 +73,7 @@ const TXT = {
       { title: 'Materials and profiles', hint: 'Choose the materials and profiles you use and enter their purchase prices.' },
       { title: 'Labour, waste and margin', hint: 'Enter your labour costs, waste and margin. Fenestio prices every window from them.' },
       { title: 'Hardware', hint: 'Enter the additional hardware costs for every sash.' },
-      { title: 'Profile colours', hint: 'Choose the colours you offer for every material and their surcharge.' },
+      { title: 'Profile colours', hint: 'Choose the colours you offer for every material and their surcharge. The surcharge is a percentage of the purchase price of the profiles. If the window is coloured on one side only, the one-side surcharge applies; if it is coloured on both sides, the both-sides surcharge applies. Example: a 15 % surcharge on profiles worth 100 € comes to 15 €.' },
       { title: 'Glass', hint: 'Choose the glass types you offer and enter their purchase prices.' },
       { title: 'Handles', hint: 'Choose the handles you offer and enter their purchase prices.' },
       { title: 'Window sills', hint: 'Choose the inside and outside sills you offer and enter their purchase prices.' },
@@ -72,19 +84,29 @@ const TXT = {
       { title: 'Delivery and disposal', hint: 'What you charge for delivering new and taking away old windows.' },
       { title: 'Publish the configurator', hint: 'Choose how the configurator works for your customers, its language and its link.' },
     ],
+    lookTitle: 'Configurator look', lookHint: 'Choose the font and colours customers see on your page. What you do not change stays default.',
+    logoSize: 'Logo size', logoSizes: { s: 'Small', m: 'Medium', l: 'Large' } as Record<string, string>,
+    font: 'Font', colours: [['button', 'Buttons and selected options'], ['bg', 'Page background'], ['ink', 'Headings and main text'], ['muted', 'Grey text'], ['border', 'Borders']] as [string, string][],
+    byDefault: 'default', reset: 'reset',
     langTitle: 'Configurator language', langHint: 'The language the configurator opens in for your customers.', langSl: 'Slovene', langEn: 'English',
     langSwitch: 'Customers can switch the language', langSwitchHint: 'A Slovene / English choice is shown in the top right corner of the configurator.',
-    howTitle: 'How the configurator works for customers', areaTitle: 'Where you install',
-    areaHint: 'If no region is chosen, all of Slovenia applies. A customer outside the area can still send an enquiry without installation.',
+    howTitle: 'How the configurator works for customers', howHint: 'Choose one of the options below to define your configurator.', areaTitle: 'Installation area',
+    areaHint: 'Choose the regions where you install. If none is chosen, all of Slovenia applies. A customer outside the area can still send an enquiry without installation.',
     linkTitle: 'Configurator link', publish: 'Publish the configurator now', publishHint: 'Customers can open it at this link. You can hide it later.',
     slugInvalid: 'Link: 3–40 chars, lowercase letters, digits and dashes', slugTaken: 'This link is taken, choose another one.',
-    doneTitle: 'Your configurator is ready', doneHint: 'From now on every configurator setting is on one page, and you can edit it any time.',
+    finishPrices: 'Finish the price list', backToApp: 'Back to the app', publishCta: 'Publish the configurator',
+    priceDoneTitle: 'Your configurator is ready',
+    priceDoneHint: 'From the data you entered Fenestio can price your products automatically. You can publish the configurator for your customers or start making quotes yourself.',
+    choicePublish: 'Publish the configurator', choicePublishHint: 'Adjust the configurator settings and let customers configure products and get quotes on their own.', choicePublishCta: 'Continue to publishing the configurator',
+    choiceHome: 'Open the app', choiceHomeHint: 'Check the price calculations, make your first quotes and get to know the app.', choiceHomeCta: 'Open the app',
+    choiceNote: 'You can also publish the configurator later in the app.',
+    doneTitle: 'Your configurator is published', doneHint: 'Customers can open it at your link. Every configurator setting is on one page, and you can edit it any time.',
     openCfg: 'Open the configurator', toApp: 'Go to the home page',
     combos: [
-      ['live', 'pdf', 'Prices and instant quote', 'The customer sees prices and downloads the quote at the end.'],
-      ['never', 'pdf', 'No prices, instant quote', 'The customer does not see prices but downloads the quote at the end.'],
-      ['live', 'enquiry', 'Prices and enquiry', 'The customer sees prices and sends an enquiry. You review it and send a quote.'],
-      ['never', 'enquiry', 'Enquiry only', 'The customer does not see prices and sends an enquiry. You review it and send a quote.'],
+      ['live', 'pdf', 'Live prices, quote right away', 'The customer sees prices while configuring. After configuring they can download the quote right away.'],
+      ['never', 'pdf', 'No prices, quote right away', 'The customer does not see prices while configuring. After configuring they can download the quote right away.'],
+      ['live', 'enquiry', 'Live prices, enquiry', 'The customer sees prices while configuring. After configuring they send an enquiry. You confirm the enquiry, issue a quote and send it to the customer.'],
+      ['never', 'enquiry', 'No prices, enquiry', 'The customer does not see prices while configuring. After configuring they send an enquiry. You confirm the enquiry, issue a quote and send it to the customer.'],
     ] as [string, string, string, string][],
   },
 }
@@ -92,7 +114,9 @@ type TT = typeof TXT['sl']
 
 // one part of the price list page per step (the page's own section numbers), in the order a window is priced
 const PRICE_STEPS: number[][] = [[1], [2], [3], [10], [5], [4], [6], [7], [8], [9], [11], [12], [13], [14]]
-const LAST = PRICE_STEPS.length // the publish step
+// after the price list a hard line: the price list is done (quotes can be made), publishing is a choice of its own
+const PRICE_N = PRICE_STEPS.length
+const CHOICE = PRICE_N, PUBLISH = PRICE_N + 1, DONE = PRICE_N + 2
 
 function slugify(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
@@ -106,6 +130,7 @@ export default function ConfiguratorSetupPage() {
   const { lang, setLang } = useLanguage()
   const T = TXT[lang as Lang] ?? TXT.sl
   const navigate = useNavigate()
+  const location = useLocation()
   const [step, setStep] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const saveRef = useRef<(() => Promise<boolean>) | null>(null)
@@ -113,7 +138,13 @@ export default function ConfiguratorSetupPage() {
   useEffect(() => {
     if (loading || !company || step !== null) return
     const o = cfgOnboardingOf(company)
-    setStep(o?.done ? LAST + 1 : Math.min(Math.max(o?.step ?? 0, 0), LAST))
+    const done = cfgPriceListDone(company)
+    // finished but not marked (an older version of this page, or published from elsewhere): mark it, once
+    if (done && o && !o.done) markOnboarding(company.id, { step: PRICE_N, done: true }, 'cfg_onboarding').then(() => refetch())
+    // a finished price list is edited on the Konfigurator page, a published configurator on the Objava page;
+    // here only the publishing of a finished price list is left (?publish, from the home page)
+    if (done && (cfgPublished(company) || !new URLSearchParams(location.search).has('publish'))) { navigate(cfgPublished(company) ? '/publish' : '/configurator', { replace: true }); return }
+    setStep(done ? PUBLISH : Math.min(Math.max(o?.step ?? 0, 0), CHOICE))
   }, [loading, company?.id])
   // right after sign-in the company can still be on its way, so ask the user row before sending anyone to the onboarding
   const [noCompany, setNoCompany] = useState(false)
@@ -141,19 +172,28 @@ export default function ConfiguratorSetupPage() {
     try {
       const ok = saveRef.current ? await saveRef.current() : true
       if (!ok) return
-      await markOnboarding(company.id, step === LAST ? { step: LAST, done: true } : { step: step + 1, done: false }, 'cfg_onboarding')
+      if (step === PUBLISH) {
+        // publishing needs a finished price list, so it is marked finished too (in case it was not yet)
+        if (!cfgOnboardingOf(company)?.done) await markOnboarding(company.id, { step: PRICE_N, done: true }, 'cfg_onboarding')
+        refetch(); go(DONE); return
+      }
+      // the last step of the price list finishes it: from then on quotes can be made
+      await markOnboarding(company.id, step === PRICE_N - 1 ? { step: PRICE_N, done: true } : { step: step + 1, done: false }, 'cfg_onboarding')
       refetch()
       go(step + 1)
     } finally { setBusy(false) }
   }
   const logout = async () => { await signOut(); navigate('/') }
-  const done = step > LAST
-  const wide = step < LAST
+  const wide = step < PRICE_N
 
   return (
-    <div className="relative isolate min-h-screen bg-white flex flex-col">
+    <div className="app-ui relative isolate min-h-screen bg-white flex flex-col">
       <AuthGradient />
       <header className="relative flex justify-center pt-10">
+        {/* publishing: the way back to the app, top left (the price list steps have it next to the step count) */}
+        {step === PUBLISH && <button type="button" onClick={() => navigate('/home')}
+          className="absolute left-5 sm:left-8 top-10 inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-900">
+          <ArrowLeft className="w-4 h-4" /><span className="hidden sm:inline">{T.backToApp}</span></button>}
         <AppLogo size="md" showName={true} />
         <div className="absolute right-5 sm:right-8 top-10 flex items-center gap-4">
           <div className="hidden sm:flex gap-1">
@@ -168,18 +208,20 @@ export default function ConfiguratorSetupPage() {
       </header>
 
       <main className="flex-1 px-5 flex flex-col">
-        {done ? <CfgDone T={T} company={company} onApp={() => navigate('/home')} /> :
+        {step >= DONE ? <CfgDone T={T} company={company} onApp={() => navigate('/home')} />
+          : step === CHOICE ? <PriceDone T={T} onPublish={() => go(PUBLISH)} onApp={() => navigate('/home')} /> :
           <div className={cn('w-full mx-auto py-12', wide ? 'max-w-[960px]' : 'max-w-[560px]')}>
             <div className="max-w-[560px] mx-auto">
-              <div className="flex items-center justify-between text-xs font-medium text-[#52525b] mb-2">
-                <span>{T.stepOf(step + 1, LAST + 1)}</span>
+              {/* the step count and the way out belong to the price list; publishing has Back below */}
+              {wide && <div className="flex items-center justify-between text-xs font-medium text-[#52525b] mb-2">
+                <span>{T.stepOf(step + 1, PRICE_N)}</span>
                 <button type="button" onClick={() => navigate('/home')} className="hover:text-gray-900">{T.later}</button>
-              </div>
-              <div className="h-[3px] rounded-full bg-gray-100 overflow-hidden">
-                <div className="h-full rounded-full bg-[#101112] transition-[width] duration-500 ease-out" style={{ width: `${((step + 1) / (LAST + 1)) * 100}%` }} />
-              </div>
-              <h1 className="text-2xl font-semibold text-gray-900 text-center mt-12">{T.steps[step].title}</h1>
-              <p className="text-[15px] leading-6 text-[#3f3f46] text-center mt-2 max-w-[520px] mx-auto">{T.steps[step].hint}</p>
+              </div>}
+              {wide && <div className="h-[3px] rounded-full bg-gray-100 overflow-hidden">
+                <div className="h-full rounded-full bg-[#101112] transition-[width] duration-500 ease-out" style={{ width: `${((step + 1) / PRICE_N) * 100}%` }} />
+              </div>}
+              <h1 className={cn('text-2xl font-semibold text-gray-900 text-center', wide ? 'mt-12' : 'mt-4')}>{T.steps[Math.min(step, PRICE_N)].title}</h1>
+              <p className="text-[15px] leading-6 text-[#3f3f46] text-center mt-2 max-w-[520px] mx-auto">{T.steps[Math.min(step, PRICE_N)].hint}</p>
             </div>
 
             <div className="mt-10">
@@ -189,8 +231,8 @@ export default function ConfiguratorSetupPage() {
             </div>
 
             <div className="flex items-center justify-between gap-3 mt-10">
-              {step > 0 ? <Button variant="ghost" disabled={busy} onClick={() => go(step - 1)} className="h-10 px-3 -ml-3 gap-1.5"><ArrowLeft className="w-4 h-4" />{T.back}</Button> : <span />}
-              <Button loading={busy} onClick={next} className="h-10 px-6 gap-1.5">{step === LAST ? T.finish : T.next}{step !== LAST && <ArrowRight className="w-4 h-4" />}</Button>
+              {step > 0 ? <Button variant="ghost" disabled={busy} onClick={() => go(step === PUBLISH ? CHOICE : step - 1)} className="h-10 px-3 -ml-3 gap-1.5"><ArrowLeft className="w-4 h-4" />{T.back}</Button> : <span />}
+              <Button loading={busy} onClick={next} className="h-10 px-6 gap-1.5">{step === PUBLISH ? T.publishCta : step === PRICE_N - 1 ? T.finishPrices : T.next}{step !== PUBLISH && <ArrowRight className="w-4 h-4" />}</Button>
             </div>
           </div>}
       </main>
@@ -207,43 +249,73 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
   const [mode, setMode] = useState<[string, string]>([c.configurator_price_mode ?? 'live', c.configurator_end_mode ?? 'pdf'])
   const [area, setArea] = useState<InstallArea>(() => { const a = c.configurator_area ?? DEFAULT_AREA; return { ...a, si_areas: normalizeAreas(a.si_areas ?? []) } })
   const [slug, setSlug] = useState(company.configurator_slug ?? slugify(company.name))
-  const [enabled, setEnabled] = useState(company.configurator_slug ? company.configurator_enabled : true)
   const [cfgLang, setCfgLang] = useState<'sl' | 'en'>(c.configurator_theme?.lang === 'en' ? 'en' : 'sl')
   const [langSwitch, setLangSwitch] = useState(c.configurator_theme?.lang_switch !== 'off')
+  // look: font and colours (only what differs from the default is stored), logo size
+  const [look, setLook] = useState<Record<string, string>>(() => { const t = { ...(c.configurator_theme ?? {}) }; delete t.lang; delete t.lang_switch; return t })
+  const [logoSize, setLogoSize] = useState<string>((c as { configurator_logo_size?: string | null }).configurator_logo_size ?? 'm')
+  const setLookValue = (k: string, v: string | null) => setLook(t => { const n = { ...t }; if (v === null || (k === 'font' ? v === 'default' : v.toLowerCase() === (THEME_DEFAULTS as Record<string, string>)[k])) delete n[k]; else n[k] = v; return n })
   const slugOk = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/.test(slug)
   saveRef.current = async () => {
     if (!slugOk) { toast.error(T.slugInvalid); return false }
-    const theme: Record<string, string> = { ...(c.configurator_theme ?? {}) }
-    delete theme.lang; delete theme.lang_switch
+    const theme: Record<string, string> = { ...look }
     if (cfgLang === 'en') theme.lang = 'en'
     if (!langSwitch) theme.lang_switch = 'off'
     const { error } = await supabase.from('companies').update({
       configurator_price_mode: mode[0], configurator_end_mode: mode[1],
       configurator_show_prices: !(mode[0] === 'never' && mode[1] === 'enquiry'),
-      configurator_area: area, configurator_slug: slug,
-      configurator_theme: Object.keys(theme).length ? theme : null, configurator_enabled: enabled, updated_at: new Date().toISOString(),
+      configurator_area: area, configurator_slug: slug, configurator_logo_size: logoSize,
+      // the button colour is the one colour of the page: kept in step with the old accent field
+      configurator_accent: look.button ?? THEME_DEFAULTS.button,
+      configurator_theme: Object.keys(theme).length ? theme : null, configurator_enabled: true, updated_at: new Date().toISOString(),
     } as never).eq('id', company.id)
     if (error) { toast.error(error.code === '23505' ? T.slugTaken : error.message); return false }
     return true
   }
   return <div className="space-y-8">
-    <Card title={T.howTitle}>
-      <div className="grid sm:grid-cols-2 gap-3">
-        {T.combos.map(([pm, em, title, hint]) => { const on = mode[0] === pm && mode[1] === em
-          return <button key={pm + em} type="button" onClick={() => setMode([pm, em])}
-            className={cn('relative text-left rounded-xl border px-4 py-4 transition-colors bg-white', on ? 'border-[#101112] shadow-[inset_0_0_0_1px_#101112]' : 'border-gray-300 hover:border-gray-400')}>
-            {on && <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>}
-            <div className="text-sm font-semibold text-gray-900 pr-7">{title}</div>
-            <div className="text-sm leading-5 text-[#52525b] mt-1">{hint}</div>
+    {/* the same choice and wording as on the Publishing page of the app */}
+    <Card title={T.howTitle} hint={T.howHint}>
+      <div className="grid gap-2">
+        {T.combos.map(([pm, em, , hint]) => { const on = mode[0] === pm && mode[1] === em
+          return <button key={pm + em} type="button" role="radio" aria-checked={on} onClick={() => setMode([pm, em])}
+            className={cn('text-left rounded-xl border px-4 py-3 transition-colors', on ? 'border-[#101112] bg-white shadow-[inset_0_0_0_1px_#101112]' : 'border-gray-200 bg-white hover:border-gray-400')}>
+            <div className="flex items-start gap-3">
+              <span className={cn('w-4 h-4 mt-1 rounded-full border-2 shrink-0', on ? 'border-[#101112] bg-[#101112] shadow-[inset_0_0_0_2px_#fff]' : 'border-gray-300')} />
+              <span className="text-sm leading-6 font-medium text-gray-900">{hint}</span>
+            </div>
           </button> })}
+      </div>
+    </Card>
+    <Card title={T.lookTitle} hint={T.lookHint}>
+      <div className="space-y-5">
+        <div>
+          <div className="text-sm font-semibold text-gray-900 mb-2">{T.logoSize}</div>
+          <Segmented value={logoSize} options={(['s', 'm', 'l'] as const).map(k => [k, T.logoSizes[k]] as [string, string])} onChange={setLogoSize} />
+        </div>
+        <div className="sm:max-w-[240px]">
+          <div className="text-sm font-semibold text-gray-900 mb-2">{T.font}</div>
+          <select value={look.font ?? 'default'} onChange={e => setLookValue('font', e.target.value)} className="h-10 w-full rounded-lg border border-gray-300 bg-white px-2 text-sm">
+            {THEME_FONTS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+          {T.colours.map(([k, label]) => <div key={k}>
+            <div className="text-sm font-semibold text-gray-900 mb-2">{label}</div>
+            <div className="flex items-center gap-2">
+              <input type="color" value={look[k] ?? (THEME_DEFAULTS as Record<string, string>)[k]} onChange={e => setLookValue(k, e.target.value)} aria-label={label} className="h-9 w-12 rounded border border-gray-300 bg-white p-1" />
+              <span className="text-sm text-[#52525b]">{look[k] ?? T.byDefault}</span>
+              {look[k] && <button type="button" onClick={() => setLookValue(k, null)} className="text-sm text-[#52525b] hover:text-gray-900 underline">{T.reset}</button>}
+            </div>
+          </div>)}
+        </div>
       </div>
     </Card>
     <Card title={T.langTitle} hint={T.langHint}>
       <Segmented value={cfgLang} options={[['sl', T.langSl], ['en', T.langEn]]} onChange={setCfgLang} />
-      <label className="mt-5 flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" checked={langSwitch} onChange={e => setLangSwitch(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#101112]" />
-        <span><span className="block text-sm font-semibold text-gray-900">{T.langSwitch}</span><span className="block text-sm text-[#52525b]">{T.langSwitchHint}</span></span>
-      </label>
+      <div className="mt-5">
+        <Checkbox checked={langSwitch} onChange={setLangSwitch} label={T.langSwitch} />
+        <p className="text-sm text-[#52525b] mt-1 pl-[28px]">{T.langSwitchHint}</p>
+      </div>
     </Card>
     <Card title={T.areaTitle} hint={T.areaHint}>
       <div className="flex flex-wrap gap-2">
@@ -258,11 +330,39 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
         <input value={slug} onChange={e => setSlug(slugify(e.target.value))} aria-label={T.linkTitle} className="flex-1 min-w-0 bg-transparent px-3 sm:pl-0 py-2 text-gray-900 font-medium focus:outline-none" />
       </div>
       {!slugOk && <p className="text-xs font-medium text-red-600 mt-1">{T.slugInvalid}</p>}
-      <label className="mt-4 flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#101112]" />
-        <span><span className="block text-sm font-semibold text-gray-900">{T.publish}</span><span className="block text-sm text-[#52525b]">{T.publishHint}</span></span>
-      </label>
+      <p className="text-sm text-[#52525b] mt-2">{T.publishHint}</p>
     </Card>
+  </div>
+}
+
+/** The hard line after the price list: quotes can be made now; publishing is a choice, now or later. */
+function PriceDone({ T, onPublish, onApp }: { T: TT; onPublish: () => void; onApp: () => void }) {
+  // choose first, then continue, so a stray click does not leave the page
+  const [choice, setChoice] = useState<'publish' | 'home'>('publish')
+  const option = (key: 'publish' | 'home', Icon: typeof Check, title: string, hint: string) => {
+    const on = choice === key
+    return <button type="button" role="radio" aria-checked={on} onClick={() => setChoice(key)}
+      className={cn('relative h-full text-left rounded-xl border p-6 flex flex-col transition-all',
+        on ? 'border-[#101112] bg-white shadow-[inset_0_0_0_1px_#101112,0_2px_8px_rgba(16,24,40,0.06)]' : 'border-gray-300 bg-white hover:border-gray-400')}>
+      <span className={cn('absolute top-5 right-5 w-5 h-5 rounded-full flex items-center justify-center', on ? 'bg-[#101112] text-white' : 'border-[1.5px] border-gray-300')}>
+        {on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+      <span className={cn('w-9 h-9 rounded-lg flex items-center justify-center', on ? 'bg-[#101112] text-white' : 'bg-[#f1f1f1] text-gray-700')}><Icon className="w-[18px] h-[18px]" /></span>
+      <span className="text-[15px] font-semibold text-gray-900 mt-4">{title}</span>
+      <span className="block text-sm leading-5 text-[#52525b] mt-1">{hint}</span>
+    </button>
+  }
+  return <div className="w-full max-w-[640px] mx-auto my-auto py-12 -translate-y-6 text-center">
+    <div className="w-12 h-12 rounded-full bg-[#dbfce7] text-[#267a47] flex items-center justify-center mx-auto"><Check className="w-6 h-6" strokeWidth={2.5} /></div>
+    <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-gray-900 mt-6">{T.priceDoneTitle}</h1>
+    <p className="text-[15px] leading-6 text-[#3f3f46] mt-2 max-w-[520px] mx-auto">{T.priceDoneHint}</p>
+    <div role="radiogroup" className="grid sm:grid-cols-2 gap-3 mt-10">
+      {option('publish', Globe, T.choicePublish, T.choicePublishHint)}
+      {option('home', House, T.choiceHome, T.choiceHomeHint)}
+    </div>
+    <div className="flex flex-col items-center mt-8">
+      <Button onClick={choice === 'publish' ? onPublish : onApp} className="h-10 px-6 gap-1.5">{choice === 'publish' ? T.choicePublishCta : T.choiceHomeCta}<ArrowRight className="w-4 h-4" /></Button>
+      <p className="text-sm text-[#52525b] mt-4">{T.choiceNote}</p>
+    </div>
   </div>
 }
 

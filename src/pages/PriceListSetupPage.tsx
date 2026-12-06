@@ -28,6 +28,7 @@ import ColorSwatch from '../components/ColorSwatch'
 import { WINDOW_COLORS, parseColor, encodeColor } from '../lib/colors'
 import { ralHex, ralName, ralCode, ralNearest } from '../lib/ral'
 import { SHADE_PRESETS, DEFAULT_SHADE_COLORS, shadeColorName, type ShadeColor } from '../lib/shadeColors'
+import BoxArt from '../components/BoxArt'
 import {
   TEMPLATES, MATERIALS, STARTER, WL, isDoor, isOnRequest,
   type WindowSystem, type WindowType, type WindowOption, type WindowTemplate, type WindowMaterial,
@@ -128,39 +129,45 @@ const TXT = {
     openings: 'Načini odpiranja', openFixed: 'Fiksno', openingsHint: 'Stranka v konfiguratorju za vsako krilo izbere enega od teh načinov. Cena se izračuna sama iz profila krila in okovja.',
     s1: 'Kaj ponujate?', s1hint: 'Izberite skupine izdelkov, ki jih prodajate.',
     surcharge: 'Doplačilo',
-    metrePrices: 'Nabavne cene profila na tekoči meter', frameM: 'Okvir', sashM: 'Krilo', mullionM: 'Steber / prečka', beadM: 'Pritrdilna letvica stekla', spacerTitle: 'Distančniki med stekli', spacerHint: 'Vpišite nabavno ceno distančnika na tekoči meter. Distančnik se računa po robu vsakega stekla, enkrat za vsako režo (pri dvoslojnem steklu enkrat, pri troslojnem dvakrat). Prvi distančnik je vključen v ceno okna, pri ostalih stranka v konfiguratorju vidi doplačilo.', spacerName: 'Distančnik, npr. TGI topli rob', spacerColorPh: 'npr. črna', spacerDescPh: 'npr. Topli rob, manj kondenza ob robu stekla.', spacerCost: 'Nabavna cena', addSpacer: 'Dodajte distančnik', colorLabel: 'Barva', trimTitle: 'Zaključne letvice', trimHint: 'Letvice, ki prekrijejo stik med okvirjem in steno. Cena se računa na tekoči meter po obodu okna (2 × širina + 2 × višina). Privzeto niso vključene, stranka jih doda v konfiguratorju.', trimName: 'Letvica, npr. Ravna letvica 40 mm', trimWidth: 'Širina', trimThick: 'Debelina', trimColorPh: 'npr. bela', trimCost: 'Nabavna cena', addTrim: 'Dodajte letvico',
+    metrePrices: 'Nabavne cene profila na tekoči meter', frameM: 'Okvir', sashM: 'Krilo', mullionM: 'Steber / prečka', beadM: 'Pritrdilna letvica stekla', spacerTitle: 'Distančniki med stekli', spacerHint: 'Vpišite nabavno ceno distančnika na tekoči meter. Distančnik se računa po robu vsakega stekla, enkrat za vsako režo (pri dvoslojnem steklu enkrat, pri troslojnem dvakrat). Prvi distančnik je vključen v ceno okna, pri ostalih stranka v konfiguratorju vidi doplačilo.', spacerName: 'Distančnik, npr. TGI topli rob', spacerColorPh: 'npr. črna', spacerDescPh: 'npr. Topli rob, manj kondenza ob robu stekla.', spacerCost: 'Nabavna cena', addSpacer: 'Dodajte distančnik', colorLabel: 'Barva', trimTitle: 'Zaključne letvice', trimHint: 'Letvice, ki prekrijejo stik med okvirjem in steno. Cena se računa na tekoči meter po obodu okna (2 × širina + 2 × višina). Ko stranka med dodatnimi storitvami izbere zaključne letvice, je privzeto vključena prva letvica iz tega seznama. Lahko jih zamenjate pri usklajevanju ponudbe.', trimService: 'Letvice se dodajo s storitvijo', trimServiceHint: 'Ko stranka med dodatnimi storitvami izbere to storitev, je privzeto vključena prva letvica iz tega seznama. Lahko jih zamenjate pri usklajevanju ponudbe.', trimServiceNone: 'Brez, letvice dodam sam v ponudbi', trimName: 'Letvica, npr. Ravna letvica 40 mm', trimWidth: 'Širina', trimThick: 'Debelina', trimColorPh: 'npr. bela', trimCost: 'Nabavna cena', addTrim: 'Dodajte letvico',
     widths: 'Pogledne širine profilov', frameW: 'Okvir', sashW: 'Krilo', mullionW: 'Steber',
     s3: 'Delo, odrez in marža', s3hint: '',
-    hasStrap: 'Dviguje se s trakom (stran traku izbere stranka)',
-    hasBox: 'Ima omarico na steni (obliko izbere stranka)',
+    hasStrap: 'Dviguje se s trakom', hasStrapHint: 'Stranka pri vsakem oknu izbere, na kateri strani je trak: levo ali desno. Na ceno ne vpliva.',
+    hasBox: 'Ima omarico na steni', hasBoxHint: 'Stranka pri vsakem oknu izbere obliko omarice: oglato ali prisekano.',
+    boxSquareLbl: 'Oglata', boxBevelLbl: 'Prisekana',
     bevelCost: 'Doplačilo za prisekano omarico', bevelCostHint: 'Nabavna cena razlike med prisekano in kvadratno omarico. Pustite 0, če doplačila ni.',
-    ventSash: 'Mikroprezračevanje na krilo', ventHint: 'Nabavna cena zatiča, ki krilo zadrži čisto malo odprto. Šteje se za vsako krilo, ki se odpira tudi na kip. Pustite 0, če tega ne ponujate.',
+    boxH: 'Višina omarice', boxHHint: 'Omarica je v odprtini nad oknom. Stranka vpiše celotno odprtino. Okno je zato nižje za višino omarice. Pustite 0, če je omarica nad odprtino.',
+    adapterM: 'Nastavni profil', adapterMHint: 'Profil v višini omarice na vrhu okvirja. Vpišite nabavno ceno na tekoči meter. Dolžina je širina okna.',
+    ventSash: 'Mikroprezračevanje', ventHint: 'Nabavna cena zatiča, ki omogoča mikroprezračevanje. Velja za krila, ki se odpirajo na kip. Pustite 0, če tega ne ponujate.',
     overlap: 'Krilo prekriva okvir (na vsako stran)', overlapHint: 'Krilo je na vsaki strani toliko večje od svetle odprtine, običajno 6 do 10 mm. Iz tega se izračunata obseg krila in velikost stekla v krilu.',
     glassRebate: 'Steklo sega v utor profila (na vsako stran)', glassRebateHint: 'Steklo je večje od vidnega dela, ker na vsaki strani sega v utor profila, običajno 12 do 15 mm. Tako aplikacija računa celo steklo, kot ga zaračuna steklar.',
     glassMin: 'Najmanjša obračunska površina na steklo', glassMinHint: 'Steklar vsako steklo zaračuna najmanj za to površino, tudi če je manjše (običajno 0,3 do 0,5 m²). Velja za vsa stekla. Če vam steklar zaračuna dejansko površino, pustite na 0.',
     glassTitle: 'Katere tipe stekla ponujate?', glassHint: 'Vnesite nabavno ceno stekla na m². Prvo steklo je osnovno in je privzeto vključeno v ceno okna, pri ostalih stranka v konfiguratorju vidi doplačilo. Marža se doda na koncu na celotno okno.',
     glassName: 'Steklo', ugLabel: 'Toplotna prehodnost', glassDescLabel: 'Opis za kupca', glassLayers: 'Število stekel', glassCost: 'Nabavna cena', layers2: 'Dvoslojno', layers3: 'Troslojno', baseIncluded: 'Osnovno, vključeno', addGlass: 'Dodaj steklo',
-    handleTitle: 'Katere kljuke ponujate?', handleHint: 'Vnesite nabavno ceno ene kljuke. Okno dobi toliko kljuk, kolikor ima kril, ki se odpirajo s kljuko (pasivno krilo in fiksni del je nimata). Prva kljuka je osnovna in je privzeto vključena v ceno okna, pri ostalih stranka v konfiguratorju vidi doplačilo. Marža se doda na koncu na celotno okno.', handleColor: 'Barva kljuke', customColor: 'Barva po meri …', customShort: 'Po meri', choosePhoto: 'Izberi fotografijo', changePhoto: 'Zamenjaj', handlePhotoRemoveMsg: (n: string) => `Fotografija kljuke »${n}« bo odstranjena, ko naslednjič shranite cenik. Namesto nje se bo prikazala narisana kljuka.`,
+    handleShape: 'Oblika', shapeSquare: 'Oglata', shapeRound: 'Okrogla', handleTitle: 'Katere kljuke ponujate?', handleHint: 'Vnesite nabavno ceno ene kljuke. Okno dobi toliko kljuk, kolikor ima kril, ki se odpirajo s kljuko (pasivno krilo in fiksni del je nimata). Prva kljuka je osnovna in je privzeto vključena v ceno okna, pri ostalih stranka v konfiguratorju vidi doplačilo. Marža se doda na koncu na celotno okno.', handleColor: 'Barva kljuke', customColor: 'Barva po meri …', customShort: 'Po meri', choosePhoto: 'Izberi fotografijo', changePhoto: 'Zamenjaj', handlePhotoRemoveMsg: (n: string) => `Fotografija kljuke »${n}« bo odstranjena, ko naslednjič shranite cenik. Namesto nje se bo prikazala narisana kljuka.`,
     handleName: 'Kljuka', handleKey: 'Ključ', handleKeyYes: 'Zaklepanje s ključem', handleCost: 'Nabavna cena', perHandle: 'kos', addHandle: 'Dodaj kljuko',
     glassDescPh: 'npr. 4/16/4, ekonomično',
-    sillTitle: 'Katere police ponujate?', sillHint: 'Vnesite nabavno ceno police na tekoči meter. Polica je dolga toliko, kot je okno široko. Stranka v konfiguratorju izbere notranjo in zunanjo polico ali brez police in vidi doplačilo. Marža se doda na koncu na celotno okno.',
-    sillInner: 'Notranje police', sillOuter: 'Zunanje police', sillName: 'Polica', sillCost: 'Nabavna cena', sillDescPh: 'npr. Globina do 30 cm, z zaključnimi kapami.', addSillInner: 'Dodaj notranjo polico', addSillOuter: 'Dodaj zunanjo polico', sillMaterial: 'Material',
-    sillMaterials: { none: 'Brez materiala', pvc_white: 'PVC, bela', pvc_oak: 'PVC, dekor hrast', pvc_anthracite: 'PVC, antracit', wood_oak: 'Les, hrast', wood_walnut: 'Les, oreh', granite: 'Granit, siv', granite_dark: 'Granit, temen', marble: 'Marmor', alu_white: 'Aluminij, bel', alu_silver: 'Aluminij, srebrn', alu_anthracite: 'Aluminij, antracit', alu_brown: 'Aluminij, rjav' } as Record<string, string>, quickAdd: 'Hitro dodaj:', addPicture: 'Dodaj sliko',
+    sillTitle: 'Katere police ponujate?', sillHint: 'Za vsako polico vpišite nabavno ceno na tekoči meter ter privzeto širino. Dolžina police je sestavljena iz širine okna in previsa na obeh straneh. Stranka v konfiguratorju izbere samo izgled police, širina je privzeta. Dejansko širino lahko spremenite pri usklajevanju ponudbe. Marža se doda na koncu na celotno okno.',
+    sillUnit: 'Obračun', sillPerM: 'Na tekoči meter', sillPerM2: 'Na kvadratni meter', sillDepth: 'Privzeta širina', sillThick: 'Debelina', sillOverhang: 'Stranski previs police',
+    sillOverhangHint: 'Določite, za koliko milimetrov polica sega čez širino okna na vsaki strani. Pri širini okna 1300 mm in previsu 30 mm je skupna dolžina police 1360 mm.',
+    sillPerMHint: 'Cena na meter velja za privzeto širino. Pri širši ali ožji polici se sorazmerno spremeni.', sillPerM2Hint: 'Cena se izračuna iz dolžine in širine police. Pri širši ali ožji polici se spremeni površina.',
+    sillInner: 'Notranje police', sillOuter: 'Zunanje police', sillName: 'Polica', sillCost: 'Nabavna cena', sillDescPh: 'npr. Z zaključnimi kapami, poliran rob.', addSillInner: 'Dodaj notranjo polico', addSillOuter: 'Dodaj zunanjo polico', sillMaterial: 'Material',
+    sillMaterials: { none: 'Brez materiala', pvc_white: 'PVC, bela', pvc_oak: 'PVC, dekor hrast', pvc_anthracite: 'PVC, antracit', pvc_marble: 'PVC, imitacija marmorja', hpl_white: 'HPL (Werzalit), bela', hpl_marble: 'HPL (Werzalit), imitacija marmorja', agglo_white: 'Umetni kamen, bel', agglo_beige: 'Umetni kamen, bež', agglo_grey: 'Umetni kamen, siv', wood_oak: 'Les, hrast', wood_walnut: 'Les, oreh', granite: 'Granit, siv', granite_dark: 'Granit, temen', marble: 'Marmor', alu_white: 'Aluminij, bel', alu_silver: 'Aluminij, srebrn', alu_anthracite: 'Aluminij, antracit', alu_brown: 'Aluminij, rjav' } as Record<string, string>, quickAdd: 'Hitro dodaj:', addPicture: 'Dodaj sliko',
     sampleTitle: 'Konfigurator je izpolnjen z vzorčnimi cenami.', sampleText: 'Preverite in popravite jih na svoje nabavne cene, preden objavite konfigurator. To opozorilo bo izginilo, ko boste prvič shranili konfigurator.',
-    shadeTitle: 'Katera senčila in komarnike ponujate?', shadeHint: 'Vnesite nabavne cene in izberite, kako se obračuna: na okno ali na vsako krilo, ki se odpira. Seštejejo se fiksni znesek (pogon, končni deli), cena na meter širine (omarica), na meter višine (vodila) in na m² (lamele, mreža); pri obračunu na krilo za vsako krilo, ki se odpira, posebej. Kar ne potrebujete, pustite na 0. Najnižja prodajna cena velja za majhna okna: stranka nikoli ne plača manj od te cene. Če je komarnik vgrajen v omarico senčila, se omarica in vodila ne štejeta dvakrat: velja cena »ko je vgrajen v senčilo«. Stranka v konfiguratorju izbere senčilo in komarnik ali brez in vidi doplačilo. Marža se v kalkulaciji doda na koncu na celotno okno.',
+    shadeTitle: 'Katera senčila in komarnike ponujate?', shadeHint: 'Vpišite nabavne cene senčil in komarnikov. Izberite, kako se cena obračuna: na okno ali na vsako krilo, ki se odpira. Cena je seštevek štirih delov. Fiksni znesek pokrije pogon in končne dele. Cena na meter širine pokrije omarico. Cena na meter višine pokrije vodila. Cena na m² pokrije lamele ali mrežo. Pri obračunu na krilo se cena računa za vsako krilo posebej. Kar ne potrebujete, pustite na 0. Najnižja prodajna cena velja za majhna okna. Stranka nikoli ne plača manj od te cene. Komarnik je lahko vgrajen v omarico senčila. Takrat se omarica in vodila ne štejejo dvakrat, velja cena »ko je vgrajen v senčilo«. Stranka v konfiguratorju izbere senčilo in komarnik ali nič. Ob tem vidi doplačilo. Marža se doda na koncu na celotno okno.',
     shadeShades: 'Senčila', shadeScreens: 'Komarniki', shadeNamePh: 'npr. Zunanje žaluzije', screenNamePh: 'npr. Okvirni komarnik', shadeDrawing: 'Slika', shadeUnit: 'Obračun', shadeCostM2: 'Na m²',
-    allowsScreen: 'Omogoča vgrajen komarnik (skupna omarica in vodila)', canIntegrate: 'Lahko je vgrajen v senčilo',
+    allowsScreen: 'V senčilo se lahko vgradi komarnik', allowsScreenHint: 'Komarnik si deli omarico in vodila s senčilom, zato je cenejši. Velja za komarnike, pri katerih je spodaj označeno »Lahko je vgrajen v senčilo«.', canIntegrate: 'Lahko je vgrajen v senčilo', canIntegrateHint: 'Če stranka izbere senčilo, v katerega se lahko vgradi komarnik, se uporabi nižja cena spodaj. Omarica in vodila sta namreč že plačana pri senčilu.',
     installTitle: 'Katere vrste montaže ponujate?',
-    installHint: 'Vpišite prodajne cene brez DDV, marža se jim ne prišteje. Cena za eno okno je znesek na okno + znesek po izbrani osnovi: obseg okna (2 × (širina + višina)), širina okna ali kvadratura okna. Primer: okno 1,2 × 1,4 m ima obseg 5,2 m; pri 20 € na okno in 6 €/m je montaža 20 + 6 × 5,2 = 51,20 €. Česar ne potrebujete, pustite na 0. Stranka v konfiguratorju izbere eno vrsto montaže, prva na seznamu je izbrana vnaprej.',
+    installHint: 'Vpišite prodajne cene brez DDV. Marža se jim ne doda. Cena montaže enega okna ima dva dela: fiksni znesek na okno in znesek, ki je odvisen od velikosti okna. Velikost se lahko meri po obodu, širini ali kvadraturi okna. Primer: okno 1,2 × 1,4 m ima obod 5,2 m. Pri 20 € na okno in 6 € na meter oboda stane montaža 20 + 6 × 5,2 = 51,20 €. Česar ne potrebujete, pustite na 0. Stranka v konfiguratorju izbere eno vrsto montaže. Prva na seznamu je izbrana vnaprej.',
     servicePerWindow: 'Na okno', servicePerMetre: 'Na tekoči meter obsega okna', serviceFlat: 'Pavšal na ponudbo', servicePerPiece: 'Cena na kos',
-    serviceBasis: 'Poleg tega še po', serviceAmount: 'Znesek',
-    serviceBases: { perimeter: 'Obsegu okna', width: 'Širini okna', m2: 'Kvadraturi okna' } as Record<string, string>,
+    serviceBasis: 'Poleg tega še', serviceAmount: 'Znesek',
+    serviceBases: { flat: 'Pavšal na ponudbo', perimeter: 'Po obsegu okna', width: 'Po širini okna', m2: 'Po kvadraturi okna' } as Record<string, string>,
     perItemLabel: 'Zaračuna se', perItems: { window: 'Za vsako okno', sill: 'Za vsako izbrano polico', shade: 'Za vsako izbrano senčilo', screen: 'Za vsak izbran komarnik' } as Record<string, string>,
     finishTitle: 'Katera zaključna dela ponujate?',
     finishHint: 'Vpišite prodajne cene brez DDV, marža se jim ne prišteje. Cena se izračuna enako kot pri montaži: znesek na okno + znesek na tekoči meter × obseg okna. Česar ne potrebujete, pustite na 0. Postavke za vsako okno stranka izbere sama. Postavke za vsako izbrano polico, senčilo ali komarnik se dodajo samodejno, ko stranka izbere montažo, in se štejejo samo za kose, ki jih je izbrala.',
     finishNamePh: 'npr. Zidarska obdelava špalet', finishDescPh: 'npr. Špalete po montaži zidarsko obdelamo.', addFinish: 'Dodaj zaključno delo',
     transportTitle: 'Koliko računate za dostavo in odvoz?',
-    transportHint: 'Vpišite prodajne cene brez DDV, marža se jim ne prišteje. Pavšal se zaračuna enkrat na ponudbo, znesek na okno pa za vsako okno. Česar ne potrebujete, pustite na 0. Stranka v konfiguratorju izbere, kaj potrebuje.',
+    transportHint: 'Vpišite prodajne cene brez DDV. Marža se jim ne doda. Vsaka postavka ima znesek na okno in še en znesek po izbrani osnovi. Osnova je lahko pavšal, ki se zaračuna enkrat na ponudbo, ali obseg, širina ali kvadratura okna. Česar ne potrebujete, pustite na 0. Stranka v konfiguratorju izbere, kaj potrebuje.',
     transportNamePh: 'npr. Dostava na objekt', transportDescPh: 'npr. Okna pripeljemo na vaš naslov.', addTransport: 'Dodaj prevoz ali odvoz',
     installNamePh: 'npr. Klasična montaža', installPrice: 'Prodajna cena', installUnit: 'Obračun', addInstall: 'Dodaj montažo',
     installUnits: { perimeter: 'Na tekoči meter obsega okna', piece: 'Na okno' } as Record<string, string>,
@@ -192,9 +199,9 @@ const TXT = {
     exWindow: 'Okovje okna', exTiltSash: 'Okovje pasivnega krila', exTtSash: 'Okovje krila odpiranje in kip',
     exWords2: (fw: string, ov: string, per: string, tilt: string, tt: string, tot: string) => `Okno nima stebra, zato se od širine odšteje le okvir na obeh straneh (${fw} mm), preostanek si delita krili; od višine se odšteje okvir zgoraj in spodaj. Krilo je na vsaki strani za ${ov} mm večje od odprtine, ker prekriva okvir, zato ima vsako krilo obseg ${per} m. Levo krilo je pasivno: nima kljuke, zaklene se z zapahi in se odpre šele za desnim. Okovje se izračuna za vsako krilo posebej po cenah njegovega načina odpiranja: pasivno krilo ${tilt} €, krilo odpiranje in kip ${tt} €. Okovje celega okna je vsota obeh, ${tot} €. To je strošek, marža se doda na celotno okno.`, exFormulaL: 'Okovje krila', exPerM: 'doplačilo na meter', exPerimeter: 'obseg krila', exSash: 'Krilo', exHw: 'Okovje krila',
     exWords: (fx: string, pm: string, per: string, tot: string) => `Vsako krilo dobi fiksno doplačilo ${fx} €, nato se za vsak meter obsega krila prišteje še ${pm} €. Krilo z obsegom ${per} m ima tako okovje v vrednosti ${tot} €. Dvokrilno okno ima dve krili, zato se okovje izračuna za vsako krilo posebej in sešteje. Znesek je strošek; marža se doda na celotno okno.`, hwIntro: 'Vnesite dodatne stroške, povezane z okovjem. Nastavite lahko fiksno doplačilo na krilo ter dodatno plačilo na tekoči meter obsega krila. Vnašajte samo stroškovne cene, ki bodo dodane k nabavnim cenam profilov. Marža se doda na koncu na celotno okno.', perSash: 'krilo', hwOpening: 'Način odpiranja', hwFixed: 'Fiksno doplačilo na krilo', hwPerM: 'Doplačilo na tekoči meter obsega krila', hwHint: 'Okovje krila = fiksni znesek + cena × obseg krila. Primer: krilo 130 × 150 cm ima obseg 5,6 m, pri 20 € + 1 €/tm je okovje 25,60 €. Pasivno krilo je drugo krilo dvokrilnega okna brez stebrička (brez kljuke).', hw: { tilt_turn: 'Odpiranje in kip', turn: 'Samo odpiranje', tilt: 'Samo kip', passive: 'Pasivno krilo brez kljuke', slide_window: 'Drsno okno', slide: 'Nagibno-drsna stena', lift_slide: 'Dvižno-drsna stena' },
-    glassM2: 'Osnovno steklo', labourWindow: 'Koliko znaša vaš fiksni strošek na okvir?', labourFrameM: 'Koliko znaša vaš variabilni strošek na tekoči meter okvira?', labourSash: 'Koliko znaša vaš fiksni strošek na posamezno krilo?', labourSashM: 'Koliko znaša vaš strošek na tekoči meter krila?', labourParts: 'Deli', labourField: 'Koliko znaša vaš fiksni strošek za vsako steklo, ki se ne odpira?', labourBar: 'Koliko znaša vaš strošek na prečko ali steber?', labourWhole: 'Okno', labourM2: 'Koliko znaša vaš strošek na kvadratni meter okna?', labourGroup: 'Stroški dela brez marže', labourExFrame: (f: string, m: string, t: string) => `Primer: Če je fiksni strošek ${f} € in variabilni ${m} € na meter, je pri okvirju dolgem 4 m skupni strošek ${t} €.`, labourHint: 'Vpišite vaše fiksne in variabilne stroške za vsak posamezni del okna. Fiksni stroški se računajo na enoto, variabilni pa po tekočem metru. Če sta nastavljena fiksni in variabilni strošek, se stroška seštejeta, torej vsota fiksnega stroška in variabilnega stroška glede na število tekočih metrov okna.', labourFrame: 'Okvir', labourSashes: 'Krila', marginGroup: 'Izmet in marža', waste: 'Delež izmeta pri odrezu profilov', wasteHint: 'Delež kupljenega profila, ki pri rezanju ostane kot odpadek.', marginHint: 'Dodatek na nabavno ceno profilov, okovja, stekla, kljuk, polic in senčil. Pri 45 % marži in nabavni ceni profila 100 € je prodajna cena 145 €.', labourMarginHint: 'Dodatek na stroške dela iz zgornjih polj. Pri 45 % marži in stroških dela 100 € je prodajna cena 145 €.', margin: 'Marža na material okna', labourMargin: 'Marža na delo', bothSides: 'Barva obojestransko',
+    glassM2: 'Osnovno steklo', labourWindow: 'Koliko znaša vaš fiksni strošek na okvir?', labPart: 'Del okna', labFixed: 'Fiksni strošek', labPerM: 'Variabilni strošek na tekoči meter', labFrame: 'Okvir', labSash: 'Krilo', labField: 'Fiksno steklo', labFieldHint: 'Strošek dela fiksnega stekla brez krila, vstavljenega direktno v okvir. Vpišite strošek vstavljanja in tesnjenja enega takega stekla.', labBar: 'Prečka ali steber', perFrame: 'okvir', perPiece: 'kos', labourM2Hint: 'Strošek dela, ki je odvisen od velikosti okna. Računa se na kvadratni meter celotnega okna.', labourFrameM: 'Koliko znaša vaš variabilni strošek na tekoči meter okvira?', labourSash: 'Koliko znaša vaš fiksni strošek na posamezno krilo?', labourSashM: 'Koliko znaša vaš strošek na tekoči meter krila?', labourParts: 'Deli', labourField: 'Koliko znaša vaš fiksni strošek za vsako steklo, ki se ne odpira?', labourBar: 'Koliko znaša vaš strošek na prečko ali steber?', labourWhole: 'Okno', labourM2: 'Koliko znašajo vaši dodatni stroški dela na kvadratni meter okna?', labourGroup: 'Stroški dela brez marže', labourExFrame: (f: string, m: string, t: string) => `Primer: Če je fiksni strošek ${f} € in variabilni ${m} € na meter, je pri okvirju dolgem 4 m skupni strošek ${t} €.`, labourHint: 'Vpišite vaše fiksne in variabilne stroške za vsak posamezni del okna. Fiksni stroški se računajo na enoto, variabilni pa po tekočem metru. Če sta nastavljena fiksni in variabilni strošek, se stroška seštejeta, torej vsota fiksnega stroška in variabilnega stroška glede na število tekočih metrov okna.', labourFrame: 'Okvir', labourSashes: 'Krila', marginGroup: 'Izmet in marža', waste: 'Delež izmeta pri odrezu profilov', wasteHint: 'Delež kupljenega profila, ki pri rezanju ostane kot odpadek.', marginHint: 'Dodatek na nabavno ceno profilov, okovja, stekla, kljuk, polic in senčil. Pri 45 % marži in nabavni ceni profila 100 € je prodajna cena 145 €.', labourMarginHint: 'Dodatek na stroške dela iz zgornjih polj. Pri 45 % marži in stroških dela 100 € je prodajna cena 145 €.', margin: 'Marža na material okna', labourMargin: 'Marža na delo', bothSides: 'Barva obojestransko',
     calc: 'Kalkulacija', cost: 'Strošek', marginLine: 'Marža na material', labourMarginLine: 'Marža na delo', windowPrice: 'Cena okna',
-    s4: 'V katerih barvah so profili?', s4hint: 'Za vsak material izberite barve, ki jih ponujate. Doplačilo v % se prišteje k ceni profilov.',
+    s4: 'V katerih barvah so profili?', s4hint: 'Za vsak material izberite barve, ki jih ponujate. Doplačilo se računa kot odstotek nabavne cene profilov. Če je okno barvno samo na eni strani, velja doplačilo za eno stran, če je barvno na obeh straneh, pa doplačilo za obe strani. Primer: pri 15 % doplačilu in profilih, katerih nabavna cena znaša 100 €, znaša doplačilo 15 €.',
     colorCount: (n: number) => `${n} ${n % 100 === 1 ? 'barva' : n % 100 === 2 ? 'barvi' : n % 100 === 3 || n % 100 === 4 ? 'barve' : 'barv'}`, showColors: 'Barve',
     colorName: 'Barva', colorCode: 'Oznaka', badRal: (c: string) => `Oznaka »${c}« ne predstavlja RAL barve. Preverite kodo ali barvo izberite s klikom na vzorec.`, ralHint: 'Vpišite RAL kodo (npr. RAL 7016) in vzorec se obarva sam. Lahko pa kliknete vzorec in barvo izberete.', colorOne: 'Doplačilo za eno stran', colorBoth: 'Doplačilo za obe strani', addColor: 'Dodaj barvo …', ownColor: 'Lastna barva', colorsNoMaterial: 'Najprej v koraku 3 izberite material.',
     s2: 'Iz katerih materialov so okna, ki jih ponujate?', s2hint: 'Izberite materiale ter pod vsakim kreirajte profile, ki jih ponujate. Za vsak profil vpišite nabavne cene na tekoči meter ter najnižjo ceno okna v primeru manjših oken.',
@@ -244,39 +251,45 @@ const TXT = {
     openings: 'Opening types', openFixed: 'Fixed', openingsHint: 'In the configurator the customer picks one of these for every sash. The price follows from the sash profile and hardware.',
     s1: 'What do you offer?', s1hint: 'Select the product groups you sell.',
     surcharge: 'Surcharge',
-    metrePrices: 'Purchase price of the profile per metre', frameM: 'Frame', sashM: 'Sash', mullionM: 'Mullion / transom', beadM: 'Glazing bead (holds the glass)', spacerTitle: 'Spacers between the panes', spacerHint: 'Enter the purchase price of the spacer per metre. It is counted along the edge of every pane, once for each gap (once for double glass, twice for triple). The first spacer is included in the window price; for the others the customer sees the surcharge.', spacerName: 'Spacer, e.g. TGI warm edge', spacerColorPh: 'e.g. black', spacerDescPh: 'e.g. Warm edge spacer, less condensation at the glass edge.', spacerCost: 'Purchase price', addSpacer: 'Add spacer', colorLabel: 'Colour', trimTitle: 'Finishing strips', trimHint: 'Strips that cover the joint between the frame and the wall. Priced per metre over the window perimeter (2 × width + 2 × height). Not included by default; the customer adds them in the configurator.', trimName: 'Strip, e.g. Flat strip 40 mm', trimWidth: 'Width', trimThick: 'Thickness', trimColorPh: 'e.g. white', trimCost: 'Purchase price', addTrim: 'Add strip',
+    metrePrices: 'Purchase price of the profile per metre', frameM: 'Frame', sashM: 'Sash', mullionM: 'Mullion / transom', beadM: 'Glazing bead (holds the glass)', spacerTitle: 'Spacers between the panes', spacerHint: 'Enter the purchase price of the spacer per metre. It is counted along the edge of every pane, once for each gap (once for double glass, twice for triple). The first spacer is included in the window price; for the others the customer sees the surcharge.', spacerName: 'Spacer, e.g. TGI warm edge', spacerColorPh: 'e.g. black', spacerDescPh: 'e.g. Warm edge spacer, less condensation at the glass edge.', spacerCost: 'Purchase price', addSpacer: 'Add spacer', colorLabel: 'Colour', trimTitle: 'Finishing strips', trimHint: 'Strips that cover the joint between the frame and the wall. Priced per metre over the window perimeter (2 × width + 2 × height). When the customer picks the finishing strips service, the first strip of this list is included by default. You can change it when finalising the quote.', trimService: 'The strips come with the service', trimServiceHint: 'When the customer picks this service among the additional services, the first strip of this list is included. You can change it when you finalise the quote.', trimServiceNone: 'None, I add strips in the quote myself', trimName: 'Strip, e.g. Flat strip 40 mm', trimWidth: 'Width', trimThick: 'Thickness', trimColorPh: 'e.g. white', trimCost: 'Purchase price', addTrim: 'Add strip',
     widths: 'Visible widths frame / sash / mullion', frameW: 'Frame', sashW: 'Sash', mullionW: 'Mullion',
     s3: 'Labour, waste and margin', s3hint: '',
-    hasStrap: 'Pulled by a strap (the customer picks the side)',
-    hasBox: 'Has a box on the wall (the customer picks its shape)',
+    hasStrap: 'Pulled by a strap', hasStrapHint: 'On every window the customer picks the side of the strap: left or right. It does not change the price.',
+    hasBox: 'Has a box on the wall', hasBoxHint: 'On every window the customer picks the shape of the box: square or bevelled.',
+    boxSquareLbl: 'Square', boxBevelLbl: 'Bevelled',
     bevelCost: 'Surcharge for a bevelled box', bevelCostHint: 'Purchase price of the difference between a bevelled and a square box. Leave it at 0 when there is no surcharge.',
-    ventSash: 'Micro-ventilation per sash', ventHint: 'Purchase price of the catch that holds a sash a crack open. It is counted for every sash that also tilts. Leave it at 0 when you do not offer it.',
+    boxH: 'Box height', boxHHint: 'The box sits in the opening above the window. The customer enters the whole opening, so the window is lower by the box. Leave it at 0 when the box is above the opening.',
+    adapterM: 'Adapter profile', adapterMHint: 'A profile as high as the box on top of the frame. Enter the purchase price per metre. Its length is the window width.',
+    ventSash: 'Micro-ventilation', ventHint: 'Purchase price of the catch that allows micro-ventilation. Applies to sashes that tilt. Leave it at 0 when you do not offer it.',
     overlap: 'Sash covers the frame (each side)', overlapHint: 'The sash is this much larger than the clear opening on every side, usually 6 to 10 mm. The sash perimeter and the pane in the sash follow from it.',
     glassRebate: 'Glass reaches into the profile rebate (each side)', glassRebateHint: 'The pane is larger than what you see, because on every side it reaches into the profile rebate, usually 12 to 15 mm. This way the app counts the whole pane, as the glazier bills it.',
     glassMin: 'Smallest billed area per pane', glassMinHint: 'The glazier bills every pane at least this area, even when it is smaller (usually 0.3 to 0.5 m²). Applies to all glass. If your glazier bills the real area, leave at 0.',
     glassTitle: 'Which types of glass do you offer?', glassHint: 'Enter the purchase price of the glass per m². The first glass is the base glass and is included in the window price by default; for the others the customer sees the surcharge in the configurator. The margin is added to the whole window at the end.',
     glassName: 'Glass', ugLabel: 'Thermal transmittance', glassDescLabel: 'Description for the customer', glassLayers: 'Number of panes', glassCost: 'Purchase price', layers2: 'Double', layers3: 'Triple', baseIncluded: 'Base, included', addGlass: 'Add glass',
-    handleTitle: 'Which handles do you offer?', handleHint: 'Enter the purchase price of one handle. A window gets one handle per sash that opens with a handle (a passive sash and a fixed field have none). The first handle is the base one and is included in the window price by default; for the others the customer sees the surcharge in the configurator. The margin is added to the whole window at the end.', handleColor: 'Handle colour', customColor: 'Custom colour …', customShort: 'Custom', choosePhoto: 'Choose a photo', changePhoto: 'Replace', handlePhotoRemoveMsg: (n: string) => `The photo of handle "${n}" is removed the next time you save the price list. The drawn handle is shown instead.`,
+    handleShape: 'Shape', shapeSquare: 'Square', shapeRound: 'Round', handleTitle: 'Which handles do you offer?', handleHint: 'Enter the purchase price of one handle. A window gets one handle per sash that opens with a handle (a passive sash and a fixed field have none). The first handle is the base one and is included in the window price by default; for the others the customer sees the surcharge in the configurator. The margin is added to the whole window at the end.', handleColor: 'Handle colour', customColor: 'Custom colour …', customShort: 'Custom', choosePhoto: 'Choose a photo', changePhoto: 'Replace', handlePhotoRemoveMsg: (n: string) => `The photo of handle "${n}" is removed the next time you save the price list. The drawn handle is shown instead.`,
     handleName: 'Handle', handleKey: 'Key', handleKeyYes: 'Locks with a key', handleCost: 'Purchase price', perHandle: 'pc', addHandle: 'Add handle',
     glassDescPh: 'e.g. 4/16/4, economical',
-    sillTitle: 'Which window sills do you offer?', sillHint: 'Enter the purchase price of the sill per metre. The sill is as long as the window is wide. In the configurator the customer picks an inside and an outside sill or none and sees the surcharge. The margin is added to the whole window at the end.',
-    sillInner: 'Inside sills', sillOuter: 'Outside sills', sillName: 'Sill', sillCost: 'Purchase price', sillDescPh: 'e.g. Depth up to 30 cm, with end caps.', addSillInner: 'Add inside sill', addSillOuter: 'Add outside sill', sillMaterial: 'Material',
-    sillMaterials: { none: 'No material', pvc_white: 'PVC, white', pvc_oak: 'PVC, oak decor', pvc_anthracite: 'PVC, anthracite', wood_oak: 'Wood, oak', wood_walnut: 'Wood, walnut', granite: 'Granite, grey', granite_dark: 'Granite, dark', marble: 'Marble', alu_white: 'Aluminium, white', alu_silver: 'Aluminium, silver', alu_anthracite: 'Aluminium, anthracite', alu_brown: 'Aluminium, brown' } as Record<string, string>, quickAdd: 'Quick add:', addPicture: 'Add a picture',
+    sillTitle: 'Which window sills do you offer?', sillHint: 'For every sill enter the purchase price per metre and the standard width. The sill length is made up of the window width and the overhang on both sides. In the configurator the customer only picks the look of the sill; the width is the standard one. You can change the real width when finalising the quote. The margin is added to the whole window at the end.',
+    sillUnit: 'Priced', sillPerM: 'Per metre', sillPerM2: 'Per square metre', sillDepth: 'Standard width', sillThick: 'Thickness', sillOverhang: 'Side overhang of the sill',
+    sillOverhangHint: 'Set how many millimetres the sill reaches past the window width on each side. With a window 1300 mm wide and a 30 mm overhang, the sill is 1360 mm long in total.',
+    sillPerMHint: 'The price per metre is for the standard width. A wider or narrower sill changes it in proportion.', sillPerM2Hint: 'The price comes from the length and width of the sill. A wider or narrower sill changes the area.',
+    sillInner: 'Inside sills', sillOuter: 'Outside sills', sillName: 'Sill', sillCost: 'Purchase price', sillDescPh: 'e.g. With end caps, polished edge.', addSillInner: 'Add inside sill', addSillOuter: 'Add outside sill', sillMaterial: 'Material',
+    sillMaterials: { none: 'No material', pvc_white: 'PVC, white', pvc_oak: 'PVC, oak decor', pvc_anthracite: 'PVC, anthracite', pvc_marble: 'PVC, marble look', hpl_white: 'HPL (Werzalit), white', hpl_marble: 'HPL (Werzalit), marble look', agglo_white: 'Artificial stone, white', agglo_beige: 'Artificial stone, beige', agglo_grey: 'Artificial stone, grey', wood_oak: 'Wood, oak', wood_walnut: 'Wood, walnut', granite: 'Granite, grey', granite_dark: 'Granite, dark', marble: 'Marble', alu_white: 'Aluminium, white', alu_silver: 'Aluminium, silver', alu_anthracite: 'Aluminium, anthracite', alu_brown: 'Aluminium, brown' } as Record<string, string>, quickAdd: 'Quick add:', addPicture: 'Add a picture',
     sampleTitle: 'The configurator is filled with sample prices.', sampleText: 'Check them and change them to your own purchase prices before you publish the configurator. This notice will disappear once you save the configurator for the first time.',
-    shadeTitle: 'Which shading and insect screens do you offer?', shadeHint: 'Enter the purchase prices and how they are counted: per window or per opening sash. The fixed amount (drive, end parts), the price per metre of width (box), per metre of height (guides) and per m² (slats, mesh) are added up; per sash for every opening sash. Leave at 0 what you do not need. The lowest sale price is for small windows: the customer never pays less than this price. When an insect screen is built into the box of the shading, the box and guides are not counted twice: the "built into a shading" price applies. In the configurator the customer picks a shading and an insect screen or none and sees the surcharge. In the costing the margin is added to the whole window at the end.',
+    shadeTitle: 'Which shading and insect screens do you offer?', shadeHint: 'Enter the purchase prices of shading and insect screens. Choose how the price is counted: per window or per opening sash. The price is the sum of four parts. The fixed amount covers the drive and end parts. The price per metre of width covers the box. The price per metre of height covers the guides. The price per m² covers the slats or the mesh. Per sash, the price is counted for every opening sash. Leave at 0 what you do not need. The lowest sale price is for small windows. The customer never pays less than this price. An insect screen can be built into the box of a shading. Then the box and guides are not counted twice, the "built into a shading" price applies. In the configurator the customer picks a shading and an insect screen or none. They also see the surcharge. The margin is added to the whole window at the end.',
     shadeShades: 'Shading', shadeScreens: 'Insect screens', shadeNamePh: 'e.g. External blinds', screenNamePh: 'e.g. Framed insect screen', shadeDrawing: 'Picture', shadeUnit: 'Counted', shadeCostM2: 'Per m²',
-    allowsScreen: 'An insect screen can be built in (shared box and guides)', canIntegrate: 'Can be built into a shading',
+    allowsScreen: 'An insect screen can be built in', allowsScreenHint: 'The screen shares the box and guides with the shading, so it costs less. Applies to screens marked "Can be built into a shading" below.', canIntegrate: 'Can be built into a shading', canIntegrateHint: 'When the customer picks a shading that takes a built-in screen, the lower price below applies, since the box and guides are already paid with the shading.',
     installTitle: 'Which kinds of installation do you offer?',
-    installHint: 'Enter sale prices without VAT, no margin is added to them. The price for one window is the amount per window + the amount on the basis you pick: the window perimeter (2 × (width + height)), the window width or the window area. Example: a 1.2 × 1.4 m window has a perimeter of 5.2 m; at 20 € per window and 6 €/m the installation is 20 + 6 × 5.2 = 51.20 €. Leave at 0 what you do not need. The customer picks one kind of installation in the configurator, the first one in the list is picked in advance.',
+    installHint: 'Enter sale prices without VAT. No margin is added to them. The installation price of one window has two parts: a fixed amount per window and an amount that depends on the window size. The size can be measured by the perimeter, the width or the area of the window. Example: a 1.2 × 1.4 m window has a perimeter of 5.2 m. At 20 € per window and 6 € per metre of perimeter the installation costs 20 + 6 × 5.2 = 51.20 €. Leave at 0 what you do not need. In the configurator the customer picks one type of installation. The first one in the list is preselected.',
     servicePerWindow: 'Per window', servicePerMetre: 'Per metre of window perimeter', serviceFlat: 'Flat per quote', servicePerPiece: 'Price per piece',
-    serviceBasis: 'And on top of that per', serviceAmount: 'Amount',
-    serviceBases: { perimeter: 'Window perimeter', width: 'Window width', m2: 'Window area' } as Record<string, string>,
+    serviceBasis: 'On top of that', serviceAmount: 'Amount',
+    serviceBases: { flat: 'Flat per quote', perimeter: 'Per window perimeter', width: 'Per window width', m2: 'Per window area' } as Record<string, string>,
     perItemLabel: 'Charged', perItems: { window: 'For every window', sill: 'For every chosen sill', shade: 'For every chosen shading', screen: 'For every chosen insect screen' } as Record<string, string>,
     finishTitle: 'Which finishing work do you offer?',
     finishHint: 'Enter sale prices without VAT, no margin is added to them. The price is worked out like installation: the amount per window + the amount per metre × the window perimeter. Leave at 0 what you do not need. The customer picks items charged per window. Items charged for every chosen sill, shading or insect screen are added automatically when the customer picks an installation, and count only the pieces they picked.',
     finishNamePh: 'e.g. Plastering the reveals', finishDescPh: 'e.g. The reveals are plastered after installation.', addFinish: 'Add finishing work',
     transportTitle: 'How much do you charge for delivery and disposal?',
-    transportHint: 'Enter sale prices without VAT, no margin is added to them. The flat amount is charged once per quote, the amount per window for every window. Leave at 0 what you do not need. The customer picks in the configurator what they need.',
+    transportHint: 'Enter sale prices without VAT. No margin is added to them. Every item has an amount per window and one more amount on the basis you pick. The basis can be a flat amount, charged once per quote, or the perimeter, width or area of the window. Leave at 0 what you do not need. The customer picks in the configurator what they need.',
     transportNamePh: 'e.g. Delivery to the site', transportDescPh: 'e.g. We deliver the windows to your address.', addTransport: 'Add transport or disposal',
     installNamePh: 'e.g. Standard installation', installPrice: 'Sale price', installUnit: 'Counted', addInstall: 'Add installation',
     installUnits: { perimeter: 'Per metre of window perimeter', piece: 'Per window' } as Record<string, string>,
@@ -308,9 +321,9 @@ const TXT = {
     exWindow: 'Hardware of the window', exTiltSash: 'Passive sash hardware', exTtSash: 'Tilt & turn sash hardware',
     exWords2: (fw: string, ov: string, per: string, tilt: string, tt: string, tot: string) => `The window has no mullion, so only the frame on both sides (${fw} mm) is taken off the width and the sashes share the rest; the frame top and bottom is taken off the height. A sash is ${ov} mm larger than its opening on every side because it overlaps the frame, so each sash has a ${per} m perimeter. The left sash is passive: no handle, locked with bolts, it opens only after the right one. The hardware is worked out per sash with the prices of its opening: passive sash ${tilt} €, tilt & turn sash ${tt} €. The window's hardware is the sum, ${tot} €. This is a cost; the margin is added to the whole window.`, exFormulaL: 'Sash hardware', exPerM: 'amount per metre', exPerimeter: 'sash perimeter', exSash: 'Sash', exHw: 'Sash hardware',
     exWords: (fx: string, pm: string, per: string, tot: string) => `Every sash gets the fixed amount of ${fx} €, then ${pm} € for every metre of its perimeter. A sash with a ${per} m perimeter therefore has hardware worth ${tot} €. A double window has two sashes, so the hardware is worked out per sash and added up. The amount is a cost; the margin is added to the whole window.`, hwIntro: 'Enter the additional costs of the hardware. You can set a fixed amount per sash and an extra amount per metre of the sash perimeter. Enter cost prices only; they are added to the purchase prices of the profiles. The margin is added to the whole window at the end.', perSash: 'sash', hwOpening: 'Opening', hwFixed: 'Fixed', hwPerM: 'Per metre of sash perimeter', hwHint: 'Sash hardware = fixed amount + price × sash perimeter. Example: a 130 × 150 cm sash has a 5.6 m perimeter; at 20 € + 1 €/m the hardware is 25.60 €. A passive sash is the second sash of a double window without a mullion (no handle).', hw: { tilt_turn: 'Tilt & turn', turn: 'Turn only', tilt: 'Tilt only', passive: 'Passive sash (no handle)', slide_window: 'Sliding window', slide: 'Tilt and slide wall', lift_slide: 'Lift & slide wall' },
-    glassM2: 'Base glass', labourWindow: 'How much is your fixed cost per frame?', labourFrameM: 'How much is your variable cost per metre of frame?', labourSash: 'How much is your fixed cost per individual sash?', labourSashM: 'How much is your cost per metre of sash?', labourParts: 'Parts', labourField: 'How much is your cost for each pane that does not open?', labourBar: 'How much is your cost per transom or mullion?', labourWhole: 'Window', labourM2: 'How much is your cost per m² of the window?', labourGroup: 'Labour costs without margin', labourExFrame: (f: string, m: string, t: string) => `Example: if the fixed cost is ${f} € and the variable cost is ${m} € per metre, a frame 4 m long costs ${t} € in total.`, labourHint: 'Enter your fixed and variable costs for each part of the window. Fixed costs are charged per piece, variable costs per metre. If both are set, they are added together: the fixed cost plus the variable cost for the metres of the window.', labourFrame: 'Frame', labourSashes: 'Sashes', marginGroup: 'Waste and margin', waste: 'Share of profile wasted when cutting', wasteHint: 'The share of the bought profile that is left as offcut when cutting.', marginHint: 'Added on top of the purchase price of profiles, hardware, glass, handles, shelves and shading. At a 45 % margin and a profile purchase price of 100 €, the sale price is 145 €.', labourMarginHint: 'Added on top of the labour costs above. At a 45 % margin and labour costs of 100 €, the sale price is 145 €.', margin: 'Margin on the window material', labourMargin: 'Margin on labour', bothSides: 'Colour both sides',
+    glassM2: 'Base glass', labourWindow: 'How much is your fixed cost per frame?', labPart: 'Part of the window', labFixed: 'Fixed cost', labPerM: 'Variable cost per metre', labFrame: 'Frame', labSash: 'Sash', labField: 'Fixed glass', labFieldHint: 'Glass without a sash, set straight into the frame. Enter the cost of fitting and sealing one such pane.', labBar: 'Transom or mullion', perFrame: 'frame', perPiece: 'piece', labourM2Hint: 'Labour that depends on the size of the window. Counted per square metre of the whole window.', labourFrameM: 'How much is your variable cost per metre of frame?', labourSash: 'How much is your fixed cost per individual sash?', labourSashM: 'How much is your cost per metre of sash?', labourParts: 'Parts', labourField: 'How much is your cost for each pane that does not open?', labourBar: 'How much is your cost per transom or mullion?', labourWhole: 'Window', labourM2: 'How much is your additional labour cost per square metre of the window?', labourGroup: 'Labour costs without margin', labourExFrame: (f: string, m: string, t: string) => `Example: if the fixed cost is ${f} € and the variable cost is ${m} € per metre, a frame 4 m long costs ${t} € in total.`, labourHint: 'Enter your fixed and variable costs for each part of the window. Fixed costs are charged per piece, variable costs per metre. If both are set, they are added together: the fixed cost plus the variable cost for the metres of the window.', labourFrame: 'Frame', labourSashes: 'Sashes', marginGroup: 'Waste and margin', waste: 'Share of profile wasted when cutting', wasteHint: 'The share of the bought profile that is left as offcut when cutting.', marginHint: 'Added on top of the purchase price of profiles, hardware, glass, handles, shelves and shading. At a 45 % margin and a profile purchase price of 100 €, the sale price is 145 €.', labourMarginHint: 'Added on top of the labour costs above. At a 45 % margin and labour costs of 100 €, the sale price is 145 €.', margin: 'Margin on the window material', labourMargin: 'Margin on labour', bothSides: 'Colour both sides',
     calc: 'Costing', cost: 'Cost', marginLine: 'Material margin', labourMarginLine: 'Labour margin', windowPrice: 'Window price',
-    s4: 'Which colours are the profiles in?', s4hint: 'Choose the colours you offer for every material. The % surcharge is added to the profile price.',
+    s4: 'Which colours are the profiles in?', s4hint: 'Choose the colours you offer for every material. The surcharge is a percentage of the purchase price of the profiles. If the window is coloured on one side only, the one-side surcharge applies; if it is coloured on both sides, the both-sides surcharge applies. Example: a 15 % surcharge on profiles worth 100 € comes to 15 €.',
     colorCount: (n: number) => `${n} ${n === 1 ? 'colour' : 'colours'}`, showColors: 'Colours',
     colorName: 'Colour', colorCode: 'Code', badRal: (c: string) => `"${c}" is not a RAL colour. Check the code or pick the colour by clicking the swatch.`, ralHint: 'Type a RAL code (e.g. RAL 7016) and the swatch takes its colour. Or click the swatch to pick a colour.', colorOne: 'Surcharge, one side', colorBoth: 'Surcharge, both sides', addColor: 'Add colour …', ownColor: 'Own colour', colorsNoMaterial: 'Choose a material in step 3 first.',
     s2: 'Which materials are your windows made of?', s2hint: 'Select the materials and create the profiles you offer under each. For every profile enter the purchase prices per metre and the minimum price of a window for smaller windows.',
@@ -358,24 +371,23 @@ function sectionsFor(lang: 'sl' | 'en'): Section[] {
       units: ['perimeter', 'piece'], single: false,
       presets: [
         { sample: true, name: 'Demontaža starih oken', pricing: 'perimeter', price: 3, price_piece: 10, description: 'Stara okna previdno odstranimo, da se zid in špalete čim manj poškodujejo.' },
-        { sample: true, name: 'Demontaža starih senčil', pricing: 'perimeter', price: 0, price_piece: 15, description: 'Odstranimo stare rolete ali žaluzije skupaj z omarico in vodili.' },
+        { sample: true, name: 'Demontaža starih senčil', pricing: 'perimeter', price: 2, price_piece: 10, description: 'Odstranimo stare rolete ali žaluzije skupaj z omarico in vodili.' },
       ] },
     { group: 'finishing', title: sl ? 'Zaključna dela' : 'Finishing', hint: sl ? 'Obdelava špalet, montaža polic …' : 'Reveal finishing, fitting sills …',
       units: ['perimeter', 'width', 'piece'], single: false,
       presets: [
-        { name: 'Montaža zaključnih letvic, silikoniranje, manjše kitanje', pricing: 'perimeter', price: 3.44, description: 'Rego med oknom in zidom zaključimo z letvicami in silikonom, manjše poškodbe zakitamo.' },
-        { name: 'Pokrivna letev 30 mm, bela, znotraj in zunaj', pricing: 'perimeter', price: 4.74, description: 'Bela pokrivna letev širine 30 mm na notranji in zunanji strani okna.' },
-        { name: 'Kitanje pod polico', pricing: 'perimeter', price: 0, price_piece: 6.58, per_item: 'sill', description: 'Prostor pod polico zapolnimo in zakitamo.' },
-        { name: 'Montaža polic', pricing: 'perimeter', price: 0, price_piece: 9.16, per_item: 'sill', description: 'Montaža notranje ali zunanje police.' },
-        { name: 'Montaža predokenskih rolet', pricing: 'perimeter', price: 0, price_piece: 15.74, per_item: 'shade', description: 'Montaža rolete z omarico pred oknom.' },
-        { name: 'Montaža fiksnih komarnikov', pricing: 'perimeter', price: 0, price_piece: 4.58, per_item: 'screen', description: 'Namestitev fiksnega komarnika na okno.' },
+        { sample: true, name: 'Montaža zaključnih letvic, silikoniranje, manjše kitanje', pricing: 'perimeter', price: 3.44, description: 'Rego med oknom in zidom zaključimo z letvicami in silikonom, manjše poškodbe zakitamo.' },
+        { sample: true, name: 'Kitanje pod polico', pricing: 'perimeter', price: 0, price_piece: 6.58, per_item: 'sill', description: 'Prostor pod polico zapolnimo in zakitamo.' },
+        { sample: true, name: 'Montaža polic', pricing: 'perimeter', price: 0, price_piece: 9.16, per_item: 'sill', description: 'Montaža notranje ali zunanje police.' },
+        { sample: true, name: 'Montaža predokenskih rolet', pricing: 'perimeter', price: 0, price_piece: 15.74, per_item: 'shade', description: 'Montaža rolete z omarico pred oknom.' },
+        { sample: true, name: 'Montaža fiksnih komarnikov', pricing: 'perimeter', price: 0, price_piece: 4.58, per_item: 'screen', description: 'Namestitev fiksnega komarnika na okno.' },
         { name: 'Zidarska obdelava špalet', pricing: 'perimeter', price: 12, description: 'Špalete po montaži zidarsko obdelamo in pripravimo za pleskanje.' },
       ] },
-    { group: 'transport', title: sl ? 'Prevoz in odvoz' : 'Transport and disposal', hint: sl ? 'Pavšal enkrat na ponudbo, na kos ali na m² površine oken (npr. odvoz starih oken).' : 'Flat once per quote, per piece or per m² of window area (e.g. taking away the old windows).',
-      units: ['flat', 'piece', 'm2'], single: false,
+    { group: 'transport', title: sl ? 'Prevoz in odvoz' : 'Transport and disposal', hint: sl ? 'Na okno in še pavšal na ponudbo ali po obsegu, širini ali kvadraturi oken.' : 'Per window plus a flat amount per quote or per perimeter, width or area of the windows.',
+      units: ['flat', 'perimeter', 'width', 'm2'], single: false,
       presets: [
         { name: 'Dostava na objekt', pricing: 'flat', price: 50, description: 'Okna pripeljemo na vaš naslov.' },
-        { name: 'Odvoz starih oken na deponijo', pricing: 'flat', price: 0, price_piece: 16.46, description: 'Stara okna odpeljemo in oddamo na deponijo.' },
+        { name: 'Odvoz starih oken na deponijo', pricing: 'perimeter', price: 1.5, price_piece: 10, description: 'Stara okna odpeljemo in oddamo na deponijo.' },
       ] },
   ]
 }
@@ -462,6 +474,8 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
       if (!pr.glass?.length) pr.glass = sampleGlass(pr.glass_m2)
       if (!pr.handles?.length) pr.handles = sampleHandles()
       if (!pr.sills?.length) pr.sills = sampleSills()
+      // older sills have no standard width yet: inside 250 mm, outside 180 mm (priced per metre, so the price stays the same)
+      else pr.sills = pr.sills.map(x => ({ ...x, depth_mm: x.depth_mm || (x.side === 'inner' ? 250 : 180), thickness_mm: x.thickness_mm || (x.side === 'inner' ? 20 : x.thickness_mm ?? null) }))
       if (!pr.spacers?.length) pr.spacers = sampleSpacers()
       if (!pr.trims) pr.trims = sampleTrims()
       if (!pr.shading?.length) pr.shading = sampleShading()
@@ -476,6 +490,10 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
       // a shutter pulled by hand has a strap, and every roller shutter has a box: both were asked for nowhere before
       pr.shading = pr.shading.map(x => x.kind === 'shade' && (x.icon === 'roller' || x.icon === 'blinds') && x.box === undefined
         ? { ...x, strap: /ročn|jermen|trak/i.test(x.name), box: x.icon === 'roller', box_bevel_cost: 0 } : x)
+      // the box takes its height from the opening: roller shutters saved before that get the usual box and adapter profile
+      pr.shading = pr.shading.map(x => x.kind === 'shade' && x.icon === 'roller' && x.box && x.box_h === undefined ? { ...x, box_h: 165, adapter_m: x.adapter_m ?? 9.5 } : x)
+      // built-in screen, strap and box on the wall exist only for roller shutters
+      pr.shading = pr.shading.map(x => x.kind === 'shade' && x.icon !== 'roller' && (x.allows_screen || x.strap || x.box) ? { ...x, allows_screen: false, strap: false, box: false } : x)
       // profile colours per material: the usual ones to start with
       pr.colors = { ...(pr.colors ?? {}) }
       for (const m of MATERIALS) if (!pr.colors[m]) pr.colors[m] = sampleColors()
@@ -484,24 +502,26 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
       const latin: Record<string, string> = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'н': 'n', 'к': 'k', 'м': 'm', 'т': 't', 'х': 'x', 'у': 'y', 'в': 'v' }
       for (const m of Object.keys(pr.colors)) pr.colors[m] = pr.colors[m].map(c => ({ ...c, name: c.name.replace(/[\u0400-\u04FF]/g, ch => latin[ch] ?? ch) }))
       for (const m of Object.keys(pr.colors)) pr.colors[m] = [...pr.colors[m]].sort((x, y) => rank(x) - rank(y))
+      // the finishing service that fits the strips: the one named after them, until the supplier picks another
+      if (!pr.trim_service_id) pr.trim_service_id = opt.find(o => o.group_key === 'finishing' && /letv/i.test(o.name))?.id ?? null
       setPricing(pr)
     }
     setMatOn(Object.fromEntries(MATERIALS.map(m => [m, sys.some(x => x.material === m && x.is_active !== false)])))
     setRemovedProfiles([])
     setOptions(opt.map(x => ({ key: nk(), id: x.id, group_key: x.group_key, name: x.name, pricing: x.pricing, price: x.price == null ? null : Number(x.price), is_default: x.is_default, swatch: x.group_key === 'color' && /^#[0-9a-f]{6}$/i.test(x.description ?? '') ? x.description! : undefined, description: x.group_key === 'color' ? undefined : x.description ?? '', price_piece: x.price_piece == null ? 0 : Number(x.price_piece), per_item: (x.per_item ?? 'window') as PerItem }))
       // installation / removal: an amount per window plus per metre of perimeter (older per-window rows move over)
-      .map(r => (r.group_key === 'transport' && r.pricing !== 'flat') ? { ...r, pricing: 'flat' as OptionPricing, price_piece: (r.price_piece ?? 0) + (r.pricing === 'piece' ? r.price ?? 0 : 0), price: 0 } : r)
+      .map(r => (r.group_key === 'transport' && r.pricing === 'piece') ? { ...r, pricing: 'flat' as OptionPricing, price_piece: (r.price_piece ?? 0) + (r.pricing === 'piece' ? r.price ?? 0 : 0), price: 0 } : r)
       .map(r => (r.group_key === 'installation' || r.group_key === 'removal' || r.group_key === 'finishing') && r.pricing !== 'perimeter'
         ? { ...r, pricing: 'perimeter' as OptionPricing, price_piece: (r.price_piece ?? 0) + (r.pricing === 'piece' ? r.price ?? 0 : 0), price: r.pricing === 'piece' ? 0 : r.price } : r))
     {
-      // installation and removal start with sample kinds until the price list is saved with them once
+      // installation, removal and finishing start with sample kinds until the price list is saved with them once
       // (after that an empty list stays empty, because the supplier removed them on purpose)
       const rawPricing = (c.data as { window_pricing?: unknown } | null)?.window_pricing ?? company.window_pricing
       const seeded = !!rawPricing && typeof rawPricing === 'object' && !!(rawPricing as { services_seeded?: boolean }).services_seeded
-      for (const g of ['installation', 'removal'] as OptionGroup[]) {
+      for (const g of ['installation', 'removal', 'finishing'] as OptionGroup[]) {
         if (seeded || opt.some(x => x.group_key === g)) continue
         const sec = sections.find(x => x.group === g)!
-        setOptions(xs => [...xs, ...sec.presets.filter(pr => pr.sample).map((pr, i) => ({ key: nk(), group_key: g, name: pr.name, pricing: pr.pricing, price: pr.price, price_piece: pr.price_piece ?? 0, is_default: g === 'installation' && i === 0, description: pr.description ?? '' }))])
+        setOptions(xs => [...xs, ...sec.presets.filter(pr => pr.sample).map((pr, i) => ({ key: nk(), group_key: g, name: pr.name, pricing: pr.pricing, price: pr.price, price_piece: pr.price_piece ?? 0, ...(pr.per_item ? { per_item: pr.per_item } : {}), is_default: g === 'installation' && i === 0, description: pr.description ?? '' }))])
       }
     }
     setRemoved([]); setDirty(false); setLoading(false)
@@ -866,18 +886,18 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                         </div>
                       : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                       <NumberInput label={T.servicePerWindow} unit={cur} value={r.price_piece ?? 0} onValue={v => setOption(r.key, { price_piece: v ?? 0 })} decimals={2} />
-                      {flat
-                        ? <NumberInput label={T.serviceFlat} unit={cur} value={r.price ?? 0} onValue={v => setOption(r.key, { price: v ?? 0, pricing: 'flat' })} decimals={2} />
-                        : (() => {
+                      {(() => {
                           // the second amount is charged on the basis the supplier picks: perimeter, width or area
-                          const basis = r.pricing === 'm2' || r.pricing === 'width' ? r.pricing : 'perimeter'
+                          // (transport and disposal can also be a flat amount once per quote)
+                          const bases = flat ? ['flat', 'perimeter', 'width', 'm2'] as const : ['perimeter', 'width', 'm2'] as const
+                          const basis = r.pricing === 'm2' || r.pricing === 'width' || (flat && r.pricing === 'flat') ? r.pricing : 'perimeter'
                           return <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3 items-end">
                             <div className="flex flex-col gap-1">
                               <label className="text-xs font-medium text-[#6b6b6b]">{T.serviceBasis}</label>
                               <Select value={basis} disabled={!canEdit} onChange={v => setOption(r.key, { pricing: v as OptionPricing })}
-                                options={(['perimeter', 'width', 'm2'] as const).map(k => ({ value: k as string, label: T.serviceBases[k] }))} />
+                                options={bases.map(k => ({ value: k as string, label: T.serviceBases[k] }))} />
                             </div>
-                            <NumberInput label={T.serviceAmount} unit={basis === 'm2' ? `${cur}/m²` : `${cur}/m`}
+                            <NumberInput label={T.serviceAmount} unit={basis === 'flat' ? cur : basis === 'm2' ? `${cur}/m²` : `${cur}/m`}
                               value={r.price ?? 0} onValue={v => setOption(r.key, { price: v ?? 0, pricing: basis })} decimals={2} />
                           </div>
                         })()}
@@ -1246,7 +1266,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                             </div>
                             <div className="flex flex-wrap gap-1 mt-2" title={usedText}>
                               {/* every offered group: green where the profile is used, grey where not */}
-                              {groups.map(g => <span key={g} className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold whitespace-nowrap"
+                              {groups.map(g => <span key={g} className="inline-flex items-center px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap"
                                 style={serves(g) ? { color: '#267a47', backgroundColor: '#dbfce7' } : { color: '#6b6b6b', backgroundColor: '#f4f4f5' }}>{groupLabel(g)}</span>)}
                             </div>
                           </div>
@@ -1502,21 +1522,23 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
               <div>
                 <div className="rounded-lg border border-gray-200 divide-y divide-gray-100 overflow-hidden">
                   {/* column names once, like a table head (on phones every field keeps its own label) */}
-                  <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_240px_240px] gap-3 px-3 py-2.5 bg-[#fbfbfb] border-b border-gray-200 text-sm font-medium text-[#5e5e5e]">
+                  <div className="hidden lg:grid grid-cols-[minmax(0,1fr)_240px_240px] gap-3 px-3 py-2.5 bg-[#fbfbfb] border-b border-gray-200 text-sm font-medium text-[#5e5e5e]">
                     <div>{T.hwOpening}</div><div>{T.hwFixed}</div><div>{T.hwPerM}</div>
                   </div>
                   {(['tilt_turn', 'turn', 'tilt', 'passive', 'slide_window', 'slide', 'lift_slide'] as const).map(k => (
-                    <div key={k} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_240px_240px] gap-3 items-center px-3 py-2.5 sm:[&_label]:hidden">
-                      <div className="text-sm text-gray-900">{T.hw[k]}</div>
+                    <div key={k} className="grid grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px_240px] gap-3 items-center px-3 py-2.5 lg:[&_label]:hidden">
+                      <div className="col-span-2 lg:col-span-1 text-sm text-gray-900">{T.hw[k]}</div>
                       <NumberInput label={T.hwFixed} unit={`${cur}/${T.perSash}`} value={pricing.hw[k]} onValue={v => setHw(k, v)} decimals={2} />
                       <NumberInput label={T.hwPerM} unit={`${cur}/m`} value={pricing.hw_m[k]} onValue={v => setHwM(k, v)} decimals={2} />
                     </div>
                   ))}
+                  {/* micro-ventilation: an option the customer picks, per sash that also tilts */}
+                  <div className="grid grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px_240px] gap-3 items-center px-3 py-2.5 lg:[&_label]:hidden">
+                    <div className="col-span-2 lg:col-span-1"><div className="text-sm text-gray-900">{T.ventSash}</div><p className="text-xs leading-5 text-[#6b6b6b] mt-0.5">{T.ventHint}</p></div>
+                    <NumberInput label={T.hwFixed} unit={`${cur}/${T.perSash}`} value={pricing.vent_sash ?? 0} onValue={v => setPrice({ vent_sash: v ?? 0 })} decimals={2} />
+                    <div className="hidden lg:block text-sm text-[#a1a1aa] px-3">—</div>
+                  </div>
                 </div>
-              </div>
-              <div className="pt-4 border-t border-gray-100 sm:max-w-[420px]">
-                <NumberInput label={T.ventSash} unit={cur} value={pricing.vent_sash ?? 0} onValue={v => setPrice({ vent_sash: v ?? 0 })} decimals={2} />
-                <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.ventHint}</p>
               </div>
             </div>
           </Step>
@@ -1628,7 +1650,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                         <div className="w-full h-[92px] flex items-center justify-center rounded-lg bg-gray-50 border border-gray-100 overflow-hidden">
                           {uploadingKey === h.id ? <span className="text-xs text-[#6b6b6b]">…</span>
                             : h.image_url ? <img src={h.image_url} alt={h.name} className="max-w-full max-h-full object-contain p-1" />
-                            : <HandleIcon look={h.look} lockable={h.lockable} size={64} />}
+                            : <HandleIcon look={h.look} lockable={h.lockable} shape={h.shape} size={64} />}
                         </div>
                         {canEdit && <div className="flex items-center gap-1">
                           <label className="inline-flex items-center justify-center text-center gap-1 px-1.5 py-1 leading-4 rounded-md text-xs font-medium text-[#6b6b6b] hover:text-gray-900 hover:bg-gray-100 cursor-pointer transition-colors">
@@ -1649,9 +1671,14 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                             className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
                         </div>
                         {/* line 2: colour, purchase price, with a key */}
-                        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-3 items-start">
+                        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 items-start">
                           <HandleColorPicker label={T.handleColor} look={h.look} code={h.code} disabled={!canEdit} customLabel={T.customColor} customShort={T.customShort} lang={lang}
                             onChange={(look, code) => set(h.id, { look, code })} />
+                          <div className="flex flex-col gap-1">
+                            <label className="text-xs font-medium text-[#6b6b6b]">{T.handleShape}</label>
+                            <Select value={h.shape ?? 'square'} disabled={!canEdit} onChange={v => set(h.id, { shape: v as 'square' | 'round' })}
+                              options={[{ value: 'square', label: T.shapeSquare }, { value: 'round', label: T.shapeRound }]} />
+                          </div>
                           <NumberInput label={T.handleCost} unit={`${cur}/${T.perHandle}`} value={h.cost} onValue={v => set(h.id, { cost: v ?? 0 })} decimals={2} />
                         </div>
                         <Checkbox checked={!!h.lockable} onChange={v => { if (canEdit) set(h.id, { lockable: v }) }} label={T.handleKeyYes} />
@@ -1676,6 +1703,15 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                   const list = all.filter(x => x.side === side)
                   return <div key={side}>
                     <div className="text-base font-semibold tracking-[-0.01em] text-gray-900 mb-3">{side === 'inner' ? T.sillInner : T.sillOuter}</div>
+                    {/* the sill reaches into the reveal: longer than the window on both sides (one row, the explanation beside the field) */}
+                    <div className="rounded-lg border border-gray-200 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_240px] gap-x-6 gap-y-2 items-center px-3 py-3 mb-3 sm:[&_label]:hidden">
+                      <div>
+                        <div className="text-sm text-gray-900">{T.sillOverhang}</div>
+                        <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5">{T.sillOverhangHint}</p>
+                      </div>
+                      <NumberInput label={T.sillOverhang} unit="mm" value={(side === 'inner' ? pricing.sill_overhang_in : pricing.sill_overhang_out) ?? 0}
+                        onValue={v => setPrice(side === 'inner' ? { sill_overhang_in: v ?? 0 } : { sill_overhang_out: v ?? 0 })} decimals={0} />
+                    </div>
                     {list.length > 0 && <div className="rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden mb-2">
                       {list.map(x => <div key={x.id} className="px-4 py-4 flex gap-4">
                         {/* picture: the supplier's photo, or the drawing of the material */}
@@ -1707,13 +1743,25 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                             {canEdit && <button type="button" onClick={() => askRemove(x.name, () => setAll(all.filter(y => y.id !== x.id)))} title={T.remove}
                               className="shrink-0 p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"><Trash2 className="w-4 h-4" /></button>}
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
                             <div className="flex flex-col gap-1">
                               <label className="text-xs font-medium text-[#6b6b6b]">{T.sillMaterial}</label>
                               <Select value={sillMaterialOf(x.material)} disabled={!canEdit} onChange={v => set(x.id, { material: v })}
                                 options={SILL_MATERIALS.map(mt => ({ value: mt, label: T.sillMaterials[mt] }))} />
                             </div>
-                            <NumberInput label={T.sillCost} unit={`${cur}/m`} value={x.cost_m} onValue={v => set(x.id, { cost_m: v ?? 0 })} decimals={2} />
+                            <div className="flex flex-col gap-1">
+                              <label className="text-xs font-medium text-[#6b6b6b]">{T.sillUnit}</label>
+                              <Select value={x.unit ?? 'm'} disabled={!canEdit} onChange={v => set(x.id, { unit: v as 'm' | 'm2' })}
+                                options={[{ value: 'm', label: T.sillPerM }, { value: 'm2', label: T.sillPerM2 }]} />
+                            </div>
+                            {x.unit === 'm2'
+                              ? <NumberInput label={T.sillCost} unit={`${cur}/m²`} value={x.cost_m2 ?? 0} onValue={v => set(x.id, { cost_m2: v ?? 0 })} decimals={2} />
+                              : <NumberInput label={T.sillCost} unit={`${cur}/m`} value={x.cost_m} onValue={v => set(x.id, { cost_m: v ?? 0 })} decimals={2} />}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                            <NumberInput label={T.sillDepth} unit="mm" value={x.depth_mm ?? null} onValue={v => set(x.id, { depth_mm: v })} decimals={0} />
+                            <NumberInput label={T.sillThick} unit="mm" value={x.thickness_mm ?? null} onValue={v => set(x.id, { thickness_mm: v })} decimals={0} />
+                            <p className="text-xs leading-5 text-[#6b6b6b] sm:pt-6">{x.unit === 'm2' ? T.sillPerM2Hint : T.sillPerMHint}</p>
                           </div>
                           <div>
                               <label className="block text-xs font-medium text-[#6b6b6b] mb-1">{T.glassDescLabel}</label>
@@ -1727,7 +1775,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                       // standard sills that are not in the list (by name) can be added back with one click
                       const unused = STANDARD_SILLS.filter(st => st.side === side && !list.some(x => x.name.trim().toLowerCase() === st.name.toLowerCase()))
                       return <div className="flex flex-wrap items-center gap-2">
-                        <button type="button" onClick={() => setAll([...all, { id: newSillId(), side, name: '', material: 'none', cost_m: 0 }])}
+                        <button type="button" onClick={() => setAll([...all, { id: newSillId(), side, name: '', material: 'none', unit: 'm', cost_m: 0, depth_mm: side === 'inner' ? 250 : 180 }])}
                           className="inline-flex items-center gap-1 text-sm font-medium text-gray-900 hover:underline mr-2"><Plus className="w-4 h-4" />{side === 'inner' ? T.addSillInner : T.addSillOuter}</button>
                         {unused.length > 0 && <span className="text-xs font-medium text-[#6b6b6b]">{T.quickAdd}</span>}
                         {unused.map(st => <button key={st.name} type="button" onClick={() => setAll([...all, { ...st, id: newSillId() }])}
@@ -1820,7 +1868,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                               <div className="flex flex-col gap-1">
                                 <label className="text-xs font-medium text-[#6b6b6b]">{T.shadeDrawing}</label>
-                                <Select value={x.icon ?? 'none'} disabled={!canEdit} onChange={v => { const icon = v as ShadingType['icon']; set(x.id, { icon, ...(icon === 'roller' || icon === 'blinds' ? {} : { allows_screen: false }) }) }}
+                                <Select value={x.icon ?? 'none'} disabled={!canEdit} onChange={v => { const icon = v as ShadingType['icon']; set(x.id, { icon, ...(icon === 'roller' ? {} : { allows_screen: false, strap: false, box: false }) }) }}
                                   options={SHADING_ICONS.filter(k => kind === 'shade' ? ['blinds', 'roller', 'pleated', 'none'].includes(k) : ['screen', 'screen_roll', 'screen_pleated', 'none'].includes(k)).map(k => ({ value: k as string, label: T.shadeIcons[k] }))} />
                               </div>
                               <div className="flex flex-col gap-1">
@@ -1839,17 +1887,49 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                             </div>
                             {/* built-in insect screen: the shading allows it, the screen has its own (lower) prices for it */}
                             {kind === 'shade'
-                              ? (x.icon === 'roller' || x.icon === 'blinds') && <div className="space-y-2">
-                                  <Checkbox checked={!!x.allows_screen} onChange={v => { if (canEdit) set(x.id, { allows_screen: v }) }} label={T.allowsScreen} />
-                                  <Checkbox checked={!!x.strap} onChange={v => { if (canEdit) set(x.id, { strap: v }) }} label={T.hasStrap} />
-                                  <Checkbox checked={!!x.box} onChange={v => { if (canEdit) set(x.id, { box: v, box_bevel_cost: x.box_bevel_cost ?? 0 }) }} label={T.hasBox} />
-                                  {x.box && <div className="rounded-lg bg-[#fbfbfb] border border-gray-200 p-3">
-                                    <NumberInput label={T.bevelCost} unit={cur} value={x.box_bevel_cost ?? 0} onValue={v => set(x.id, { box_bevel_cost: v ?? 0 })} decimals={2} />
-                                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.bevelCostHint}</p>
-                                  </div>}
+                              ? x.icon === 'roller' && <div className="rounded-lg border border-gray-200 divide-y divide-gray-100">
+                                  {/* each option with a short explanation of what the customer then sees */}
+                                  <div className="px-3 py-2.5">
+                                    <Checkbox checked={!!x.allows_screen} onChange={v => { if (canEdit) set(x.id, { allows_screen: v }) }} label={T.allowsScreen} />
+                                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1 pl-[28px]">{T.allowsScreenHint}</p>
+                                  </div>
+                                  <div className="px-3 py-2.5">
+                                    <Checkbox checked={!!x.strap} onChange={v => { if (canEdit) set(x.id, { strap: v }) }} label={T.hasStrap} />
+                                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1 pl-[28px]">{T.hasStrapHint}</p>
+                                  </div>
+                                  <div className="px-3 py-2.5">
+                                    <Checkbox checked={!!x.box} onChange={v => { if (canEdit) set(x.id, { box: v, box_bevel_cost: x.box_bevel_cost ?? 0 }) }} label={T.hasBox} />
+                                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1 pl-[28px]">{T.hasBoxHint}</p>
+                                    {x.box && <div className="mt-3 ml-[28px] flex flex-wrap items-start gap-4">
+                                      {/* the two shapes the customer picks from, so it is clear what "bevelled" means */}
+                                      <div className="flex gap-2">
+                                        {(['square', 'bevel'] as const).map(k => <div key={k} className="flex flex-col items-center gap-1 rounded-lg border border-gray-200 bg-[#fbfbfb] px-2 pt-2 pb-1.5">
+                                          <BoxArt shape={k} size={64} />
+                                          <span className="text-xs font-medium text-[#6b6b6b]">{k === 'square' ? T.boxSquareLbl : T.boxBevelLbl}</span>
+                                        </div>)}
+                                      </div>
+                                      <div className="flex-1 min-w-[200px] max-w-[320px]">
+                                        <NumberInput label={T.bevelCost} unit={cur} value={x.box_bevel_cost ?? 0} onValue={v => set(x.id, { box_bevel_cost: v ?? 0 })} decimals={2} />
+                                        <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.bevelCostHint}</p>
+                                      </div>
+                                    </div>}
+                                    {x.box && <div className="mt-3 ml-[28px] grid sm:grid-cols-2 gap-4 max-w-[660px]">
+                                      <div>
+                                        <NumberInput label={T.boxH} unit="mm" value={x.box_h ?? 0} onValue={v => set(x.id, { box_h: v ?? 0 })} />
+                                        <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.boxHHint}</p>
+                                      </div>
+                                      <div>
+                                        <NumberInput label={T.adapterM} unit={`${cur}/m`} value={x.adapter_m ?? 0} onValue={v => set(x.id, { adapter_m: v ?? 0 })} decimals={2} />
+                                        <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.adapterMHint}</p>
+                                      </div>
+                                    </div>}
+                                  </div>
                                 </div>
                               : <div className="space-y-2">
-                                  <Checkbox checked={!!x.can_integrate} onChange={v => { if (canEdit) set(x.id, { can_integrate: v, integrated: x.integrated ?? {} }) }} label={T.canIntegrate} />
+                                  <div className="rounded-lg border border-gray-200 px-3 py-2.5">
+                                    <Checkbox checked={!!x.can_integrate} onChange={v => { if (canEdit) set(x.id, { can_integrate: v, integrated: x.integrated ?? {} }) }} label={T.canIntegrate} />
+                                    <p className="text-xs leading-5 text-[#6b6b6b] mt-1 pl-[28px]">{T.canIntegrateHint}</p>
+                                  </div>
                                   {x.can_integrate && <div className="rounded-lg bg-[#fbfbfb] border border-gray-200 p-3">
                                     <div className="text-xs leading-5 text-[#6b6b6b] mb-4">{T.integratedTitle}</div>
                                     <div className="grid grid-cols-2 2xl:grid-cols-4 gap-3 items-start">
@@ -1934,31 +2014,45 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
           <Step n={10} title={T.s3} hint={T.s3hint}>
             <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.labourGroup}</div>
             <p className="text-xs leading-5 text-[#52525b] mt-1.5 mb-5 tabular-nums">{T.labourHint} {T.labourExFrame(fmt2(pricing.labour_window), fmt2(pricing.labour_frame_m ?? 0), fmt2((pricing.labour_window ?? 0) + 4 * (pricing.labour_frame_m ?? 0)))}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-6 mb-10">
-              <NumberInput label={T.labourWindow} unit={cur} value={pricing.labour_window} onValue={v => setPrice({ labour_window: v ?? 0 })} decimals={2} />
-              <NumberInput label={T.labourFrameM} unit={`${cur}/m`} value={pricing.labour_frame_m ?? 0} onValue={v => setPrice({ labour_frame_m: v ?? 0 })} decimals={2} />
-              <NumberInput label={T.labourSash} unit={cur} value={pricing.labour_sash} onValue={v => setPrice({ labour_sash: v ?? 0 })} decimals={2} />
-              <NumberInput label={T.labourSashM} unit={`${cur}/m`} value={pricing.labour_sash_m ?? 0} onValue={v => setPrice({ labour_sash_m: v ?? 0 })} decimals={2} />
-              <NumberInput label={T.labourField} unit={cur} value={pricing.labour_field ?? 12} onValue={v => setPrice({ labour_field: v ?? 0 })} decimals={2} />
-              <div />
-              <NumberInput label={T.labourBar} unit={cur} value={pricing.labour_bar ?? 8} onValue={v => setPrice({ labour_bar: v ?? 0 })} decimals={2} />
-              <div />
+            {/* labour per part of the window, like a table: fixed cost and cost per metre (on phones every field keeps its own label) */}
+            <div className="rounded-lg border border-gray-200 divide-y divide-gray-100 overflow-hidden">
+              <div className="hidden lg:grid grid-cols-[minmax(0,1fr)_240px_240px] gap-3 px-3 py-2.5 bg-[#fbfbfb] border-b border-gray-200 text-sm font-medium text-[#5e5e5e]">
+                <div>{T.labPart}</div><div>{T.labFixed}</div><div>{T.labPerM}</div>
+              </div>
+              {([
+                [T.labFrame, 'labour_window', 30, T.perFrame, 'labour_frame_m'],
+                [T.labSash, 'labour_sash', 22, T.perSash, 'labour_sash_m'],
+                [T.labField, 'labour_field', 12, T.perPiece, null, T.labFieldHint],
+                [T.labBar, 'labour_bar', 8, T.perPiece, null],
+              ] as const).map(([label, fk, fd, per, mk, hint]) => (
+                <div key={fk} className="grid grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px_240px] gap-3 items-center px-3 py-2.5 lg:[&_label]:hidden">
+                  <div className="col-span-2 lg:col-span-1"><div className="text-sm text-gray-900">{label}</div>{hint && <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5">{hint}</p>}</div>
+                  <NumberInput label={T.labFixed} unit={`${cur}/${per}`} value={(pricing as any)[fk] ?? fd} onValue={v => setPrice({ [fk]: v ?? 0 } as any)} decimals={2} />
+                  {mk ? <NumberInput label={T.labPerM} unit={`${cur}/m`} value={(pricing as any)[mk] ?? 0} onValue={v => setPrice({ [mk]: v ?? 0 } as any)} decimals={2} />
+                    : <div className="hidden lg:block text-sm text-[#a1a1aa] px-3">—</div>}
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 sm:max-w-[420px]">
               <NumberInput label={T.labourM2} unit={`${cur}/m²`} value={pricing.labour_m2 ?? 0} onValue={v => setPrice({ labour_m2: v ?? 0 })} decimals={2} />
             </div>
-            <div className="text-base font-semibold tracking-[-0.01em] text-gray-900 mb-3">{T.marginGroup}</div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
-              <div>
-                <NumberInput label={T.waste} unit="%" value={pricing.waste_pct} onValue={v => setPrice({ waste_pct: v ?? 0 })} decimals={0} />
-                <p className="text-xs leading-5 text-[#52525b] mt-1.5">{T.wasteHint}</p>
-              </div>
-              <div>
-                <NumberInput label={T.margin} unit="%" value={pricing.margin_pct} onValue={v => setPrice({ margin_pct: v ?? 0 })} decimals={0} />
-                <p className="text-xs leading-5 text-[#52525b] mt-1.5">{T.marginHint}</p>
-              </div>
-              <div>
-                <NumberInput label={T.labourMargin} unit="%" value={pricing.labour_margin_pct ?? pricing.margin_pct} onValue={v => setPrice({ labour_margin_pct: v ?? 0 })} decimals={0} />
-                <p className="text-xs leading-5 text-[#52525b] mt-1.5">{T.labourMarginHint}</p>
-              </div>
+
+            {/* waste and margins: one row each, the explanation beside the field */}
+            <div className="text-base font-semibold tracking-[-0.01em] text-gray-900 mt-10 mb-3">{T.marginGroup}</div>
+            <div className="rounded-lg border border-gray-200 divide-y divide-gray-100 overflow-hidden">
+              {([
+                [T.waste, T.wasteHint, pricing.waste_pct, (v: number | null) => setPrice({ waste_pct: v ?? 0 })],
+                [T.margin, T.marginHint, pricing.margin_pct, (v: number | null) => setPrice({ margin_pct: v ?? 0 })],
+                [T.labourMargin, T.labourMarginHint, pricing.labour_margin_pct ?? pricing.margin_pct, (v: number | null) => setPrice({ labour_margin_pct: v ?? 0 })],
+              ] as const).map(([label, hint, value, onValue]) => (
+                <div key={label} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_240px] gap-x-6 gap-y-2 items-center px-3 py-3 sm:[&_label]:hidden">
+                  <div>
+                    <div className="text-sm text-gray-900">{label}</div>
+                    <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5">{hint}</p>
+                  </div>
+                  <NumberInput label={label} unit="%" value={value} onValue={onValue} decimals={0} />
+                </div>
+              ))}
             </div>
           </Step>
 
@@ -2127,6 +2221,10 @@ function HandleColorPicker({ label, look, code, disabled, onChange, customLabel,
   const btnRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const pickRef = useRef<HTMLInputElement>(null)
+  const [ralIn, setRalIn] = useState('')
+  const ralNum = ralIn.replace(/[^0-9]/g, '')
+  const ralFound = ralNum.length === 4 ? ralHex(`RAL ${ralNum}`) : null
+  const applyRal = () => { if (!ralFound) return; onChange(encodeColor({ ...(spec ?? { finish: 'smooth' }), hex: ralFound } as any), `RAL ${ralNum}`); setRalIn(''); setOpen(false) }
   useEffect(() => {
     if (!open) return
     const close = (e: MouseEvent) => {
@@ -2187,6 +2285,15 @@ function HandleColorPicker({ label, look, code, disabled, onChange, customLabel,
           {!preset && <span className="text-xs text-[#6b6b6b]">{customCode}</span>}
           <Check className={cn('w-3.5 h-3.5', !preset ? 'text-gray-900' : 'invisible')} />
         </button>
+        {/* or type the RAL code straight in */}
+        <div className="flex items-center gap-2 px-3 pt-1.5 pb-2">
+          <span className="w-5 h-5 shrink-0 rounded-full border border-gray-200" style={{ background: ralFound ?? '#fff' }} />
+          <input value={ralIn} onChange={e => setRalIn(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyRal() } }}
+            placeholder={lang === 'en' ? 'e.g. RAL 7016' : 'npr. RAL 7016'}
+            className="w-[150px] rounded-md border border-gray-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+          <button type="button" disabled={!ralFound} onClick={applyRal}
+            className="px-2 py-1 rounded-md text-sm font-medium text-white bg-[#101112] disabled:opacity-30">{lang === 'en' ? 'Use' : 'Uporabi'}</button>
+        </div>
       </div>, document.body)}
       <input ref={pickRef} type="color" value={spec?.hex ?? '#ffffff'} tabIndex={-1} aria-hidden className="absolute left-2 bottom-0 w-6 h-0 opacity-0 pointer-events-none"
         onChange={e => { const near = ralNearest(e.target.value); onChange(encodeColor({ ...(spec ?? { finish: 'smooth' }), hex: near.hex } as any), `RAL ${near.code}`) }} />

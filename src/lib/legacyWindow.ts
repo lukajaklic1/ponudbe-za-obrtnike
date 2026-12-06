@@ -3,6 +3,8 @@ import { SHADE_PRESETS, shadeColorsOf } from './shadeColors'
 import { isService, type WindowOption } from './windows'
 
 const norm = (s?: string | null) => (s ?? '').trim().toLowerCase()
+/** an insect screen built into the shutter box is stored as "Rolo komarnik (vgrajen)": its name in the price list is without the note */
+export const screenName = (s?: string | null) => (s ?? '').replace(/\s*\((vgrajen|built in)\)\s*$/i, '')
 
 /**
  * A window line that came in through the customer's configurator (an enquiry) is stored with the frozen choices
@@ -48,7 +50,7 @@ export function windowFromConfigurator(l: { config: Record<string, unknown> | nu
     glass: c.glass?.name ? idOf(b?.glass, c.glass.name) : null,
     handle: c.handle?.name ? idOf(b?.handles, c.handle.name) : null,
     sills: c.sills ? { in: idOf(b?.sills, c.sills.in), out: idOf(b?.sills, c.sills.out) } : null,
-    shading: c.shading ? { shade: idOf(shades, c.shading.shade), screen: idOf(screens, c.shading.screen), color: shadeColorId(c.shading.color),
+    shading: c.shading ? { shade: idOf(shades, c.shading.shade), screen: idOf(screens, screenName(c.shading.screen)), color: shadeColorId(c.shading.color),
       strap: c.shading.strap === 'left' || c.shading.strap === 'right' ? c.shading.strap : null,
       box: c.shading.box === 'bevel' || c.shading.box === 'square' ? c.shading.box : null } : null,
     vent: !!c.vent,
@@ -61,6 +63,13 @@ export function windowFromConfigurator(l: { config: Record<string, unknown> | nu
   if (c.colors?.out || c.colors?.in) add(sl ? 'Barva' : 'Colour', `${sl ? 'Zunaj' : 'Outside'}: ${c.colors.out ?? '—'} · ${sl ? 'Znotraj' : 'Inside'}: ${c.colors.in ?? '—'}`)
   if (c.glass?.name) add(sl ? 'Steklo' : 'Glass', c.glass.ug != null ? `${c.glass.name}, Ug ${Number(c.glass.ug).toFixed(1).replace('.', ',')} W/m²K` : c.glass.name)
   add(sl ? 'Kljuka' : 'Handle', c.handle?.name)
+  // the colour of the spacer: stored with the enquiry since 20261206000002, before that found by its name (when only one has it)
+  if (c.spacer) {
+    const same = (b?.spacers ?? []).filter(x => norm(x.name) === norm(c.spacer))
+    const col = c.spacer_color ?? (same.length === 1 ? same[0].color : null)
+    add(sl ? 'Distančnik med stekli' : 'Glass spacer', col ? `${c.spacer}, ${sl ? 'barva' : 'colour'} ${col}` : c.spacer)
+  }
+  add(sl ? 'Zaključna letvica' : 'Finishing strip', c.trim)
   add(sl ? 'Notranja polica' : 'Inside sill', c.sills?.in)
   add(sl ? 'Zunanja polica' : 'Outside sill', c.sills?.out)
   add(sl ? 'Senčilo' : 'Shading', c.shading?.shade)

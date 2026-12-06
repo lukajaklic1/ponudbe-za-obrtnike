@@ -22,7 +22,7 @@ interface Props {
   quotes: KanbanQuote[]
   canEdit: boolean
   statusLabels: Record<string, string>
-  labels: { dropHere: string; empty: string; total: string; created: string; validUntil: string; value: string; assignee: string; noAssignee: string; customer: string; site: string; phone: string; inStatus: string }
+  labels: { dropHere: string; empty: string; /** what an empty column says, per status */ emptyBy?: Partial<Record<string, string>>; total: string; created: string; validUntil: string; value: string; assignee: string; noAssignee: string; customer: string; site: string; phone: string; inStatus: string }
   money: (n: number) => string
   waitingDays: (q: Quote) => number | null
   onOpen: (q: KanbanQuote) => void
@@ -94,7 +94,7 @@ export default function QuotesKanban({ statuses, quotes, canEdit, statusLabels, 
                   </div>
                 )
               })}
-              {cards.length === 0 && <p className="text-xs font-medium text-[#6b6b6b] text-center py-8">{labels.empty}</p>}
+              {cards.length === 0 && <p className="text-xs font-medium text-[#6b6b6b] text-center py-8">{labels.emptyBy?.[st] ?? labels.empty}</p>}
             </div>
           </div>
         )

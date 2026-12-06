@@ -46,7 +46,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // a new company first goes through the guided set-up
   if (!company || onboardingOf(company)?.done === false) return <Navigate to="/onboarding" replace />
   // the first time, the configurator is set up step by step; afterwards its pages show everything at once
-  if (needsCfgSetup(company) && ['/windows', '/configurator'].some(p => pathname === p || pathname.startsWith(p + '/'))) return <Navigate to="/setup/configurator" replace />
+  if (needsCfgSetup(company) && ['/configurator', '/publish'].some(p => pathname === p || pathname.startsWith(p + '/'))) return <Navigate to="/setup/configurator" replace />
 
   return (
     <SidebarContext.Provider value={{ collapsed, toggle: () => setCollapsed(c => !c) }}>

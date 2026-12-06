@@ -40,8 +40,23 @@ export function cfgOnboardingOf(company: Pick<Company, 'window_pricing'> | null 
   const o = (company?.window_pricing as { cfg_onboarding?: OnboardingState } | null | undefined)?.cfg_onboarding
   return o && typeof o === 'object' ? o : null
 }
-export function needsCfgSetup(company: Pick<Company, 'window_pricing'> | null | undefined): boolean {
-  return !!company && onboardingOf(company) !== null && cfgOnboardingOf(company)?.done !== true
+/** number of price list steps of the guided set-up (the publishing comes after them) */
+export const CFG_PRICE_STEPS = 14
+type CfgCompany = Pick<Company, 'window_pricing' | 'configurator_slug' | 'configurator_enabled'>
+/** The configurator is published (its link works for customers). */
+export const cfgPublished = (company: CfgCompany | null | undefined) => !!company?.configurator_slug && !!company?.configurator_enabled
+/** The configurator was published at least once (its link is saved only when publishing): hiding it later
+ *  does not undo the first-run step */
+export const cfgEverPublished = (company: CfgCompany | null | undefined) => !!company?.configurator_slug
+/** The price list is finished: the guided set-up was done to its end, or the configurator is published anyway
+ *  (a published configurator always has a price list; this also covers older versions of the set-up). */
+export function cfgPriceListDone(company: CfgCompany | null | undefined): boolean {
+  if (!company) return false
+  const o = cfgOnboardingOf(company)
+  return onboardingOf(company) === null || !!o?.done || (o?.step ?? 0) >= CFG_PRICE_STEPS || cfgPublished(company)
+}
+export function needsCfgSetup(company: CfgCompany | null | undefined): boolean {
+  return !!company && !cfgPriceListDone(company)
 }
 
 type Lang = 'sl' | 'en'
@@ -180,7 +195,7 @@ export default function OnboardingPage() {
   const logout = async () => { await signOut(); navigate('/') }
 
   return (
-    <div className="relative isolate min-h-screen bg-white flex flex-col">
+    <div className="app-ui relative isolate min-h-screen bg-white flex flex-col">
       <AuthGradient />
       {/* same frame as the sign-in page: logo in the middle, only language and sign-out on the side */}
       <header className="relative flex justify-center pt-10">
@@ -550,7 +565,7 @@ function DoneStep({ T, onApp, onSetup }: { T: TT; onApp: () => void; onSetup: ()
       <span className={cn('w-9 h-9 rounded-lg flex items-center justify-center', on ? 'bg-[#101112] text-white' : 'bg-[#f1f1f1] text-gray-700')}><Icon className="w-[18px] h-[18px]" /></span>
       <span className="flex items-center gap-2 mt-4">
         <span className="text-[15px] font-semibold text-gray-900">{title}</span>
-        {badge && <span className="text-[10px] leading-4 font-semibold px-1.5 rounded bg-[#e5eeff] text-[#215bcf]">{badge}</span>}
+        {badge && <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap bg-[#e5eeff] text-[#215bcf]">{badge}</span>}
       </span>
       <span className="block text-sm leading-5 text-[#52525b] mt-1">{hint}</span>
     </button>

@@ -10,9 +10,9 @@
 // stay sharp; anything that would be unreadable at that size is drawn in markup instead.
 import '@fontsource-variable/geist'
 import { Link } from 'react-router-dom'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  ArrowRight, Check, X, Globe, ChevronDown, Plus, SlidersHorizontal, Palette, Rocket,
+  ArrowRight, Check, X, Plus, SlidersHorizontal, Palette, Rocket,
   UserPlus,
 } from 'lucide-react'
 import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'

@@ -29,7 +29,6 @@ const STATUSES: QuoteStatus[] = ['enquiry', 'draft', 'issued', 'sent', 'download
 
 // stages of the Domov cards: in preparation (draft + issued) and with the customer (sent + downloaded); each quote is in exactly one
 const GROUPS: Record<string, QuoteStatus[]> = { prep: ['draft', 'issued'], out: ['sent', 'downloaded'] }
-const VIEW_KEY = 'obrtdesk-quotes-view'
 
 interface Row extends Quote { customers: { name: string; phone?: string | null; email?: string | null; customer_type?: 'person' | 'company' } | null; assignee: { first_name: string; last_name: string } | null }
 
@@ -73,10 +72,9 @@ export default function QuotesPage() {
   const [sortKey, setSortKey] = useState<'quote_number' | 'customer' | 'status' | 'waiting' | 'value' | 'created_at' | 'assignee'>('created_at')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   function handleSort(k: typeof sortKey) { setSortKey(k); setSortDir(d => k === sortKey ? (d === 'asc' ? 'desc' : 'asc') : 'asc'); setPage(1) }
-  const [view, setView] = useState<'list' | 'kanban'>(() => {
-    try { return localStorage.getItem(VIEW_KEY) === 'kanban' ? 'kanban' : 'list' } catch { return 'list' }
-  })
-  function changeView(v: 'list' | 'kanban') { setView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* private mode */ } }
+  // the table is always shown first; the board is one click away
+  const [view, setView] = useState<'list' | 'kanban'>('list')
+  const changeView = (v: 'list' | 'kanban') => setView(v)
   // seven columns are unusable on a phone, so there the list is the view; the choice is kept for the desktop
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches)
   useEffect(() => {
@@ -222,7 +220,10 @@ export default function QuotesPage() {
           statuses={STATUSES.filter(st => statusFilter === 'all' || (statusFilter === 'prep' || statusFilter === 'out' ? GROUPS[statusFilter].includes(st) : st === statusFilter))}
           quotes={sortedFiltered} canEdit={canEdit} statusLabels={s.status} money={money} waitingDays={waitingDays}
           labels={{
-            dropHere: sl ? 'Spusti sem' : 'Drop here', empty: sl ? 'Ni ponudb' : 'No quotes', total: sl ? 'Skupaj brez DDV' : 'Total excl. VAT',
+            dropHere: sl ? 'Spusti sem' : 'Drop here', empty: sl ? 'Ni ponudb' : 'No quotes',
+            emptyBy: sl
+              ? { enquiry: 'Ni povpraševanj', draft: 'Ni osnutkov', issued: 'Ni izdanih ponudb', sent: 'Ni poslanih ponudb', downloaded: 'Ni prenesenih ponudb', measure: 'Ni izmer', won: 'Ni pridobljenih ponudb', lost: 'Ni izgubljenih ponudb' }
+              : { enquiry: 'No enquiries', draft: 'No drafts', issued: 'No issued quotes', sent: 'No sent quotes', downloaded: 'No downloaded quotes', measure: 'No measurements', won: 'No won quotes', lost: 'No lost quotes' }, total: sl ? 'Skupaj brez DDV' : 'Total excl. VAT',
             created: t.common.created, validUntil: sl ? 'Velja do' : 'Valid until', value: t.od.totalNet,
             assignee: s.assignee, noAssignee: s.noAssignee, customer: s.customer, site: t.od.siteAddress, phone: t.common.phone, inStatus: sl ? 'Dni v trenutnem statusu' : 'Days in current status',
           }}

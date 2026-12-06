@@ -9,7 +9,7 @@ import ShadingIcon from '../components/ShadingIcon'
 import type { OfferSnapshotLine } from '../types/database'
 
 /** an SVG string → PNG data URL, drawn sharp (scale × its own size) */
-function rasterize(svg: string, scale = 3): Promise<string | null> {
+function rasterize(svg: string, scale = 5): Promise<string | null> {
   return new Promise(resolve => {
     const w = Number(svg.match(/width="([\d.]+)"/)?.[1] ?? 160), h = Number(svg.match(/height="([\d.]+)"/)?.[1] ?? 160)
     const img = new Image()
@@ -37,7 +37,7 @@ function photo(url: string): Promise<string | null> {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => {
-      const max = 300, k = Math.min(1, max / Math.max(img.width, img.height))
+      const max = 600, k = Math.min(1, max / Math.max(img.width, img.height))
       const canvas = document.createElement('canvas')
       canvas.width = Math.max(1, Math.round(img.width * k)); canvas.height = Math.max(1, Math.round(img.height * k))
       const ctx = canvas.getContext('2d')
@@ -64,7 +64,7 @@ export async function windowDrawings(lines: OfferSnapshotLine[]): Promise<Record
     if (cfg?.kind !== 'window' || !cfg.item) continue
     const it = cfg.item
     const el = it.roof ? <RoofWindowDrawing size={150} />
-      : it.spec ? <SpecDrawing spec={it.spec} width={it.width ?? 0} height={it.height ?? 0} size={180} showDims />
+      : it.spec ? <SpecDrawing spec={it.spec} width={it.width ?? 0} height={it.height ?? 0} size={200} showDims photo extras={{ boxMm: Number((cfg as { box_mm?: number }).box_mm ?? 0), boxOnly: true, boxBevel: it.shading?.box === 'bevel' }} />
       : cfg.template ? <WindowDrawing template={cfg.template as never} width={it.width ?? 0} height={it.height ?? 0} hinge={it.hinge} size={180} showDims />
       : null
     if (!el) continue

@@ -12,7 +12,8 @@ function shade(hex: string, t: number) {
  * Window handle seen from the room: the rosette on the sash and the lever pointing down,
  * in the handle's colour (light from the left). A lockable handle shows the key cylinder.
  */
-export default function HandleIcon({ look, lockable = false, size = 40 }: { look?: string | null; lockable?: boolean; size?: number }) {
+export default function HandleIcon({ look, lockable = false, size = 40, shape = 'square' }: { look?: string | null; lockable?: boolean; size?: number; shape?: 'square' | 'round' | null }) {
+  const round = shape === 'round'
   const uid = useId().replace(/:/g, '')
   const spec = parseColor(look ?? '#ffffff')
   const hex = spec?.hex ?? '#ffffff'
@@ -31,16 +32,16 @@ export default function HandleIcon({ look, lockable = false, size = 40 }: { look
       </defs>
       {/* shadow on the sash */}
       <rect x="38" y="110" width="30" height="4" rx="2" fill="#000" opacity="0.07" />
-      {/* rosette: slim, square-edged plate */}
-      <rect x="37" y="6" width="26" height="58" rx="3" fill={fillUrl} stroke={edge} strokeWidth="1.5" />
+      {/* rosette: slim plate, square-edged or round */}
+      <rect x="37" y="6" width="26" height="58" rx={round ? 13 : 3} fill={fillUrl} stroke={edge} strokeWidth="1.5" />
       {/* key cylinder of a lockable handle */}
       {lockable && <g>
         <rect x="45" y="13" width="10" height="10" rx="2" fill={shade(hex, -0.45)} stroke={edge} strokeWidth="1" />
         <rect x="49" y="15" width="2" height="6" rx="0.8" fill={shade(hex, 0.6)} />
       </g>}
       {/* square neck + straight square-edged lever pointing down */}
-      <rect x="42" y="32" width="16" height="16" rx="2.5" fill={fillUrl} stroke={edge} strokeWidth="1.5" />
-      <rect x="44" y="44" width="12" height="64" rx="2" fill={fillUrl} stroke={edge} strokeWidth="1.5" />
+      <rect x="42" y="32" width="16" height="16" rx={round ? 8 : 2.5} fill={fillUrl} stroke={edge} strokeWidth="1.5" />
+      <rect x="44" y="44" width="12" height="64" rx={round ? 6 : 2} fill={fillUrl} stroke={edge} strokeWidth="1.5" />
       <line x1="47" y1="48" x2="47" y2="104" stroke={light} strokeWidth="1.6" opacity="0.7" strokeLinecap="round" />
     </svg>
   )

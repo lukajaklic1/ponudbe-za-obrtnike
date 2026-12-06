@@ -85,7 +85,7 @@ export default function Select<V extends string | number>({ value, options, onCh
     <button ref={btnRef} type="button" disabled={disabled} onClick={toggle}
       className={cn('w-full flex items-center gap-2 rounded-lg border bg-white text-left focus:outline-none focus:ring-2 transition-colors',
         error ? 'border-red-400 bg-red-50 focus:ring-red-400' : 'border-gray-300 hover:border-gray-400 focus:ring-gray-200 focus:border-[#101112]',
-        'disabled:hover:border-[#eeeff1] disabled:border-[#eeeff1] disabled:bg-gray-50 disabled:text-[#5e5e5e] disabled:cursor-default', open && !error && 'border-gray-400', h, className)}>
+        'disabled:hover:border-[#dcdfe3] disabled:border-[#dcdfe3] disabled:bg-gray-50 disabled:text-[#5e5e5e] disabled:cursor-default', open && !error && 'border-gray-400', h, className)}>
       <span className="flex-1 min-w-0 truncate">
         {current ? <span className={disabled ? '' : 'text-gray-900'}>{current.label}</span> : <span className="text-[#6b6b6b]">{placeholder ?? ''}</span>}
         {current?.hint && <span className="text-[#6b6b6b]"> {current.hint}</span>}

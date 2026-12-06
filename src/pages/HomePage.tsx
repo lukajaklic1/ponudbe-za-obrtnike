@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { House, Plus, UserPlus, Inbox, FileText, FileCheck, Send, Ruler, ArrowRight, Check } from 'lucide-react'
-import { onboardingOf, cfgOnboardingOf } from './OnboardingPage'
+import { onboardingOf, cfgPriceListDone, cfgPublished, cfgEverPublished } from './OnboardingPage'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -43,11 +43,12 @@ export default function HomePage() {
   const hello = sl ? 'Pozdravljeni' : 'Hello'
 
   // the first steps of a new company: shown until each one is done (only for companies that went through the onboarding)
-  const cfg = company ? cfgOnboardingOf(company) : null
+  // price list finished: edited on the Konfigurator page; published: settings on the Objava page
+  const priceDone = cfgPriceListDone(company), published = cfgEverPublished(company) || cfgPublished(company)
   const setup = company && onboardingOf(company) !== null ? [
     { done: true, to: '/settings', label: sl ? 'Podatki podjetja' : 'Company details', hint: sl ? 'Podjetje, naslov, ponudbe, bančni račun in pogoji.' : 'Company, address, quotes, bank account and terms.' },
-    { done: !!cfg && (cfg.done || cfg.step >= 5), to: '/setup/configurator', label: sl ? 'Izdelki in cene' : 'Products and prices', hint: sl ? 'Kaj prodajate, profili, barve, steklo, oprema in montaža.' : 'What you sell, profiles, colours, glass, extras and installation.' },
-    { done: !!cfg?.done, to: '/setup/configurator', label: sl ? 'Videz in objava konfiguratorja' : 'Configurator look and publishing', hint: sl ? 'Kako konfigurator deluje za stranke in kje je dostopen.' : 'How the configurator works for customers and where it is.' },
+    { done: priceDone, to: priceDone ? '/configurator' : '/setup/configurator', label: sl ? 'Izdelki in cene' : 'Products and prices', hint: sl ? 'Kaj prodajate, profili, barve, steklo, oprema in montaža.' : 'What you sell, profiles, colours, glass, extras and installation.' },
+    { done: published, to: published ? '/publish' : priceDone ? '/setup/configurator?publish=1' : '/setup/configurator', label: sl ? 'Objava konfiguratorja' : 'Publishing the configurator', hint: sl ? 'Kako konfigurator deluje za stranke in kje je dostopen.' : 'How the configurator works for customers and where it is.' },
     { done: (rows?.length ?? 0) > 0, to: '/quotes/new', label: sl ? 'Prva ponudba' : 'Your first quote', hint: sl ? 'Pripravite ponudbo sami ali počakajte na prvo povpraševanje.' : 'Make a quote yourself or wait for the first enquiry.' },
   ] : []
   const setupDone = setup.filter(x => x.done).length

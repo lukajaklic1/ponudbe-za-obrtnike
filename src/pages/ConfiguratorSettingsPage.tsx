@@ -8,9 +8,11 @@ import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
 import { toast } from '../components/ui/Toast'
 import Button from '../components/ui/Button'
+import Checkbox from '../components/ui/Checkbox'
 import { PageHeader } from '../components/ui/PageHeader'
 import { cn } from '../lib/cn'
 import { SI_AREAS, DEFAULT_AREA, normalizeAreas, type InstallArea } from '../lib/siPosts'
+import { GREEN, GREY } from '../components/ui/QuoteStatusBadge'
 const TXT = {
   sl: {
     title: 'Objava', save: 'Shrani', saved: 'Shranjeno.',
@@ -87,7 +89,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
     priceMode: ((company as any).configurator_price_mode as string | null) ?? (company.configurator_show_prices === false ? 'never' : 'live'),
     endMode: ((company as any).configurator_end_mode as string | null) ?? 'pdf',
     logoSize: ((company as any).configurator_logo_size as string | null) ?? 'm',
-    accent: company.configurator_accent ?? '#2563eb',
+    accent: company.configurator_accent && !['#2563eb', '#266df0'].includes(company.configurator_accent.toLowerCase()) ? company.configurator_accent : '#101112',
     intro: company.configurator_intro ?? '',
     area: (() => { const a = ((company as any).configurator_area as InstallArea | null) ?? DEFAULT_AREA; return { ...a, si_areas: normalizeAreas(a.si_areas ?? []) } })(),
     theme: ((company as any).configurator_theme as Record<string, string> | null) ?? {},
@@ -161,7 +163,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
       <div className="flex-1 min-w-[240px]">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold text-gray-900">{T.status}</h2>
-          <span className={form.enabled ? 'inline-flex items-center h-[22px] px-2 rounded-md text-xs font-medium bg-[#dbfce7] text-[#267a47]' : 'inline-flex items-center h-[22px] px-2 rounded-md text-xs font-medium bg-[#eeeff1] text-[#52525b]'}>{form.enabled ? T.published : T.notPublished}</span>
+          <span className="inline-flex items-center px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={form.enabled ? GREEN : GREY}>{form.enabled ? T.published : T.notPublished}</span>
         </div>
         <p className="text-sm font-medium text-[#5e5e5e] mt-1">{form.enabled ? T.publishedHint : T.notPublishedHint}</p>
       </div>
@@ -194,9 +196,9 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
       <div className="grid gap-2">
         {T.combos.map(([pm, em, , hint]) => { const on = form.priceMode === pm && form.endMode === em
           return <button key={pm + em} type="button" disabled={!canEdit} onClick={() => setForm(f => ({ ...f, priceMode: pm, endMode: em }))}
-            className={cn('text-left rounded-xl border px-4 py-3 transition-colors', on ? 'border-[#266df0] bg-[#eff5fe]' : 'border-gray-200 bg-white hover:border-gray-400')}>
+            className={cn('text-left rounded-xl border px-4 py-3 transition-colors', on ? 'border-[#101112] bg-white shadow-[inset_0_0_0_1px_#101112]' : 'border-gray-200 bg-white hover:border-gray-400')}>
             <div className="flex items-start gap-3">
-              <span className={cn('w-4 h-4 mt-1 rounded-full border-2 shrink-0', on ? 'border-[#266df0] bg-[#266df0] shadow-[inset_0_0_0_2px_#fff]' : 'border-gray-300')} />
+              <span className={cn('w-4 h-4 mt-1 rounded-full border-2 shrink-0', on ? 'border-[#101112] bg-[#101112] shadow-[inset_0_0_0_2px_#fff]' : 'border-gray-300')} />
               <span className="text-sm leading-6 font-medium text-gray-900">{hint}</span>
             </div>
           </button> })}
@@ -216,7 +218,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
           onDragOver={e => { if (!canEdit) return; e.preventDefault(); setDragOver(true) }}
           onDragLeave={() => setDragOver(false)}
           onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files?.[0]; if (canEdit && f) uploadLogo(f) }}>
-          <div className={cn('w-40 h-20 rounded-lg border bg-white flex items-center justify-center overflow-hidden shrink-0 transition-colors', dragOver ? 'border-[#266df0]' : 'border-gray-200')}
+          <div className={cn('w-40 h-20 rounded-lg border bg-white flex items-center justify-center overflow-hidden shrink-0 transition-colors', dragOver ? 'border-[#101112]' : 'border-gray-200')}
             style={logoUrl ? undefined : { backgroundImage: 'linear-gradient(45deg,#f4f4f5 25%,transparent 25%,transparent 75%,#f4f4f5 75%),linear-gradient(45deg,#f4f4f5 25%,transparent 25%,transparent 75%,#f4f4f5 75%)', backgroundSize: '12px 12px', backgroundPosition: '0 0,6px 6px' }}>
             {logoUrl ? <img src={logoUrl} alt="" className="max-w-full max-h-full object-contain p-2" /> : <ImageIcon className="w-5 h-5 text-gray-300" />}
           </div>
@@ -275,10 +277,8 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
               className={cn('h-9 px-4 rounded-lg text-sm font-semibold transition-colors', on ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900')}>
               {k === 'sl' ? (lang === 'en' ? 'Slovene' : 'Slovenščina') : (lang === 'en' ? 'English' : 'Angleščina')}</button> })}
         </div>
-        <label className="mt-2 flex items-center gap-2.5 cursor-pointer !font-medium text-sm text-gray-900">
-          <input type="checkbox" disabled={!canEdit} checked={form.theme.lang_switch !== 'off'} onChange={e => setForm(f => { const t = { ...f.theme }; if (e.target.checked) delete t.lang_switch; else t.lang_switch = 'off'; return { ...f, theme: t } })} className="w-4 h-4 accent-[#266df0]" />
-          {lang === 'en' ? 'Customers can switch between Slovene and English' : 'Stranka lahko zamenja jezik (slovenščina / angleščina)'}
-        </label>
+        <div className="mt-2"><Checkbox disabled={!canEdit} checked={form.theme.lang_switch !== 'off'} onChange={v => setForm(f => { const t = { ...f.theme }; if (v) delete t.lang_switch; else t.lang_switch = 'off'; return { ...f, theme: t } })}
+          label={lang === 'en' ? 'Customers can switch between Slovene and English' : 'Stranka lahko zamenja jezik (slovenščina / angleščina)'} /></div>
       </div>
       {canEdit && <div className="flex justify-end"><Button onClick={() => save('look')} loading={saving === 'look'}>{T.save}</Button></div>}
     </Card>
@@ -294,7 +294,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
           {SI_AREAS.map(a => { const on = form.area.si_areas.includes(a.key)
             return <button key={a.key} type="button" disabled={!canEdit}
               onClick={() => setForm(f => ({ ...f, area: { ...f.area, countries: ['SI'], si_areas: on ? f.area.si_areas.filter(x => x !== a.key) : [...f.area.si_areas, a.key] } }))}
-              className={cn('h-9 px-3.5 rounded-[10px] border text-sm font-medium transition-colors', on ? 'border-[#266df0] bg-[#eff5fe] text-gray-900' : 'border-gray-200 bg-white text-[#5e5e5e] hover:border-gray-400')}>{lang === 'en' ? a.en : a.sl}</button> })}
+              className={cn('h-9 px-3.5 rounded-[10px] border text-sm font-medium transition-colors', on ? 'border-[#101112] bg-[#101112] text-white' : 'border-gray-200 bg-white text-[#5e5e5e] hover:border-gray-400')}>{lang === 'en' ? a.en : a.sl}</button> })}
         </div>
       </div>
       {canEdit && <div className="flex justify-end"><Button onClick={() => save('area')} loading={saving === 'area'}>{T.save}</Button></div>}

@@ -41,6 +41,8 @@ export interface Company {
   share_capital: number | null
   unpaid_capital: number | null
   default_payment_terms: string | null
+  /** the default salesperson: enquiries from the configurator go to him, and his details are on their quotes */
+  default_seller_id?: string | null
   default_valid_days: number
   default_parity: string | null
   /** discount for paying the whole quote in advance (%); the quote shows the price with and without it */
@@ -200,6 +202,8 @@ export interface OfferSnapshot {
   offer: { number: string; title?: string | null; issued_at: string; valid_until: string | null; lead_time: string | null; payment_terms: string | null; parity: string | null; notes: string | null; currency: string; site_address?: string | null; discount_pct?: number; advance_discount_pct?: number | null; reverse_charge?: boolean }
   customer: { name: string; vat_number: string | null; address: string | null; contact_person: string | null; contact_email: string | null; contact_phone: string | null }
   company: { name: string; address: string | null; tax_id: string | null; legal_form?: string | null; registration_number?: string | null; registry_authority?: string | null; share_capital?: number | null; unpaid_capital?: number | null; email: string | null; phone: string | null; bank_name: string | null; bank_iban: string | null; logo_url: string | null; quote_terms: string | null; quote_terms_en: string | null; website?: string | null; bank_bic?: string | null; vat_payer?: boolean; vat_exempt_note?: string | null }
+  /** the salesperson responsible for the quote, printed on it */
+  seller?: { name: string; email: string | null; phone: string | null } | null
   lines: OfferSnapshotLine[]
   subtotal: number          // sum of line totals (after line discounts)
   discount_amount: number   // quote-level discount

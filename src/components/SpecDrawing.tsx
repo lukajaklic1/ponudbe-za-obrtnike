@@ -16,6 +16,12 @@ type Zone = 'main' | 'top' | 'bottom'
 export interface DrawingExtras {
   /** shading kind (roller, blinds, pleated …): a box over the window and guides at the sides */
   shade?: string | null
+  /** height of the roller shutter box in the opening (mm): drawn to scale above the window, which is lower by it */
+  boxMm?: number | null
+  /** only the room of the box: a taller profile on top in the frame colour, no shutter (pictures of the extras are shown apart) */
+  boxOnly?: boolean
+  /** a bevelled box (cut at the lower front edge) instead of a square one */
+  boxBevel?: boolean
   /** colour of the shading and its box (default: the frame colour) */
   shadeColor?: string | null
   /** insect screen: a fine mesh over the glass */
@@ -25,11 +31,14 @@ export interface DrawingExtras {
   sillIn?: string | null
   /** colour of the handles */
   handle?: string | null
+  /** shape of the handles: square-edged (default) or round */
+  handleShape?: 'square' | 'round' | null
 }
 const SILL_HEX: Record<string, string> = {
   granite: '#9aa0a6', granite_dark: '#4b4f54', marble: '#ece9e4', wood_oak: '#b98a55', wood_walnut: '#6b4a32',
   pvc_white: '#f4f4f2', pvc_oak: '#b98a55', pvc_anthracite: '#3d4246', alu_white: '#f2f2f2', alu_silver: '#c3c6c8',
-  alu_anthracite: '#3d4246', alu_brown: '#5a3e2b', stone: '#9aa0a6', pvc: '#f4f4f2', wood: '#b98a55', alu: '#c3c6c8', alu_dark: '#3d4246',
+  alu_anthracite: '#3d4246', alu_brown: '#5a3e2b', pvc_marble: '#f1f0ec', hpl_white: '#f2f2ef', hpl_marble: '#eceae5',
+  agglo_white: '#efede8', agglo_beige: '#e0d2b9', agglo_grey: '#b2b1ad', stone: '#9aa0a6', pvc: '#f4f4f2', wood: '#b98a55', alu: '#c3c6c8', alu_dark: '#3d4246',
 }
 
 /** ids of the shared gradients of one drawing (several drawings are on a page) */
@@ -57,18 +66,20 @@ function Glass({ x, y, w, h, ids }: { x: number; y: number; w: number; h: number
 }
 
 /** a handle: a round rose on the sash and the lever pointing down (sideways on a tilt-only sash) */
-function Handle({ cx, cy, len, thick, fill, ids, flat = false }: { cx: number; cy: number; len: number; thick: number; fill: string; ids: Ids; flat?: boolean }) {
+function Handle({ cx, cy, len, thick, fill, ids, flat = false, round = false }: { cx: number; cy: number; len: number; thick: number; fill: string; ids: Ids; flat?: boolean; round?: boolean }) {
   const rw = thick * 1.25, rh = thick * 2.3
+  // round: fully rounded rosette and lever; square: only slightly rounded corners
+  const rr = round ? rw / 2 : thick * 0.15, lr = round ? thick * 0.38 : thick * 0.12
   return <g>
     {flat
-      ? <rect x={cx - rh / 2} y={cy - rw / 2} width={rh} height={rw} rx={rw / 2} fill={fill} stroke="#4d535a" strokeWidth={0.4} />
-      : <rect x={cx - rw / 2} y={cy - rh / 2} width={rw} height={rh} rx={rw / 2} fill={fill} stroke="#4d535a" strokeWidth={0.4} />}
+      ? <rect x={cx - rh / 2} y={cy - rw / 2} width={rh} height={rw} rx={rr} fill={fill} stroke="#4d535a" strokeWidth={0.4} />
+      : <rect x={cx - rw / 2} y={cy - rh / 2} width={rw} height={rh} rx={rr} fill={fill} stroke="#4d535a" strokeWidth={0.4} />}
     {flat
-      ? <rect x={cx - len / 2} y={cy - thick * 0.38} width={len} height={thick * 0.76} rx={thick * 0.38} fill={fill} stroke="#4d535a" strokeWidth={0.4} />
-      : <rect x={cx - thick * 0.38} y={cy - rh * 0.15} width={thick * 0.76} height={len} rx={thick * 0.38} fill={fill} stroke="#4d535a" strokeWidth={0.4} />}
+      ? <rect x={cx - len / 2} y={cy - thick * 0.38} width={len} height={thick * 0.76} rx={lr} fill={fill} stroke="#4d535a" strokeWidth={0.4} />
+      : <rect x={cx - thick * 0.38} y={cy - rh * 0.15} width={thick * 0.76} height={len} rx={lr} fill={fill} stroke="#4d535a" strokeWidth={0.4} />}
     {flat
-      ? <rect x={cx - len / 2} y={cy - thick * 0.38} width={len} height={thick * 0.76} rx={thick * 0.38} fill={`url(#${ids.metal})`} />
-      : <rect x={cx - thick * 0.38} y={cy - rh * 0.15} width={thick * 0.76} height={len} rx={thick * 0.38} fill={`url(#${ids.metal})`} />}
+      ? <rect x={cx - len / 2} y={cy - thick * 0.38} width={len} height={thick * 0.76} rx={lr} fill={`url(#${ids.metal})`} />
+      : <rect x={cx - thick * 0.38} y={cy - rh * 0.15} width={thick * 0.76} height={len} rx={lr} fill={`url(#${ids.metal})`} />}
   </g>
 }
 
@@ -82,11 +93,16 @@ export default function SpecDrawing({ spec, width, height, size = 220, frameColo
   const ids: Ids = { glass: `sg${uid}`, shine: `ss${uid}`, prof: `sp${uid}`, metal: `sm${uid}` }
   const shadowId = `sd${uid}`
   const pids = photoIds(uid)
-  const w = Math.max(300, width || 0), h = Math.max(300, height || 0)
-  const scale = size / Math.max(w, h)
+  const w = Math.max(300, width || 0), hTot = Math.max(300, height || 0)
+  // a roller shutter box in the opening: the window under it is lower by the box (same as the price)
+  const boxMm = extras?.boxMm && extras.boxMm > 0 && (extras.shade === 'roller' || extras.boxOnly) ? Math.min(Math.round(extras.boxMm), Math.max(0, hTot - 300)) : 0
+  const h = hTot - boxMm
+  const scale = size / Math.max(w, hTot)
   // room for the soft shadow under the window
   const shadowOn = !slim && size >= 60
-  const pad = showDims ? 26 : shadowOn ? 6 : 2
+  const pad = showDims ? 30 : shadowOn ? 6 : 2
+  // a second dimension line on the left (the whole opening) when the box is drawn
+  const padL = showDims && boxMm ? 20 : 0
   const W = w * scale, H = h * scale
   // photo: seen straight from the front, standing on a soft shadow
   const depth = 0
@@ -101,11 +117,11 @@ export default function SpecDrawing({ spec, width, height, size = 220, frameColo
   const mainH = ih - (topH ? topH + bar : 0) - (botH ? botH + bar : 0)
 
   // room for the shading box above and the sills below
-  const shade = extras?.shade && extras.shade !== 'none' && !String(extras.shade).startsWith('screen') ? extras.shade : null
+  const shade = extras?.boxOnly ? null : extras?.shade && extras.shade !== 'none' && !String(extras.shade).startsWith('screen') ? extras.shade : null
   // the kind decides the picture: roller shutter = big box and a closed curtain of lamellas,
   // external blinds = a slim head rail and tilted slats with light between them, pleated = folded fabric inside, no box
   const shadeKind: 'roller' | 'blinds' | 'pleated' | null = !shade ? null : shade === 'blinds' ? 'blinds' : shade === 'pleated' ? 'pleated' : 'roller'
-  const boxH = shadeKind === 'roller' ? Math.max(10, H * 0.09) : shadeKind === 'blinds' ? Math.max(6, H * 0.05) : 0
+  const boxH = boxMm ? Math.max(4, boxMm * scale) : shadeKind === 'roller' ? Math.max(10, H * 0.09) : shadeKind === 'blinds' ? Math.max(6, H * 0.05) : 0
   const shadeFill = extras?.shadeColor ?? '#f4f4f2'
   const sills = [extras?.sillOut, extras?.sillIn].filter((x): x is string => !!x && x !== 'none')
   const sillH = Math.max(5, H * 0.03)
@@ -122,7 +138,7 @@ export default function SpecDrawing({ spec, width, height, size = 220, frameColo
     let x = ix
     fields.forEach((f, i) => {
       const fw = free * (f.weight ?? 1) / total
-      parts.push(<FieldShape key={`${zone}${i}`} f={f} x={x} y={y} w={fw} h={rh} sashFrame={slim ? Math.max(1.5, frame * 0.6) : Math.max(3, frame * 0.75)} frameColor={frameColor} plain={plain} handleFill={handleFill} ids={ids} pids={photo ? pids : undefined}
+      parts.push(<FieldShape key={`${zone}${i}`} f={f} x={x} y={y} w={fw} h={rh} sashFrame={slim ? Math.max(1.5, frame * 0.6) : Math.max(3, frame * 0.75)} frameColor={frameColor} plain={plain} handleFill={handleFill} handleRound={extras?.handleShape === 'round'} ids={ids} pids={photo ? pids : undefined}
         meetL={i > 0 && !mull[i - 1]} meetR={i < n - 1 && !mull[i]}
         onClick={onField ? () => onField(zone, i) : undefined} />)
       x += fw
@@ -139,7 +155,7 @@ export default function SpecDrawing({ spec, width, height, size = 220, frameColo
   if (botH) { parts.push(photo ? <Bar key="bb" x={ix} y={mainY + mainH} w={iw} h={bar} color={frameColor} ids={pids} vertical={false} /> : <Prof key="bb" x={ix} y={mainY + mainH} w={Math.max(0, iw)} h={Math.max(0, bar)} color={frameColor} ids={ids} rx={0} />); row('bottom', spec.bottomFields, mainY + mainH + bar, botH) }
 
   return (
-    <svg className={className} width={W + pad * 2 + depth} height={H + pad * 2 + boxH + below + floor} viewBox={`0 0 ${W + pad * 2 + depth} ${H + pad * 2 + boxH + below + floor}`} role="img" aria-label={`${width} × ${height} mm`}>
+    <svg className={className} width={W + pad * 2 + depth + padL} height={H + pad * 2 + boxH + below + floor} viewBox={`${-padL} 0 ${W + pad * 2 + depth + padL} ${H + pad * 2 + boxH + below + floor}`} role="img" aria-label={`${width} × ${height} mm`}>
       <defs>
         <pattern id={`mesh${uid}`} width="3" height="3" patternUnits="userSpaceOnUse">
           <path d="M0 0H3M0 0V3" stroke="#5b6168" strokeWidth="0.35" fill="none" />
@@ -179,7 +195,21 @@ export default function SpecDrawing({ spec, width, height, size = 220, frameColo
         </filter>
       </defs>
       {/* shading: the box over the window */}
-      {boxH > 0 && <Prof x={pad - 2} y={pad} w={Math.max(0, W + 4)} h={Math.max(0, boxH)} rx={shadeKind === 'roller' ? 1.5 : 0.8} color={shadeFill} ids={ids} sw={0.9} />}
+      {boxH > 0 && (boxMm
+        // the box sits in the opening, as wide as the window, with the adapter profile under it
+        ? <g>
+            <Prof x={pad} y={pad} w={Math.max(0, W)} h={Math.max(0, boxH)} rx={1} color={extras?.boxOnly ? frameColor : shadeFill} ids={ids} sw={0.9} />
+            {extras?.boxBevel
+              // bevelled: the lower front edge is cut at 45°, seen from the front as a darker sloping face
+              ? <>
+                  <rect x={pad + 0.5} y={pad + boxH * 0.55} width={Math.max(0, W - 1)} height={Math.max(0, boxH * 0.45 - 0.5)} fill="#000" fillOpacity={0.1} />
+                  <line x1={pad + 1.5} x2={pad + W - 1.5} y1={pad + boxH * 0.55} y2={pad + boxH * 0.55} stroke="#000" strokeOpacity={0.3} strokeWidth={0.7} />
+                  <line x1={pad + 1.5} x2={pad + W - 1.5} y1={pad + boxH * 0.28} y2={pad + boxH * 0.28} stroke="#000" strokeOpacity={0.18} strokeWidth={0.6} />
+                </>
+              // square: two grooves across, so it reads as a profile and not a flat board
+              : [0.3, 0.7].map(k => <line key={k} x1={pad + 1.5} x2={pad + W - 1.5} y1={pad + boxH * k} y2={pad + boxH * k} stroke="#000" strokeOpacity={0.22} strokeWidth={0.7} />)}
+          </g>
+        : <Prof x={pad - 2} y={pad} w={Math.max(0, W + 4)} h={Math.max(0, boxH)} rx={shadeKind === 'roller' ? 1.5 : 0.8} color={shadeFill} ids={ids} sw={0.9} />)}
       <g transform={`translate(0 ${boxH})`}>
       {/* the frame, with its soft shadow */}
       {photo ? <g>
@@ -249,22 +279,68 @@ export default function SpecDrawing({ spec, width, height, size = 220, frameColo
       {sills.map((m, i) => <Prof key={i} x={pad - 5} y={pad + H + 1 + i * sillH} w={Math.max(0, W + 10)} h={sillH - (i ? 1 : 0)} rx={1}
         color={SILL_HEX[m] ?? '#c3c6c8'} ids={ids} />)}
       </g>
-      {showDims && <g fontSize={11} fill="#8ea9c0" fontFamily="Inter, system-ui, sans-serif">
+      {showDims && <g fontSize={12.5} fontWeight={500} fill="#27272a" fontFamily="Inter, system-ui, sans-serif">
         {/* the width stays over everything (also over a shading box), the height goes down with the window */}
-        <line x1={pad} y1={pad - 12} x2={pad + W} y2={pad - 12} stroke="#a3a3a3" />
+        <line x1={pad} y1={pad - 12} x2={pad + W} y2={pad - 12} stroke="#8b8b8b" />
         <text x={pad + W / 2} y={pad - 16} textAnchor="middle">{width || '—'}</text>
-        <g transform={`translate(0 ${boxH})`}>
-          <line x1={pad - 12} y1={pad} x2={pad - 12} y2={pad + H} stroke="#a3a3a3" />
-          <text x={pad - 16} y={pad + H / 2} textAnchor="middle" transform={`rotate(-90 ${pad - 16} ${pad + H / 2})`}>{height || '—'}</text>
-        </g>
+        {boxMm
+          ? <>
+              {/* the whole opening outside, the box and the window inside */}
+              <DimChain vertical at={pad - 32} from={pad} parts={[{ mm: hTot, px: boxH + H, label: height || '—' }]} />
+              <DimChain vertical at={pad - 12} from={pad} parts={[{ mm: boxMm, px: boxH }, { mm: h, px: H }]} small />
+            </>
+          : <g transform={`translate(0 ${boxH})`}>
+              <line x1={pad - 12} y1={pad} x2={pad - 12} y2={pad + H} stroke="#8b8b8b" />
+              <text x={pad - 16} y={pad + H / 2} textAnchor="middle" transform={`rotate(-90 ${pad - 16} ${pad + H / 2})`}>{height || '—'}</text>
+            </g>}
+        {/* the heights of top light, main row and bottom panel on the right */}
+        {(spec.top !== 'none' || spec.bottom !== 'none') && (() => {
+          const t = spec.top !== 'none' ? Math.round(h * spec.topRatio) : 0, b = spec.bottom !== 'none' ? Math.round(h * spec.bottomRatio) : 0
+          const rows = [t, h - t - b, b].filter(x => x > 0)
+          return <DimChain vertical at={pad + W + 12} from={pad + boxH} parts={rows.map(mm => ({ mm, px: mm * scale }))} small right />
+        })()}
+        {/* the widths of the columns under the window */}
+        {spec.main.length > 1 && (() => {
+          const tw = spec.main.reduce((a, f) => a + (f.weight ?? 1), 0)
+          let left = w
+          const cols = spec.main.map((f, i) => { const mm = i === spec.main.length - 1 ? left : Math.round(w * (f.weight ?? 1) / tw); left -= mm; return mm })
+          return <DimChain at={pad + boxH + H + below + 12} from={pad} parts={cols.map(mm => ({ mm, px: mm * scale }))} small below />
+        })()}
       </g>}
     </svg>
   )
 }
 
+/** a chain of dimensions along one line: every part with its ticks and its number in mm */
+function DimChain({ at, from, parts, vertical = false, small = false, right = false, below = false }: {
+  at: number; from: number; parts: { mm: number; px: number; label?: string | number }[]; vertical?: boolean; small?: boolean; right?: boolean; below?: boolean
+}) {
+  let pos = from
+  const total = parts.reduce((a, p) => a + p.px, 0)
+  const tick = 3
+  const fs = small ? 11 : 12.5
+  // numbers sit outside the line: left / above, or right / below
+  const off = (right || below ? 1 : -1) * (small ? 4 : 4)
+  return <g fontSize={fs}>
+    {vertical
+      ? <line x1={at} y1={from} x2={at} y2={from + total} stroke="#8b8b8b" />
+      : <line x1={from} y1={at} x2={from + total} y2={at} stroke="#8b8b8b" />}
+    {[from, ...parts.map(p => (pos += p.px))].map((v, i) => vertical
+      ? <line key={i} x1={at - tick} x2={at + tick} y1={v} y2={v} stroke="#8b8b8b" />
+      : <line key={i} x1={v} x2={v} y1={at - tick} y2={at + tick} stroke="#8b8b8b" />)}
+    {(() => { let p0 = from; return parts.map((p, i) => {
+      const mid = p0 + p.px / 2; p0 += p.px
+      const txt = p.label ?? Math.round(p.mm)
+      return vertical
+        ? <text key={i} x={at + off} y={mid} textAnchor="middle" dominantBaseline={right ? 'text-before-edge' : 'auto'} transform={`rotate(-90 ${at + off} ${mid})`}>{txt}</text>
+        : <text key={i} x={mid} y={at + off} textAnchor="middle" dominantBaseline={below ? 'text-before-edge' : 'auto'}>{txt}</text>
+    }) })()}
+  </g>
+}
+
 const gyOf = (y: number, sashFrame: number) => y + 1.5 + sashFrame
 
-function FieldShape({ f, x, y, w, h, sashFrame, frameColor, onClick, plain, meetL = false, meetR = false, handleFill, ids, pids }: { f: Field; x: number; y: number; w: number; h: number; sashFrame: number; frameColor: string; onClick?: () => void; plain?: boolean; meetL?: boolean; meetR?: boolean; handleFill: string; ids: Ids; pids?: PhotoIds }) {
+function FieldShape({ f, x, y, w, h, sashFrame, frameColor, onClick, plain, meetL = false, meetR = false, handleFill, handleRound = false, ids, pids }: { f: Field; x: number; y: number; w: number; h: number; sashFrame: number; frameColor: string; onClick?: () => void; plain?: boolean; meetL?: boolean; meetR?: boolean; handleFill: string; handleRound?: boolean; ids: Ids; pids?: PhotoIds }) {
   // photo: the handles are part of the picture even without the opening symbols
   const handles = !plain || !!pids
   const G = (r: { x: number; y: number; w: number; h: number }) => pids ? <PhotoGlass {...r} ids={pids} /> : <Glass {...r} ids={ids} />
@@ -309,7 +385,7 @@ function FieldShape({ f, x, y, w, h, sashFrame, frameColor, onClick, plain, meet
         <polyline points={`${cx + dir * (alen - 5)},${cy - 4} ${cx + dir * alen},${cy} ${cx + dir * (alen - 5)},${cy + 4}`} />
       </g>}
       {/* the handle on the side the sash is pulled from */}
-      {handles && <Handle cx={dir > 0 ? px + sashFrame / 2 : px + pw - sashFrame / 2} cy={y + h / 2 - len / 2} len={len * 1.4} thick={thick} fill={handleFill} ids={ids} />}
+      {handles && <Handle cx={dir > 0 ? px + sashFrame / 2 : px + pw - sashFrame / 2} cy={y + h / 2 - len / 2} len={len * 1.4} thick={thick} fill={handleFill} ids={ids} round={handleRound} />}
       {hover}
     </g>
   }
@@ -323,8 +399,8 @@ function FieldShape({ f, x, y, w, h, sashFrame, frameColor, onClick, plain, meet
     {!plain && tilt && <polyline points={`${gx},${gy + gh} ${gx + gw / 2},${gy} ${gx + gw},${gy + gh}`} {...line} />}
     {/* the handle sits on the side that opens (on top for a tilt-only sash); a passive sash has none */}
     {!handles || f.opening === 'passive' ? null : f.opening === 'tilt'
-      ? <Handle cx={sx + sw / 2} cy={sy + sashFrame / 2} len={len} thick={thick} fill={handleFill} ids={ids} flat />
-      : <Handle cx={right ? sx + fl / 2 : sx + sw - fr / 2} cy={sy + sh / 2 - len * 0.35} len={len} thick={thick} fill={handleFill} ids={ids} />}
+      ? <Handle cx={sx + sw / 2} cy={sy + sashFrame / 2} len={len} thick={thick} fill={handleFill} ids={ids} flat round={handleRound} />
+      : <Handle cx={right ? sx + fl / 2 : sx + sw - fr / 2} cy={sy + sh / 2 - len * 0.35} len={len} thick={thick} fill={handleFill} ids={ids} round={handleRound} />}
     {hover}
   </g>
 }

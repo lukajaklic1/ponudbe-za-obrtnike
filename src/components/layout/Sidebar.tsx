@@ -12,7 +12,8 @@ import { useLanguage } from '../../hooks/useLanguage'
 import { cn } from '../../lib/cn'
 import AppLogo from '../ui/AppLogo'
 import { Avatar } from '../ui/PersonBadge'
-import { needsCfgSetup } from '../../pages/OnboardingPage'
+import { needsCfgSetup, cfgPublished } from '../../pages/OnboardingPage'
+import { GREEN, GREY } from '../ui/QuoteStatusBadge'
 
 type NavKey = 'home' | 'dashboard' | 'windows' | 'configurator' | 'quotes' | 'customers'
 type PermModule = 'quotes' | 'customers' | 'price_list'
@@ -30,8 +31,8 @@ const SECTIONS: { id: 'sales'; items: NavItem[] }[] = [
   { id: 'sales', items: [
     { to: '/quotes',     icon: FileText, key: 'quotes',    mod: 'quotes' },
     { to: '/customers',  icon: Users,    key: 'customers', mod: 'customers' },
-    { to: '/windows',    icon: Grid2x2,        key: 'windows',  mod: 'price_list' },
-    { to: '/configurator', icon: Globe,        key: 'configurator', mod: 'price_list' },
+    { to: '/configurator', icon: Grid2x2,      key: 'windows',  mod: 'price_list' },
+    { to: '/publish',  icon: Globe,          key: 'configurator', mod: 'price_list' },
   ] },
 ]
 
@@ -86,12 +87,15 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   }
   const setupLabel = lang === 'sl' ? 'Konfigurator še ni nastavljen' : 'The configurator is not set up yet'
   const newLabel = lang === 'sl' ? `Nova povpraševanja iz spletnega konfiguratorja: ${newQuotes}` : `New enquiries from the online configurator: ${newQuotes}`
-  const linkTo = (to: string, Icon: typeof LayoutDashboard, label: string, count = 0, countTitle = '', fresh = 0) => (
+  // Objava shows at a glance whether customers can open the configurator
+  const live = cfgPublished(company)
+  const liveLabel = lang === 'sl' ? (live ? 'Konfigurator je objavljen' : 'Konfigurator ni objavljen') : (live ? 'The configurator is published' : 'The configurator is not published')
+  const linkTo = (to: string, Icon: typeof LayoutDashboard, label: string, count = 0, countTitle = '', fresh = 0, status = false) => (
     <NavLink
       key={to}
       to={to}
       onClick={handleNavClick}
-      title={rail ? [label, fresh ? setupLabel : '', count ? countTitle : ''].filter(Boolean).join(' · ') : undefined}
+      title={rail ? [label, fresh ? setupLabel : '', count ? countTitle : '', status ? liveLabel : ''].filter(Boolean).join(' · ') : undefined}
       aria-label={label}
       className={({ isActive }) => cn(
         'group flex items-center rounded-lg mb-0.5 text-sm font-medium transition-colors',
@@ -101,10 +105,14 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
     >
       <Icon className="w-4 h-4 shrink-0 text-gray-500" />
       {!rail && label}
+      {rail && status && <span aria-label={liveLabel} className={cn('absolute top-1 right-1.5 w-2 h-2 rounded-full ring-2 ring-[#fbfbfb]', live ? 'bg-[#16a34a]' : 'bg-gray-300')} />}
       {rail && fresh > 0 && <span aria-label={setupLabel} className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-[#266df0] ring-2 ring-[#fbfbfb]" />}
       {rail
         ? count > 0 && <span className={cn('absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums', 'bg-blue-600 text-white')}>{count}</span>
         : <span className="ml-auto flex items-center gap-1.5">
+            {status && <span title={liveLabel} aria-label={liveLabel} className="inline-flex items-center px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={live ? GREEN : GREY}>
+              {lang === 'sl' ? (live ? 'Objavljen' : 'Skrit') : (live ? 'Live' : 'Hidden')}
+            </span>}
             {fresh > 0 && <span title={setupLabel} aria-label={setupLabel} className="w-2 h-2 rounded-full bg-[#266df0]" />}
             {count > 0 && <span title={countTitle} className="inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded-md bg-[#e5eeff] text-[#215bcf] text-xs font-medium tabular-nums">{count}</span>}
           </span>}
@@ -112,7 +120,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   )
   // the number next to Ponudbe = new enquiries not seen yet (opening the tab sets it back to zero)
   const cfgTodo = needsCfgSetup(company)
-  const navLink = ({ to, icon, key }: NavItem) => linkTo(to, icon, t.nav[key], key === 'quotes' ? newQuotes : 0, newLabel, key === 'windows' && cfgTodo ? 1 : 0)
+  const navLink = ({ to, icon, key }: NavItem) => linkTo(to, icon, t.nav[key], key === 'quotes' ? newQuotes : 0, newLabel, key === 'windows' && cfgTodo ? 1 : 0, key === 'configurator' && !cfgTodo)
 
   if (rail) return (
     <aside className="w-14 bg-[#fbfbfb] border-r border-gray-200 flex flex-col h-screen shrink-0">

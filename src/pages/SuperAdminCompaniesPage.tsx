@@ -125,7 +125,7 @@ export default function SuperAdminCompaniesPage() {
                         <span className="text-gray-600 whitespace-nowrap">{pluralUsers(c.user_count ?? 0)}</span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-md text-xs font-medium"
+                        <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap"
                           style={c.is_active
                             ? { backgroundColor: '#dbfce7', color: '#267a47' }
                             : { backgroundColor: '#eeeff1', color: '#52525b' }}>

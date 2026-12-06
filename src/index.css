@@ -127,7 +127,7 @@ fieldset:disabled input,
 fieldset:disabled textarea {
   background-color: #f9fafb !important;
   color: #5e5e5e !important;
-  border-color: #eeeff1 !important;
+  border-color: #dcdfe3 !important;
   cursor: not-allowed;
 }
 
@@ -135,7 +135,7 @@ fieldset:disabled select {
   background-color: #f9fafb !important;
   color: #5e5e5e !important;
   -webkit-text-fill-color: #5e5e5e !important;
-  border-color: #eeeff1 !important;
+  border-color: #dcdfe3 !important;
   cursor: not-allowed;
 }
 
@@ -145,11 +145,16 @@ fieldset:disabled textarea:hover,
 fieldset:disabled input:focus,
 fieldset:disabled select:focus,
 fieldset:disabled textarea:focus {
-  border-color: #eeeff1 !important;
+  border-color: #dcdfe3 !important;
   outline: none !important;
   box-shadow: none !important;
 }
 
+/* the app (not the public pages): one colour for every border, inputs and cards alike, between the old
+   softer card border (gray-200) and the stronger input border (gray-300). :where keeps the specificity of a
+   single class, so hover, focus and selected states (which carry a variant) still win. */
+:where(.robust, .app-ui) :is(.border-gray-200, .border-gray-300, .border-\[\#e4e4e7\], .border-\[\#e5e7eb\], .border-\[\#eeeff1\]) { border-color: #dcdfe3; }
+:where(.robust, .app-ui) :is(.divide-gray-200, .divide-\[\#eeeff1\]) > :not([hidden]) ~ :not([hidden]) { border-color: #dcdfe3; }
 
 /* phones: 16px side gutters on every page */
 @media (max-width: 639px) {
@@ -178,7 +183,7 @@ fieldset:disabled textarea:focus {
 /* configurator, public page: the supplier's own look (--cfg-* set on the page; without them every value is the default) */
 .cfg-public.cfg-public { background-color: var(--cfg-bg, #f5f5f6); font-family: var(--cfg-font, 'Geist Variable', 'Inter', ui-sans-serif, system-ui, sans-serif); color: var(--cfg-ink, #111827); }
 .cfg-public :is(button, input, select, textarea) { font-family: inherit; }
-.cfg-public .bg-\[\#101112\] { background-color: var(--cfg-button, #266df0); }
+.cfg-public .bg-\[\#101112\] { background-color: var(--cfg-button, #101112); }
 .cfg-public .text-gray-900, .cfg-public .text-\[\#101112\] { color: var(--cfg-ink, #111827); }
 .cfg-public .text-\[\#5e5e5e\], .cfg-public .text-\[\#52525b\] { color: var(--cfg-muted, #3f3f46); }
 .cfg-public .border-\[\#eeeff1\], .cfg-public .border-gray-200 { border-color: var(--cfg-border, #eeeff1); }

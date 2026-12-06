@@ -141,11 +141,11 @@ export default function SuperAdminUsersPage() {
                       </td>
                       <td className="px-4 py-3">
                         {u.is_super_admin ? (
-                          <span className="px-2 py-0.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: '#dbfce7', color: '#267a47' }}>Super admin</span>
+                          <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: '#dbfce7', color: '#267a47' }}>Super admin</span>
                         ) : u.is_admin ? (
-                          <span className="px-2 py-0.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: '#dbfce7', color: '#267a47' }}>Admin</span>
+                          <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: '#dbfce7', color: '#267a47' }}>Admin</span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-500">Uporabnik</span>
+                          <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: '#eeeff1', color: '#52525b' }}>Uporabnik</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -153,7 +153,7 @@ export default function SuperAdminUsersPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-md text-xs font-medium"
+                        <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap"
                           style={u.is_active
                             ? { backgroundColor: '#dbfce7', color: '#267a47' }
                             : { backgroundColor: '#eeeff1', color: '#52525b' }}>

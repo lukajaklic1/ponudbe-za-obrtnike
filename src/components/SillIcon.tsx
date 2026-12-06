@@ -6,10 +6,13 @@ export type SillMaterial =
   | 'none'
   | 'granite' | 'granite_dark' | 'marble'
   | 'wood_oak' | 'wood_walnut'
-  | 'pvc_white' | 'pvc_oak' | 'pvc_anthracite'
+  | 'pvc_white' | 'pvc_oak' | 'pvc_anthracite' | 'pvc_marble'
+  | 'hpl_white' | 'hpl_marble'
+  | 'agglo_white' | 'agglo_beige' | 'agglo_grey'
   | 'alu_white' | 'alu_silver' | 'alu_anthracite' | 'alu_brown'
 export const SILL_MATERIALS: SillMaterial[] = [
-  'none', 'pvc_white', 'pvc_oak', 'pvc_anthracite', 'wood_oak', 'wood_walnut', 'granite', 'granite_dark', 'marble',
+  'none', 'pvc_white', 'pvc_marble', 'pvc_oak', 'pvc_anthracite', 'hpl_white', 'hpl_marble', 'agglo_white', 'agglo_beige', 'agglo_grey',
+  'wood_oak', 'wood_walnut', 'granite', 'granite_dark', 'marble',
   'alu_white', 'alu_silver', 'alu_anthracite', 'alu_brown',
 ]
 /** Older material keys → current ones. */
@@ -64,6 +67,13 @@ const TEXTURES: Record<Exclude<SillMaterial, 'none'>, { base: string; layers: La
     streaks('0.02 1.2', 62, '#e6b885', 2.5, -1.2, 0.4),
   ] },
   pvc_white: { base: '#f6f7f8', gloss: true, layers: [] },
+  pvc_marble: { base: '#f4f3f0', gloss: true, marbleVeins: true, layers: [clouds('0.04', 91, '#e2dfda', 0.6)] },
+  hpl_white: { base: '#f2f2ef', layers: [clouds('0.06', 92, '#e6e6e2', 0.5)] },
+  hpl_marble: { base: '#efeeea', marbleVeins: true, layers: [clouds('0.035', 93, '#dcd9d3', 0.7)] },
+  // artificial (crystalline) stone: a calm base with fine sparkling grains
+  agglo_white: { base: '#f1efea', gloss: true, layers: [clouds('0.05', 94, '#e2ded6', 0.6), L('0.9', 95, '#cfc9bf', 3.4, -1.9, { octaves: 1, opacity: 0.7 }), L('1.1', 96, '#ffffff', 3.4, -1.9, { octaves: 1, opacity: 0.9 })] },
+  agglo_beige: { base: '#e3d5bd', gloss: true, layers: [clouds('0.05', 97, '#d3c2a5', 0.6), L('0.9', 98, '#b9a586', 3.4, -1.9, { octaves: 1, opacity: 0.7 }), L('1.1', 99, '#f5ecdc', 3.4, -1.9, { octaves: 1, opacity: 0.8 })] },
+  agglo_grey: { base: '#b4b3af', gloss: true, layers: [clouds('0.05', 100, '#a3a29e', 0.6), L('0.9', 101, '#7d7c78', 3.4, -1.9, { octaves: 1, opacity: 0.7 }), L('1.1', 102, '#e1e0dc', 3.4, -1.9, { octaves: 1, opacity: 0.8 })] },
   pvc_anthracite: { base: '#3a4045', gloss: true, layers: [clouds('0.05', 71, '#454b51', 0.4)] },
   alu_white: { base: '#eceeef', layers: [streaks('0.003 0.9', 81, '#c4c8cc', 2.4, -1.1, 0.6), streaks('0.004 1.2', 82, '#ffffff', 2.4, -1.1, 0.8)] },
   alu_silver: { base: '#c2c7cc', layers: [streaks('0.003 0.9', 83, '#8d949b', 2.4, -1.1, 0.7), streaks('0.004 1.2', 84, '#f3f5f6', 2.4, -1.1, 0.8)] },

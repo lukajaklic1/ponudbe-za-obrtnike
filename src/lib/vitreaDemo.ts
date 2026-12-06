@@ -42,7 +42,7 @@ export function vitreaDemoData(): ConfigData {
 
   const shading = sampleShading().map((x: any) => ({
     ...x, cost: r2(Number(x.cost ?? 0) * mf), fixed: r2(Number(x.fixed ?? 0) * mf), per_w: r2(Number(x.per_w ?? 0) * mf), per_h: r2(Number(x.per_h ?? 0) * mf),
-    min: r2(Number(x.min ?? 0)), box_bevel_cost: r2(Number(x.box_bevel_cost ?? 0) * mf),
+    min: r2(Number(x.min ?? 0)), box_bevel_cost: r2(Number(x.box_bevel_cost ?? 0) * mf), adapter_m: r2(Number(x.adapter_m ?? 0) * mf),
     integrated: x.integrated ? Object.fromEntries(Object.entries(x.integrated).map(([k, v]) => [k, r2(Number(v ?? 0) * mf)])) : undefined,
   }))
 

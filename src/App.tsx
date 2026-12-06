@@ -77,10 +77,12 @@ export default function Root() {
             <Route path="/quotes/:id/edit"       element={<App><QuoteFormPage /></App>} />
             <Route path="/quotes/:id"            element={<App><QuoteFormPage readOnly /></App>} />
             <Route path="/customers"             element={<App><CustomersPage /></App>} />
-            <Route path="/price-list"            element={<Navigate to="/windows" replace />} />
-            <Route path="/windows"               element={<App><PriceListSetupPage /></App>} />
-            <Route path="/windows/advanced"      element={<Navigate to="/configurator" replace />} />
-            <Route path="/configurator"          element={<App><ConfiguratorSettingsPage /></App>} />
+            {/* Konfigurator = the price list of the configurator, Objava = publishing it (older addresses lead to them) */}
+            <Route path="/configurator"          element={<App><PriceListSetupPage /></App>} />
+            <Route path="/publish"               element={<App><ConfiguratorSettingsPage /></App>} />
+            <Route path="/price-list"            element={<Navigate to="/configurator" replace />} />
+            <Route path="/windows"               element={<Navigate to="/configurator" replace />} />
+            <Route path="/windows/advanced"      element={<Navigate to="/publish" replace />} />
             {/* Old links to hidden / removed modules */}
             {['/jobs', '/calendar', '/invoices/*', '/invoices', '/bills'].map(p =>
               <Route key={p} path={p} element={<Navigate to="/quotes" replace />} />)}

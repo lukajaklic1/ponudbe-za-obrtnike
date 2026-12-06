@@ -1,7 +1,8 @@
 // The open calculation of a window in a quote: every cost line, the margin and how the sale price comes out.
 // It uses the supplier's own price list (purchase prices and margins), the same costing as the configurator,
 // so the figures here add up to the price on the quote line.
-import { costWindow, specToLayout, colorPctOf, pricingFrom, roofUnitPrice, CALC_LABELS, type CutLine, type PricingSettings } from './costing'
+import { costWindow, specToLayout, colorPctOf, pricingFrom, roofUnitPrice, shadingOf, shadeBoxH, sillCost, CALC_LABELS, type CutLine, type PricingSettings } from './costing'
+import { shadeColorsOf, shadeColorOf, shadeColorName, type ShadeColor } from './shadeColors'
 import type { ConfigItem } from '../pages/ConfiguratorPage'
 
 /** the profile as stored in the price list (purchase prices per metre, visible widths, lowest price) */
@@ -15,6 +16,8 @@ export interface RawSystem {
 
 export interface WindowCalc {
   kind: 'window' | 'roof'
+  /** how the sizes come about (visible profile widths, openings, sashes, panes); none for a roof window */
+  dims?: { label: string; how: string }[]
   /** the cost lines: profile, glass, hardware, handles, sills, shading, extras, labour (purchase prices); a roof window: model, variant, flashing */
   lines: CutLine[]
   /** purchase value of material and labour, and together */
@@ -62,7 +65,7 @@ export function calcWindowItem(item: ConfigItem, rawPricing: unknown, systems: R
   const colorPct = colorPctOf(colors?.[sy.material], item.colors?.out, item.colors?.in)
   const layout = specToLayout(item.spec)
   const labels = lang === 'en' ? { ...CALC_LABELS.en, ...LABELS_EN } : CALC_LABELS.sl
-  const all = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: item.glass, handleId: item.handle, spacerId: item.spacer, trimId: item.trim, sillIn: item.sills?.in, sillOut: item.sills?.out, shadeId: item.shading?.shade, screenId: item.shading?.screen, shadeBox: item.shading?.box ?? null, vent: !!item.vent, labels })
+  const all = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: item.glass, handleId: item.handle, spacerId: item.spacer, trimId: item.trim === undefined ? pr.trims?.[0]?.id ?? null : item.trim, sillIn: item.sills?.in, sillOut: item.sills?.out, sillInDepth: item.sills?.inDepth, sillOutDepth: item.sills?.outDepth, shadeId: item.shading?.shade, screenId: item.shading?.screen, shadeBox: item.shading?.box ?? null, vent: !!item.vent, labels })
   // the window alone: standard glass and handle, nothing on top (the lowest price of the profile is for this)
   const alone = costWindow(layout, item.width, item.height, prof, pr, { colorPct, glassId: pr.glass?.[0]?.id ?? item.glass, handleId: pr.handles?.[0]?.id ?? item.handle, labels })
   const minPrice = Number(sy.min_price ?? 0)
@@ -71,7 +74,7 @@ export function calcWindowItem(item: ConfigItem, rawPricing: unknown, systems: R
   const unitPrice = r2(windowAlone + additions)
   const mm = pr.margin_pct ?? 0, lm = pr.labour_margin_pct ?? mm
   return {
-    kind: 'window', lines: all.lines, material: all.material, labour: all.labour, cost: all.cost,
+    kind: 'window', dims: all.dims, lines: all.lines, material: all.material, labour: all.labour, cost: all.cost,
     materialMarginPct: mm, labourMarginPct: lm,
     margin: r2(unitPrice - all.cost),
     windowAlone: r2(windowAlone), additions: r2(additions), unitPrice,
@@ -98,4 +101,61 @@ function calcRoofItem(item: ConfigItem, rawPricing: unknown): WindowCalc | null 
     kind: 'roof', lines, material: unitPrice, labour: 0, cost: unitPrice, materialMarginPct: 0, labourMarginPct: 0, margin: 0,
     windowAlone: unitPrice, additions: 0, unitPrice, minPrice: 0, minApplied: false, calculatedAlone: unitPrice, colorPct: 0, system: [m?.brand, m?.name].filter(Boolean).join(' '),
   }
+}
+
+/** What the drawing of a quote line shows of the shading: its kind and the shutter box in the opening. */
+export function drawingExtrasOf(item: ConfigItem, rawPricing: unknown) {
+  const sh = shadingOf(pricingFrom(rawPricing), 'shade', item.shading?.shade)
+  // the extras have pictures of their own: the window shows only the taller profile where the shutter box goes
+  return { boxMm: shadeBoxH(sh), boxOnly: true, boxBevel: item.shading?.box === 'bevel' }
+}
+
+/**
+ * The sills, shading and insect screen of a window as sub-positions of their own, each priced by what it adds
+ * (the same split the customer's configurator makes). Used for windows that came in from the public configurator,
+ * where they are stored as one line, so the quote and its PDF show them with their pictures like any other window.
+ */
+export function subsOfItem(item: ConfigItem, rawPricing: unknown, systems: RawSystem[], lang: 'sl' | 'en' = 'sl') {
+  if (!item.spec || item.roof || !item.width || !item.height) return []
+  const pr: PricingSettings = pricingFrom(rawPricing)
+  const sl = lang === 'sl'
+  const T = sl
+    ? { kind: 'Vrsta', len: 'Dolžina', depth: 'Širina', size: 'Mere', desc: 'Opis', sIn: 'Notranja polica', sOut: 'Zunanja polica', shade: 'Senčilo', screen: 'Komarnik', color: 'Barva senčila in omarice' }
+    : { kind: 'Type', len: 'Length', depth: 'Width', size: 'Size', desc: 'Description', sIn: 'Inside sill', sOut: 'Outside sill', shade: 'Shading', screen: 'Insect screen', color: 'Colour of the shading and its box' }
+  const pick = { sIn: null as string | null | undefined, sOut: null as string | null | undefined, shade: null as string | null | undefined, screen: null as string | null | undefined }
+  const at = () => calcWindowItem({ ...item, sills: { ...item.sills, in: pick.sIn, out: pick.sOut }, shading: { ...item.shading, shade: pick.shade, screen: pick.screen } }, rawPricing, systems, lang)?.unitPrice ?? null
+  const first = at()
+  if (first == null) return []
+  let prev: number = first
+  const size = `${item.width} × ${item.height} mm`
+  const sillRows = (side: 'inner' | 'outer'): [string, string][] => {
+    const s = (pr.sills ?? []).find(x => x.id === (side === 'inner' ? item.sills?.in : item.sills?.out))
+    if (!s) return [[T.len, `${item.width} mm`]]
+    const sc = sillCost(pr, s, item.width ?? 0, side === 'inner' ? item.sills?.inDepth : item.sills?.outDepth)
+    return [[T.len, `${sc.len} mm`], ...(sc.depth ? [[T.depth, `${sc.depth} mm`] as [string, string]] : [])]
+  }
+  const colors = shadeColorsOf((pr as { shade_colors?: ShadeColor[] }).shade_colors)
+  const shadeCol = shadeColorOf(colors, item.shading?.color)
+  type Found = { name: string; description?: string; image_url?: string | null; material?: string; icon?: string }
+  const steps: [keyof typeof pick, string | null | undefined, string, string, Found | undefined, [string, string][]][] = [
+    ['sIn', item.sills?.in, 'P1', T.sIn, (pr.sills ?? []).find(x => x.id === item.sills?.in), sillRows('inner')],
+    ['sOut', item.sills?.out, 'P2', T.sOut, (pr.sills ?? []).find(x => x.id === item.sills?.out), sillRows('outer')],
+    ['shade', item.shading?.shade, 'S', T.shade, (pr.shading ?? []).find(x => x.id === item.shading?.shade), [[T.size, size], [T.color, shadeColorName(shadeCol, lang)]]],
+    ['screen', item.shading?.screen, 'K', T.screen, (pr.shading ?? []).find(x => x.id === item.shading?.screen), [[T.size, size]]],
+  ]
+  const subs: { code: string; title: string; rows: [string, string][]; unitPrice: number; image_url: string | null; sill: string | null; shade: string | null; color: string | null }[] = []
+  for (const [k, id, code, kind, o, rows] of steps) {
+    if (!id) continue
+    pick[k] = id
+    const p: number = at() ?? prev
+    const isSill = k === 'sIn' || k === 'sOut'
+    subs.push({
+      code, title: o?.name ?? kind, rows: [[T.kind, kind], ...rows, ...(o?.description ? [[T.desc, o.description] as [string, string]] : [])],
+      unitPrice: Math.round((p - prev) * 100) / 100,
+      image_url: o?.image_url ?? null, sill: isSill ? o?.material ?? null : null, shade: isSill ? null : o?.icon ?? (k === 'screen' ? 'screen_fixed' : 'roller'),
+      color: k === 'shade' ? shadeCol.hex : null,
+    })
+    prev = p
+  }
+  return subs
 }

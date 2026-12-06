@@ -392,7 +392,7 @@ function rpc(fn: string, a: Record<string, any> = {}): { data: any; error: any }
       const r2 = (n: number) => Math.round(n * 100) / 100
       const active = (t: string) => (db[t] ?? []).filter((x: Row) => x.company_id === c.id && x.is_active !== false)
       return { data: {
-        company: { name: c.name, logo_url: c.logo_url, email: c.email, phone: c.phone, currency: c.currency || 'EUR', accent: c.configurator_accent || '#101112', intro: c.configurator_intro ?? null, show_prices: !(c.configurator_price_mode === 'never' && (c.configurator_end_mode ?? 'enquiry') === 'enquiry'), vat_rate: c.vat_payer === false ? 0 : 22, area: c.configurator_area ?? null, price_mode: c.configurator_price_mode ?? 'live', end_mode: c.configurator_end_mode ?? 'enquiry', logo_size: c.configurator_logo_size ?? 'm', theme: c.configurator_theme ?? null },
+        company: { name: c.name, logo_url: c.logo_url, email: c.email, phone: c.phone, seller: (() => { const us = (db.users ?? []).filter((u: Row) => u.company_id === c.id && u.is_active !== false); const u = us.find((x: Row) => x.id === c.default_seller_id) ?? us.find((x: Row) => x.is_admin) ?? us[0]; return u ? { name: `${u.first_name} ${u.last_name}`.trim(), email: u.email ?? null, phone: u.phone ?? null } : null })(), currency: c.currency || 'EUR', accent: c.configurator_accent || '#101112', intro: c.configurator_intro ?? null, show_prices: !(c.configurator_price_mode === 'never' && (c.configurator_end_mode ?? 'enquiry') === 'enquiry'), vat_rate: c.vat_payer === false ? 0 : 22, area: c.configurator_area ?? null, price_mode: c.configurator_price_mode ?? 'live', end_mode: c.configurator_end_mode ?? 'enquiry', logo_size: c.configurator_logo_size ?? 'm', theme: c.configurator_theme ?? null },
         systems: active('window_systems').map((s: Row) => ({ ...s, frame_m: Number(s.frame_m ?? 0) * mf, sash_m: Number(s.sash_m ?? 0) * mf, mullion_m: Number(s.mullion_m ?? 0) * mf, bead_m: Number(s.bead_m ?? 0) * mf })),
         types: active('window_types'),
         prices: (db.window_prices ?? []).filter((p: Row) => p.company_id === c.id),
@@ -401,19 +401,19 @@ function rpc(fn: string, a: Record<string, any> = {}): { data: any; error: any }
         builder: wp.offer?.windows || wp.offer?.slidingWindows || wp.offer?.doors || wp.offer?.sliding || (wp.offer?.roof !== false && wp.roof) ? { offer: wp.offer, colors: wp.colors ?? null,
           glass: (wp.glass ?? []).map((g: Row) => ({ ...g, cost_m2: Number(g.cost_m2 ?? 0) * mf })),
           handles: (wp.handles ?? []).map((h: Row) => ({ ...h, cost: Number(h.cost ?? 0) * mf })),
-          sills: (wp.sills ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf })),
+          sills: (wp.sills ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf, cost_m2: Number(x.cost_m2 ?? 0) * mf })),
           spacers: (wp.spacers ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf })),
           trims: (wp.trims ?? []).map((x: Row) => ({ ...x, cost_m: Number(x.cost_m ?? 0) * mf })),
           shade_colors: wp.shade_colors ?? [],
           shading: (wp.shading ?? []).map((x: Row) => ({ ...x, cost: Number(x.cost ?? 0) * mf, fixed: Number(x.fixed ?? 0) * mf, per_w: Number(x.per_w ?? 0) * mf, per_h: Number(x.per_h ?? 0) * mf, min: r2(Number(x.min ?? 0)),
-            box_bevel_cost: Number(x.box_bevel_cost ?? 0) * mf,
+            box_bevel_cost: Number(x.box_bevel_cost ?? 0) * mf, adapter_m: Number(x.adapter_m ?? 0) * mf,
             integrated: x.integrated ? Object.fromEntries(Object.entries(x.integrated).map(([k, v]) => [k, Number(v ?? 0) * mf])) : undefined })),
           roof: wp.offer?.roof !== false && wp.roof ? {
           models: wp.roof.models ?? [], flashings: wp.roof.flashings ?? [],
         } : null, pricing: {
           hw: Object.fromEntries(Object.entries(hw).map(([k, v]) => [k, Number(v) * mf])),
           hw_m: Object.fromEntries(Object.entries(hwM).map(([k, v]) => [k, Number(v) * mf])),
-          glass_m2: Number(wp.glass_m2 ?? 32) * mf, glass_min_m2: Number(wp.glass_min_m2 ?? 0), glass_rebate_mm: Number(wp.glass_rebate_mm ?? 13), overlap_mm: Number(wp.overlap_mm ?? 8), vent_sash: Number(wp.vent_sash ?? 0) * mf, labour_window: Number(wp.labour_window ?? 30) * lmf, labour_sash: Number(wp.labour_sash ?? 22) * lmf, labour_frame_m: Number(wp.labour_frame_m ?? 0) * lmf, labour_sash_m: Number(wp.labour_sash_m ?? 0) * lmf, labour_field: Number(wp.labour_field ?? 12) * lmf, labour_bar: Number(wp.labour_bar ?? 8) * lmf, labour_m2: Number(wp.labour_m2 ?? 0) * lmf,
+          glass_m2: Number(wp.glass_m2 ?? 32) * mf, glass_min_m2: Number(wp.glass_min_m2 ?? 0), glass_rebate_mm: Number(wp.glass_rebate_mm ?? 13), overlap_mm: Number(wp.overlap_mm ?? 8), sill_overhang_in: Number(wp.sill_overhang_in ?? 0), trim_service_id: wp.trim_service_id ?? null, sill_overhang_out: Number(wp.sill_overhang_out ?? 0), vent_sash: Number(wp.vent_sash ?? 0) * mf, labour_window: Number(wp.labour_window ?? 30) * lmf, labour_sash: Number(wp.labour_sash ?? 22) * lmf, labour_frame_m: Number(wp.labour_frame_m ?? 0) * lmf, labour_sash_m: Number(wp.labour_sash_m ?? 0) * lmf, labour_field: Number(wp.labour_field ?? 12) * lmf, labour_bar: Number(wp.labour_bar ?? 8) * lmf, labour_m2: Number(wp.labour_m2 ?? 0) * lmf,
           waste_pct: Number(wp.waste_pct ?? 6), margin_pct: 0, labour_margin_pct: 0, both_sides_pct: Number(wp.both_sides_pct ?? 10),
         } } : null,
       }, error: null }

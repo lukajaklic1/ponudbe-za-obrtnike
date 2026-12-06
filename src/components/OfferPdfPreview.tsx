@@ -67,7 +67,8 @@ export default function OfferPdfPreview({ snap, lang, errorLabel }: { snap: Offe
         if (!el || cancelled) return
         el.innerHTML = ''
         const width = Math.min(el.clientWidth || 800, 900)
-        const ratio = window.devicePixelRatio || 1
+        // drawn at least 3× the shown size, so the text stays sharp on any screen and when zoomed in
+        const ratio = Math.max(3, (window.devicePixelRatio || 1) * 2)
         for (let n = 1; n <= doc.numPages; n++) {
           const page = await doc.getPage(n)
           const base = page.getViewport({ scale: 1 })

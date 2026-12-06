@@ -39,7 +39,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
       <aside className="w-56 shrink-0 flex flex-col bg-white border-r border-gray-200">
         <div className="px-5 py-5 border-b border-gray-200">
           <AppLogo size="sm" />
-          <span className="mt-2 inline-block text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+          <span className="mt-2 inline-flex px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap bg-[#e5eeff] text-[#215bcf]">
             Super Admin
           </span>
         </div>

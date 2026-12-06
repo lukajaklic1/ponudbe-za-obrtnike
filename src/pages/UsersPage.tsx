@@ -50,7 +50,7 @@ export default function UsersPage() {
 
   // Edit user modal
   const [editUser, setEditUser] = useState<AppUser | null>(null)
-  const [editForm, setEditForm] = useState({ first_name: '', last_name: '', is_admin: false })
+  const [editForm, setEditForm] = useState({ first_name: '', last_name: '', phone: '', is_admin: false })
   const [savingPerms, setSavingPerms] = useState(false)
 
   useEffect(() => { if (company && isAdmin) load() }, [company, isAdmin])
@@ -114,7 +114,7 @@ export default function UsersPage() {
   // ── Edit user ──
   function openEdit(u: AppUser) {
     setEditForm({
-      first_name: u.first_name ?? '', last_name: u.last_name ?? '',
+      first_name: u.first_name ?? '', last_name: u.last_name ?? '', phone: (u as { phone?: string | null }).phone ?? '',
       is_admin: u.is_admin,
     })
     setEditUser(u)
@@ -134,6 +134,7 @@ export default function UsersPage() {
     const { error: uErr } = await supabase.from('users').update({
       first_name: editForm.first_name.trim(),
       last_name: editForm.last_name.trim(),
+      phone: editForm.phone.trim() || null,
       updated_at: new Date().toISOString(),
     }).eq('id', editUser.id)
     if (uErr) { setSavingPerms(false); toast.error(uErr.message); return }
@@ -222,14 +223,14 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{u.email}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded-lg text-xs font-semibold" style={u.is_admin ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#eeeff1', color: '#52525b' }}>
+                      <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={u.is_admin ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#eeeff1', color: '#52525b' }}>
                         {u.is_admin ? s.admin : s.member}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       {u.is_active
-                        ? <span className="px-2 py-0.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: '#dbfce7', color: '#267a47' }}>{t.common.active}</span>
-                        : <span className="px-2 py-0.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: '#eeeff1', color: '#52525b' }}>{s.inactive}</span>}
+                        ? <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: '#dbfce7', color: '#267a47' }}>{t.common.active}</span>
+                        : <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: '#eeeff1', color: '#52525b' }}>{s.inactive}</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
@@ -250,12 +251,12 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{invite.email}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${invite.is_admin ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
+                      <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={invite.is_admin ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#eeeff1', color: '#52525b' }}>
                         {invite.is_admin ? s.admin : s.member}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded-lg text-xs font-semibold" style={{ backgroundColor: '#fef3cd', color: '#8a6100' }}>{s.invited}</span>
+                      <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: '#fef3cd', color: '#8a6100' }}>{s.invited}</span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
@@ -308,9 +309,9 @@ export default function UsersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input id="edit-first" requiredMark placeholder={ph.first} label={s.firstName} value={editForm.first_name} onChange={e => setEditForm(v => ({ ...v, first_name: e.target.value }))} />
             <Input id="edit-last" requiredMark placeholder={ph.last} label={s.lastName} value={editForm.last_name} onChange={e => setEditForm(v => ({ ...v, last_name: e.target.value }))} />
-            <div className="col-span-1 sm:col-span-2">
-              <Input id="edit-email" label={t.common.email} value={editUser?.email ?? ''} disabled readOnly />
-            </div>
+            <Input id="edit-email" label={t.common.email} value={editUser?.email ?? ''} disabled readOnly />
+            <Input id="edit-phone" label={t.common.phone} placeholder="041 123 456" value={editForm.phone} onChange={e => setEditForm(v => ({ ...v, phone: e.target.value }))} />
+            <p className="col-span-1 sm:col-span-2 -mt-2 text-xs font-medium text-[#6b6b6b]">{lang === 'en' ? 'The e-mail and phone are printed on the quotes this person is responsible for.' : 'E-pošta in telefon se izpišeta na ponudbah, za katere je ta oseba odgovorna.'}</p>
           </div>
 
           {editUser?.id !== primaryAdminId ? (

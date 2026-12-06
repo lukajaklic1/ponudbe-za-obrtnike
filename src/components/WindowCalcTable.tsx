@@ -10,10 +10,10 @@ const num = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 
 export default function WindowCalcTable({ calc, lang, saved }: { calc: WindowCalc; lang: 'sl' | 'en'; saved?: number | null }) {
   const sl = lang === 'sl'
   const T = sl
-    ? { title: 'Kalkulacija', item: 'Postavka', qty: 'Količina', price: 'Nabavna cena', cost: 'Nabavna vrednost', material: 'Material', labour: 'Delo', all: 'Nabavna vrednost skupaj',
+    ? { title: 'Kalkulacija', dims: 'Kako so izračunane mere', item: 'Postavka', qty: 'Količina', price: 'Nabavna cena', cost: 'Nabavna vrednost', material: 'Material', labour: 'Delo', all: 'Nabavna vrednost skupaj',
         marginMat: 'Marža na material', marginLab: 'Marža na delo', alone: 'Cena okna', additions: 'Dodatki (steklo, kljuka, police, senčila …)', unit: 'Cena na kos',
         profit: 'Marža na kos', min: 'Najnižja cena profila', calc: 'izračunano', applied: 'velja najnižja cena', colour: 'Doplačilo za barvo', sale: 'Prodajna cena', differs: 'Cena v ponudbi se razlikuje (ročno spremenjena):', roof: 'Cena iz kataloga strešnih oken' }
-    : { title: 'Calculation', item: 'Item', qty: 'Quantity', price: 'Purchase price', cost: 'Purchase value', material: 'Material', labour: 'Labour', all: 'Total purchase value',
+    : { title: 'Calculation', dims: 'How the sizes are worked out', item: 'Item', qty: 'Quantity', price: 'Purchase price', cost: 'Purchase value', material: 'Material', labour: 'Labour', all: 'Total purchase value',
         marginMat: 'Margin on material', marginLab: 'Margin on labour', alone: 'Window price', additions: 'Additions (glass, handle, sills, shading …)', unit: 'Price per piece',
         profit: 'Margin per piece', min: 'Profile lowest price', calc: 'calculated', applied: 'the lowest price applies', colour: 'Colour surcharge', sale: 'Sale price', differs: 'The price on the quote differs (edited by hand):', roof: 'Price from the roof window catalogue' }
   const unitLabel = (u: string) => (u === 'kos' ? (sl ? 'kos' : 'pcs') : u)
@@ -26,6 +26,13 @@ export default function WindowCalcTable({ calc, lang, saved }: { calc: WindowCal
         <div className="text-sm font-semibold text-gray-900">{T.title}{calc.system ? <span className="font-normal text-[#5e5e5e]"> · {calc.system}</span> : null}</div>
         {calc.colorPct > 0 && <div className="text-xs text-[#6b6b6b]">{T.colour}: +{num(calc.colorPct)} %</div>}
       </div>
+      {/* the sizes first: profile widths, then every field's opening, sash and pane, so the lengths below can be checked */}
+      {!!calc.dims?.length && <div className="mb-3 rounded-lg border border-gray-200 bg-white px-3 py-2">
+        <div className="text-xs font-medium text-[#5e5e5e] mb-1">{T.dims}</div>
+        <dl className="grid grid-cols-[minmax(110px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs leading-5 tabular-nums">
+          {calc.dims.map((x, i) => <div key={i} className="contents"><dt className="text-gray-900">{x.label}</dt><dd className="text-[#5e5e5e]">{x.how}</dd></div>)}
+        </dl>
+      </div>}
       {/* plain grid, not a table: the app's table styles would make the rows tall */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-4 text-xs leading-5 tabular-nums">
         <div className="font-medium text-[#5e5e5e] pb-1">{T.item}</div>
