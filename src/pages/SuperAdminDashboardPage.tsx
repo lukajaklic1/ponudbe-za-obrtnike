@@ -138,20 +138,20 @@ export default function SuperAdminDashboardPage() {
               <MonthChart title="Vrednost ponudb" rows={over.months} field="value" tone="green" money />
             </div>
 
-            {/* three pies: where the quotes come from, who is published, and what they pay for */}
+            {/* what they pay for, whether their configurator is up, and where the quotes come from */}
             <div className="grid gap-5 lg:grid-cols-3">
-              <PiePanel title="Ponudbe po izvoru" total={sum(c => c.quotes)} unit="ponudb"
-                slices={[
-                  { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: CHART[0] },
-                  { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: CHART[1] },
-                ]} />
-              <PiePanel title="Konfigurator" total={rows.length} unit="podjetij"
+              <PiePanel title="Podjetja po paketih" total={rows.length} unit="podjetij"
+                slices={planSlices(() => 1)} />
+              <PiePanel title="Status konfiguratorja po podjetjih" total={rows.length} unit="podjetij"
                 slices={[
                   { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: CHART[2] },
                   { name: 'Ni objavljen', value: rows.filter(c => !c.published).length, fill: CHART[3] },
                 ]} />
-              <PiePanel title="Podjetja po paketih" total={rows.length} unit="podjetij"
-                slices={planSlices(() => 1)} />
+              <PiePanel title="Število ponudb glede na izvor" total={sum(c => c.quotes)} unit="ponudb"
+                slices={[
+                  { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: CHART[0] },
+                  { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: CHART[1] },
+                ]} />
             </div>
 
             {/* what the companies are worth and who carries the users */}
