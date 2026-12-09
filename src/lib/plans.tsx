@@ -79,6 +79,8 @@ export const PLAN_STATUS: Record<string, { label: string; style: React.CSSProper
   active:    { label: 'Plačuje',    style: { backgroundColor: '#dbfce7', color: '#267a47' } },
   past_due:  { label: 'Zapadlo',    style: { backgroundColor: '#feeee1', color: '#9e3f00' } },
   cancelled: { label: 'Preklicano', style: { backgroundColor: '#eeeff1', color: '#52525b' } },
+  // the company asked for everything of theirs to be deleted; only a name and a date are left
+  deleted:   { label: 'Izbrisano',  style: { backgroundColor: '#f4f4f5', color: '#71717a' } },
 }
 
 export function PlanBadge({ plan, status }: { plan: string; status: string }) {

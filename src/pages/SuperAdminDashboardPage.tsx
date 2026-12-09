@@ -166,6 +166,7 @@ export default function SuperAdminDashboardPage() {
                   { name: PLAN_STATUS.active.label, value: rows.filter(c => c.plan_status === 'active').length, fill: PIE[2] },
                   { name: PLAN_STATUS.past_due.label, value: rows.filter(c => c.plan_status === 'past_due').length, fill: PIE[3] },
                   { name: PLAN_STATUS.cancelled.label, value: rows.filter(c => c.plan_status === 'cancelled').length, fill: PIE[4] },
+                  { name: PLAN_STATUS.deleted.label, value: rows.filter(c => c.plan_status === 'deleted').length, fill: '#d4d4d8' },
                 ]} />
             </div>
 
