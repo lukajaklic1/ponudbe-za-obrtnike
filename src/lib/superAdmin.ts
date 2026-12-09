@@ -80,7 +80,7 @@ export function invoiceState(i: { status: string; due_at: string }): string {
   return i.status
 }
 
-export interface MonthRow { month: string; companies: number; users: number; quotes: number }
+export interface MonthRow { month: string; companies: number; users: number; quotes: number; value?: number }
 
 export interface Overview {
   days: number
@@ -91,6 +91,10 @@ export interface Overview {
   prev_companies: number; prev_users: number; prev_quotes: number; prev_quote_value: number; prev_active_companies: number
   months: MonthRow[]
 }
+
+/** whatever the billing period, what a company is worth in a month */
+export const monthlyPrice = (c: { plan_price: number | null; plan_period: string }) =>
+  c.plan_price == null ? 0 : c.plan_period === 'yearly' ? c.plan_price / 12 : c.plan_price
 
 export interface AuditRow {
   id: string

@@ -5,8 +5,12 @@ import { supabase } from '../lib/supabase'
 import type { Warning } from '../lib/plans'
 import { PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
 import type { AdminCompany, Overview, Billing, Invoice } from '../lib/superAdmin'
-import { PERIODS, num, money, day, delta, invoiceState } from '../lib/superAdmin'
+import { PERIODS, num, money, day, delta, invoiceState, monthlyPrice, dateWindow, inWindow } from '../lib/superAdmin'
+import { ComboFilter } from '../components/ui/ComboFilter'
+import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 import { FilterSelect } from '../components/ui/FilterSelect'
+import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { PLANS, PLAN_STATUS } from '../lib/plans'
 
 /** The platform at a glance: what came in during the period, how it compares, and what needs looking at. */
 export default function SuperAdminDashboardPage() {
@@ -38,7 +42,31 @@ export default function SuperAdminDashboardPage() {
     return () => { alive = false }
   }, [days])
 
+  // the four curves share one chart; the buttons pick which one is drawn
+  const SERIES = [
+    { key: 'companies', label: 'Podjetja' },
+    { key: 'users', label: 'Uporabniki' },
+    { key: 'quotes', label: 'Ponudbe' },
+    { key: 'value', label: 'Vrednost ponudb' },
+  ] as const
+
+  const [series, setSeries] = useState<'companies' | 'users' | 'quotes' | 'value'>('companies')
+  // what the pies are drawn from: one company or all of them, and when they registered
+  const [pick, setPick] = useState('all')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+
   function chooseDays(d: number) { setDays(d); try { localStorage.setItem('sa-days', String(d)) } catch { /* ignore */ } }
+
+  const win = dateWindow('', from, to)
+  const rows = companies.filter(c => (pick === 'all' || c.id === pick) && inWindow(c.created_at, win))
+  const sum = (f: (c: AdminCompany) => number) => rows.reduce((a, c) => a + f(c), 0)
+  const planSlices = (f: (c: AdminCompany) => number, only?: (c: AdminCompany) => boolean) =>
+    Object.keys(PLANS).map((p, i) => ({
+      name: PLANS[p]?.label ?? p,
+      value: Math.round(rows.filter(c => (c.plan ?? 'trial') === p && (!only || only(c))).reduce((a, c) => a + f(c), 0)),
+      fill: CHART[i % CHART.length],
+    }))
 
   const attention = companies
     .map(c => ({ c, w: companyWarning(c) }))
@@ -73,6 +101,11 @@ export default function SuperAdminDashboardPage() {
         <FilterSelect compact label="Obdobje" value={String(days)} allLabel="30 dni"
           options={PERIODS.map(([d, label]) => ({ value: String(d), label }))}
           onChange={(v: string) => chooseDays(Number(v) || 30)} />
+        <ComboFilter options={companies.map(c => [c.id, c.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1], 'sl'))}
+          value={pick} onChange={setPick} placeholder="Podjetje" allLabel="Vsa podjetja" />
+        <DateRangeFilter label="Registrirano" allLabel="Vse" from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
+        {(pick !== 'all' || from || to) && <button type="button" onClick={() => { setPick('all'); setFrom(''); setTo('') }}
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium text-[#5e5e5e] hover:text-gray-900 hover:bg-gray-100 transition-colors">Počisti</button>}
       </div>
 
       <div className="p-4 lg:p-6 space-y-5">
@@ -115,6 +148,89 @@ export default function SuperAdminDashboardPage() {
                 </div>
               ))}
             </div>
+
+            {/* three pies: where the quotes come from, who is published, and what they pay for */}
+            <div className="grid gap-5 lg:grid-cols-3">
+              <PiePanel title="Ponudbe po izvoru" total={sum(c => c.quotes)} unit="ponudb"
+                slices={[
+                  { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: CHART[0] },
+                  { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: CHART[1] },
+                ]} />
+              <PiePanel title="Konfigurator" total={rows.length} unit="podjetij"
+                slices={[
+                  { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: CHART[2] },
+                  { name: 'Ni objavljen', value: rows.filter(c => !c.published).length, fill: CHART[3] },
+                ]} />
+              <PiePanel title="Podjetja po paketih" total={rows.length} unit="podjetij"
+                slices={planSlices(() => 1)} />
+            </div>
+
+            {/* the twelve months behind us, one curve at a time */}
+            <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-gray-900">Skozi čas</h2>
+                <div className="inline-flex rounded-[10px] border border-gray-200 p-0.5 bg-white">
+                  {SERIES.map(s => (
+                    <button key={s.key} type="button" onClick={() => setSeries(s.key)}
+                      className={`h-7 px-3 rounded-lg text-xs font-medium transition-colors ${series === s.key ? 'bg-gray-900 text-white' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{s.label}</button>
+                  ))}
+                </div>
+              </div>
+              {(() => {
+                const isValue = series === 'value'
+                const rows = (over.months ?? []).map(m => ({ month: m.month, v: isValue ? Number(m.value ?? 0) : Number(m[series] ?? 0) }))
+                if (!rows.some(r => r.v > 0)) return <div className="h-[300px] flex items-center justify-center text-sm font-medium text-gray-400">Ni podatkov</div>
+                return <div className="mt-4"><ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={rows} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barCategoryGap="28%">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
+                    <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} width={isValue ? 64 : 36} tickFormatter={(v: number) => (isValue ? moneyShort(v) : String(v))}
+                      tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{ fill: '#f4f4f5' }} labelFormatter={l => monthLabel(String(l))}
+                      formatter={((v: unknown) => [isValue ? money(Number(v)) : String(v), SERIES.find(x => x.key === series)?.label ?? '']) as never}
+                      contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
+                    <Bar isAnimationActive={false} dataKey="v" fill={isValue ? CHART[2] : CHART[0]} radius={[6, 6, 0, 0]} maxBarSize={44} />
+                  </BarChart>
+                </ResponsiveContainer></div>
+              })()}
+            </section>
+
+            {/* what the companies are worth and who carries the users */}
+            <div className="grid gap-5 lg:grid-cols-3">
+              <PiePanel title="Mesečni prihodek po paketih" unit="na mesec" fmt={money}
+                total={money(rows.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0))}
+                slices={planSlices(monthlyPrice, c => c.plan_status === 'active')} />
+              <PiePanel title="Uporabniki po paketih" unit="uporabnikov" total={sum(c => c.users)}
+                slices={planSlices(c => c.users)} />
+              <PiePanel title="Podjetja po stanju naročnine" unit="podjetij" total={rows.length}
+                slices={Object.keys(PLAN_STATUS).map((st, i) => ({
+                  name: PLAN_STATUS[st]?.label ?? st,
+                  value: rows.filter(c => c.plan_status === st).length,
+                  fill: CHART[i % CHART.length],
+                }))} />
+            </div>
+
+            {bill && (bill.months ?? []).some(m => m.invoiced > 0 || m.paid > 0) && (
+              <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+                <h2 className="text-sm font-semibold text-gray-900">Izdano in plačano po mesecih</h2>
+                <div className="mt-4"><ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={bill.months} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barGap={4} barCategoryGap="28%">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
+                    <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                    <YAxis width={64} tickFormatter={moneyShort} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{ fill: '#f4f4f5' }} labelFormatter={l => monthLabel(String(l))} formatter={((v: unknown) => money(Number(v))) as never}
+                      contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
+                    <Bar isAnimationActive={false} dataKey="invoiced" name="Izdano" fill={CHART[1]} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                    <Bar isAnimationActive={false} dataKey="paid" name="Plačano" fill={CHART[2]} radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  </BarChart>
+                </ResponsiveContainer></div>
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+                  <span className="inline-flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: CHART[1] }} /><span className="text-[#5e5e5e]">Izdano</span></span>
+                  <span className="inline-flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: CHART[2] }} /><span className="text-[#5e5e5e]">Plačano</span></span>
+                  <span className="ml-auto text-[#6b6b6b]">Plačano skupaj: <span className="font-medium text-gray-900">{money(bill.paid_total)}</span></span>
+                </div>
+              </section>
+            )}
 
             {bill && <section>
               <div className="flex items-center gap-2 mb-2.5">
@@ -294,3 +410,53 @@ function Chart<T extends { month: string }>({ title, rows, pick, color, fill, cu
 }
 
 const SL_MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
+
+/** blue and green only, as everywhere else in the app */
+const CHART = ['#3b82f6', '#bfdbfe', '#00d17e', '#bbf7d0']
+const MONTHS_SL = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
+const monthLabel = (m: string) => {
+  const [y, mm] = m.split('-')
+  return `${MONTHS_SL[Number(mm) - 1] ?? mm} ${y.slice(2)}`
+}
+const moneyShort = (v: number) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k €` : `${Math.round(v)} €`)
+
+/** One pie with its own legend: the slices, and what they add up to in the middle. */
+function PiePanel({ title, slices, total, unit, fmt = (n: number) => String(n) }: { title: string; slices: { name: string; value: number; fill: string }[]; total: number | string; unit: string; fmt?: (n: number) => string }) {
+  const sum = slices.reduce((a, s) => a + s.value, 0)
+  return (
+    <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+      <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+      {sum === 0 ? (
+        <div className="h-[200px] flex items-center justify-center text-sm font-medium text-gray-400">Ni podatkov</div>
+      ) : (
+        <>
+          <div className="relative mt-2" style={{ height: 200 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={slices.filter(s => s.value > 0)} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={2} stroke="none" isAnimationActive={false}>
+                  {slices.filter(s => s.value > 0).map(s => <Cell key={s.name} fill={s.fill} />)}
+                </Pie>
+                <Tooltip formatter={((v: unknown, n: unknown) => [`${fmt(Number(v))} (${Math.round((Number(v) / sum) * 100)} %)`, String(n)]) as never}
+                  contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-xl font-semibold text-gray-900 tabular-nums">{total}</span>
+              <span className="text-xs font-medium text-[#6b6b6b]">{unit}</span>
+            </div>
+          </div>
+          <ul className="mt-3 space-y-1.5">
+            {slices.map(s => (
+              <li key={s.name} className="flex items-center gap-2 text-sm">
+                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: s.fill }} />
+                <span className="text-[#5e5e5e] flex-1 min-w-0 truncate">{s.name}</span>
+                <span className="font-medium text-gray-900 tabular-nums">{fmt(s.value)}</span>
+                <span className="text-xs text-[#6b6b6b] tabular-nums w-10 text-right">{sum ? Math.round((s.value / sum) * 100) : 0} %</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
