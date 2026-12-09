@@ -129,8 +129,13 @@ export const dayTime = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
 
 /** How a number moved against the period before it; null when there is nothing to compare with. */
+/**
+ * The change against the period just before, as a percentage. With nothing to compare against there is
+ * no percentage: "100 %" against a period in which nothing happened says nothing, so the card then
+ * carries only the number of the period before it.
+ */
 export function delta(now: number, before: number): { pct: number; up: boolean } | null {
-  if (!before) return now ? { pct: 100, up: true } : null
+  if (!before) return null
   const pct = Math.round(((now - before) / before) * 100)
   if (pct === 0) return null
   return { pct: Math.abs(pct), up: pct > 0 }

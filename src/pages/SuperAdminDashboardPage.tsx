@@ -49,10 +49,11 @@ export default function SuperAdminDashboardPage() {
     .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at))
 
   const kpis = over ? [
-    { icon: Building2, tone: 'blue', label: 'Nova podjetja', value: num(over.new_companies), d: delta(over.new_companies, over.prev_companies) },
-    { icon: Users, tone: 'green', label: 'Novi uporabniki', value: num(over.new_users), d: delta(over.new_users, over.prev_users) },
-    { icon: FileText, tone: 'blue', label: 'Nove ponudbe', value: num(over.new_quotes), d: delta(over.new_quotes, over.prev_quotes), sub: money(over.new_quote_value) },
-    { icon: Activity, tone: 'green', label: 'Dejavna podjetja', value: num(over.active_companies), d: delta(over.active_companies, over.prev_active_companies), sub: `od ${num(over.companies_active)} aktivnih` },
+    { icon: Building2, tone: 'blue', label: `Nova podjetja (${days} dni)`, value: num(over.new_companies), d: delta(over.new_companies, over.prev_companies), sub: `prejšnjih ${days} dni: ${num(over.prev_companies)}` },
+    { icon: Users, tone: 'green', label: `Novi uporabniki (${days} dni)`, value: num(over.new_users), d: delta(over.new_users, over.prev_users), sub: `prejšnjih ${days} dni: ${num(over.prev_users)}` },
+    { icon: FileText, tone: 'blue', label: `Nove ponudbe (${days} dni)`, value: num(over.new_quotes), d: delta(over.new_quotes, over.prev_quotes), sub: `${money(over.new_quote_value)} · prejšnjih ${days} dni: ${num(over.prev_quotes)}` },
+    // "dejavno" means a company that made or changed a quote in the period, which is not the same as a company that is switched on
+    { icon: Activity, tone: 'green', label: `Podjetja s ponudbami (${days} dni)`, value: num(over.active_companies), d: delta(over.active_companies, over.prev_active_companies), sub: `od ${num(over.companies_active)} vklopljenih · prejšnjih ${days} dni: ${num(over.prev_active_companies)}` },
   ] as const : []
 
   return (
@@ -94,7 +95,7 @@ export default function SuperAdminDashboardPage() {
                       {k.d.up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}{k.d.pct} %
                     </span>}
                   </div>
-                  <p className="text-xs font-medium text-[#6b6b6b] mt-1 min-h-4">{'sub' in k ? k.sub : ''}</p>
+                  <p className="text-xs font-medium text-[#6b6b6b] mt-1 min-h-4 leading-4">{'sub' in k ? k.sub : ''}</p>
                 </div>
               ))}
             </div>
