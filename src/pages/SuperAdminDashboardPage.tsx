@@ -60,11 +60,11 @@ export default function SuperAdminDashboardPage() {
   const win = dateWindow('', from, to)
   const rows = companies.filter(c => (pick === 'all' || c.id === pick) && inWindow(c.created_at, win))
   const sum = (f: (c: AdminCompany) => number) => rows.reduce((a, c) => a + f(c), 0)
-  const planSlices = (f: (c: AdminCompany) => number, only?: (c: AdminCompany) => boolean) =>
+  const planSlices = (f: (c: AdminCompany) => number, only?: (c: AdminCompany) => boolean, palette: string[] = PIE) =>
     Object.keys(PLANS).map((p, i) => ({
       name: PLANS[p]?.label ?? p,
       value: Math.round(rows.filter(c => (c.plan ?? 'trial') === p && (!only || only(c))).reduce((a, c) => a + f(c), 0)),
-      fill: PIE[i % PIE.length],
+      fill: palette[i % palette.length],
     }))
 
   const attention = companies
@@ -143,13 +143,13 @@ export default function SuperAdminDashboardPage() {
                 slices={planSlices(() => 1)} />
               <PiePanel title="Status konfiguratorja po podjetjih" total={rows.length} unit="podjetij"
                 slices={[
-                  { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: PIE[1] },
-                  { name: 'Ni objavljen', value: rows.filter(c => !c.published).length, fill: PIE[3] },
+                  { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: PIE_GREEN[0] },
+                  { name: 'Ni objavljen', value: rows.filter(c => !c.published).length, fill: PIE_GREEN[2] },
                 ]} />
               <PiePanel title="Število ponudb glede na izvor" total={sum(c => c.quotes)} unit="ponudb"
                 slices={[
-                  { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: PIE[1] },
-                  { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: PIE[3] },
+                  { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: PIE[0] },
+                  { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: PIE[2] },
                 ]} />
             </div>
 
@@ -157,7 +157,7 @@ export default function SuperAdminDashboardPage() {
             <div className="grid gap-5 lg:grid-cols-3">
               <PiePanel title="Mesečni prihodek po paketih" unit="na mesec" fmt={money}
                 total={money(rows.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0))}
-                slices={planSlices(monthlyPrice, c => c.plan_status === 'active')} />
+                slices={planSlices(monthlyPrice, c => c.plan_status === 'active', PIE_GREEN)} />
               <PiePanel title="Podjetja po stanju naročnine" unit="podjetij" total={rows.length}
                 slices={Object.keys(PLAN_STATUS).map((st, i) => ({
                   name: PLAN_STATUS[st]?.label ?? st,
@@ -321,8 +321,9 @@ function monthsBack(n: number) {
 
 /** blue and green only, as everywhere else in the app */
 const CHART = ['#3b82f6', '#bfdbfe', '#00d17e', '#bbf7d0']
-/** the pies are one colour in four strengths, so a slice is read by how dark it is */
+/** a pie is one colour in four strengths, so a slice is read by how dark it is; the pies alternate */
 const PIE = ['#3b82f6', '#93c5fd', '#bfdbfe', '#e5eeff']
+const PIE_GREEN = ['#00d17e', '#7ee7b8', '#bbf7d0', '#dbfce7']
 const MONTHS_SL = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
 const monthLabel = (m: string) => {
   const [y, mm] = m.split('-')
