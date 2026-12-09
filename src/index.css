@@ -224,9 +224,6 @@ fieldset:disabled textarea:focus {
   50% { opacity: 0 }
 }
 
-/* demo configurator: the header sits under the demo notice bar */
-.demo-cfg header.sticky { top: var(--demo-bar, 44px); }
-
 /* The app shown inside the landing page (the CRM story) keeps the app's own type: Inter with its
    character variants, exactly as in the app, instead of the public page's Geist. */
 .fen-public .app-ui,
@@ -257,3 +254,13 @@ input:-webkit-autofill:focus {
 .terms-editor ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
 .terms-editor li { line-height: 1.5rem; }
 .terms-editor strong, .terms-editor b { font-weight: 600; }
+
+/* A phone keyboard zooms the page in when a field's text is under 16 px, and the page never zooms
+   back out. On a narrow screen the fields therefore keep 16 px; everything else stays as it is. */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

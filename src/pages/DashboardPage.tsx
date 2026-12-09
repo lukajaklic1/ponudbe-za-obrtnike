@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PageHeader } from '../components/ui/PageHeader'
-import { LayoutDashboard, Search, X, Send, Trophy, XCircle, Percent } from 'lucide-react'
+import { LayoutDashboard, Search, X, Send, Trophy, XCircle, Percent, ChevronDown } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LabelList } from 'recharts'
 import { supabase } from '../lib/supabase'
 import { countQuotes, countOpen } from '../utils/pluralize'
@@ -130,6 +130,10 @@ export default function DashboardPage() {
   // filters: date range (default last 90 days), status, where the quote came from, customer type
   // the time chart is read either in euros or in the number of quotes
   const [timeMetric, setTimeMetric] = useState<'value' | 'count'>('value')
+  // the eight statuses are a breakdown of the four numbers above them, not a second row of headlines:
+  // folded away by default, and the choice is remembered for whoever likes to see them
+  const [funnelOpen, setFunnelOpen] = useState<boolean>(() => { try { return localStorage.getItem('obrtdesk-dash-funnel') === '1' } catch { return false } })
+  function toggleFunnel() { setFunnelOpen(v => { try { localStorage.setItem('obrtdesk-dash-funnel', v ? '0' : '1') } catch { /* ignore */ } return !v }) }
   const [dateFrom, setDateFrom] = useState('')   // no period by default: everything
   const [dateTo, setDateTo] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -446,12 +450,12 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="px-6 py-5 space-y-6">
+      <div className="px-4 sm:px-6 py-5 space-y-6">
 
         {/* four cards: what is still in play, won, lost, and how often we win */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <StatCard icon={Send} tone="blue" label={sl ? 'Odprta povpraševanja in ponudbe' : 'Open enquiries and quotes'} value={money(kpi.open.value)} sub={countQuotes(lang, kpi.open.count)} delta={vsBefore(kpi.open.value, before?.open.value)} />
-          <StatCard icon={Trophy} tone="blue" label={sl ? 'Dobljene ponudbe' : 'Won quotes'} value={money(kpi.won.value)} sub={countQuotes(lang, kpi.won.count)} delta={vsBefore(kpi.won.value, before?.won.value)} />
+          <StatCard icon={Trophy} tone="green" label={sl ? 'Dobljene ponudbe' : 'Won quotes'} value={money(kpi.won.value)} sub={countQuotes(lang, kpi.won.count)} delta={vsBefore(kpi.won.value, before?.won.value)} />
           <StatCard icon={XCircle} tone="blue" label={sl ? 'Izgubljene ponudbe' : 'Lost quotes'} value={money(kpi.lost.value)} sub={countQuotes(lang, kpi.lost.count)} delta={vsBefore(kpi.lost.value, before?.lost.value)} />
           <StatCard icon={Percent} tone="green" label={sl ? 'Uspešnost ponudb' : 'Win rate'} value={kpi.rate == null ? '—' : `${kpi.rate} %`}
             sub={kpi.rateN == null ? (sl ? 'Ni zaključenih ponudb' : 'Nothing decided yet')
@@ -459,15 +463,25 @@ export default function DashboardPage() {
             delta={vsBefore(kpi.rate, before?.rate, true)} />
         </div>
 
-        {/* the funnel in one strip: every status with its count and value */}
-        <div className="bg-white rounded-xl border border-gray-200 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
-          {funnel.map(f => (
-            <div key={f.key} className="px-4 py-3.5 min-w-0">
-              <p className="text-xs font-medium text-label leading-4 min-h-8">{f.label}</p>
-              <p className="text-lg font-semibold mt-0.5 tabular-nums text-gray-900">{f.count}</p>
-              <p className="text-xs text-[#6b6b6b] tabular-nums truncate" title={f.value ? money(f.value) : undefined}>{f.value ? money(f.value) : '—'}</p>
-            </div>
-          ))}
+        {/* the funnel in one strip: every status with its count and value, shown on request */}
+        <div className="-mt-2">
+          <button type="button" onClick={toggleFunnel} aria-expanded={funnelOpen}
+            className={cn('inline-flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg border text-sm font-medium transition-colors',
+              funnelOpen
+                ? 'border-gray-300 bg-[#f1f1f1] text-gray-900'
+                : 'border-gray-200 bg-white text-[#5e5e5e] hover:border-gray-400 hover:text-gray-900')}>
+            <ChevronDown className={cn('w-4 h-4 transition-transform', funnelOpen && 'rotate-180')} />
+            {sl ? 'Podrobnosti po statusih' : 'Breakdown by status'}
+          </button>
+          {funnelOpen && <div className="mt-3 bg-white rounded-xl border border-gray-200 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
+            {funnel.map(f => (
+              <div key={f.key} className="px-4 py-3.5 min-w-0">
+                <p className="text-xs font-medium text-label leading-4 min-h-8">{f.label}</p>
+                <p className="text-lg font-semibold mt-0.5 tabular-nums text-gray-900">{f.count}</p>
+                <p className="text-xs text-[#6b6b6b] tabular-nums truncate" title={f.value ? money(f.value) : undefined}>{f.value ? money(f.value) : '—'}</p>
+              </div>
+            ))}
+          </div>}
         </div>
 
 

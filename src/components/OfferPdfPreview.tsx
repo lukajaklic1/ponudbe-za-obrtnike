@@ -33,6 +33,9 @@ async function pdfLogo(url: string | null): Promise<string | null> {
   } catch { return null }
 }
 
+/** "Ponudba_2026-001.pdf" in Slovenian, "Quote_2026-001.pdf" in English. */
+export const offerPdfName = (number: string, lang: 'sl' | 'en') => `${lang === 'en' ? 'Quote' : 'Ponudba'}_${number}.pdf`
+
 export async function downloadOfferPdf(snap: OfferSnapshot, lang: 'sl' | 'en', fileName: string) {
   const blob = await offerPdfBlob(snap, lang)
   const url = URL.createObjectURL(blob)
@@ -92,7 +95,7 @@ export default function OfferPdfPreview({ snap, lang, errorLabel }: { snap: Offe
   }, [snap, lang])
 
   return (
-    <div className="bg-gray-100 rounded-xl border border-gray-200 p-4 sm:p-6 min-h-[400px]">
+    <div className="bg-gray-50 rounded-xl border border-gray-200 p-4 sm:p-6 min-h-[400px]">
       {state === 'loading' && <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>}
       {state === 'error' && <div className="text-center text-sm text-red-600 py-16">{errorLabel}<div className="text-xs text-gray-400 mt-1">{error}</div></div>}
       <div ref={host} />

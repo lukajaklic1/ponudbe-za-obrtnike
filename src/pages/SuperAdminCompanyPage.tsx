@@ -1,0 +1,298 @@
+import { useEffect, useState } from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { Building2, ArrowLeft, Eye, Save, Download, ExternalLink, Receipt } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { toast } from '../components/ui/Toast'
+import { enterCompany } from '../lib/adminView'
+import Button from '../components/ui/Button'
+import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
+import { PLANS, PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
+import type { AuditRow, Invoice } from '../lib/superAdmin'
+import { AUDIT_ACTIONS, INVOICE_STATUS, invoiceState, money, day, dayTime } from '../lib/superAdmin'
+import type { QuoteStatus } from '../types/database'
+
+interface Company {
+  id: string; name: string; created_at: string; is_active: boolean
+  email: string | null; phone: string | null; tax_id: string | null; website: string | null
+  address_street: string | null; address_postal_code: string | null; address_city: string | null
+  configurator_slug: string | null; configurator_enabled: boolean | null
+  plan: string; plan_status: string; plan_until: string | null; plan_note: string | null
+  plan_price: number | null; plan_period: string
+}
+interface U { id: string; first_name: string; last_name: string; email: string; is_admin: boolean; is_active: boolean; created_at: string }
+interface Q { id: string; quote_number: string; status: string; total_net: number | null; created_at: string; source: string | null }
+
+const field = 'h-9 px-3 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]'
+const STATUS_SL: Record<string, string> = {
+  enquiry: 'Povpraševanje', draft: 'Osnutek', issued: 'Izdano', sent: 'Poslano',
+  downloaded: 'Stranka prenesla', measure: 'Izmera', won: 'Dobljeno', lost: 'Izgubljeno',
+}
+
+/** One company: what they pay, who works there, what they have made, and who from Fenestio has looked in. */
+export default function SuperAdminCompanyPage() {
+  const { id = '' } = useParams()
+  const [company, setCompany] = useState<Company | null>(null)
+  const [users, setUsers] = useState<U[]>([])
+  const [quotes, setQuotes] = useState<Q[]>([])
+  const [audit, setAudit] = useState<AuditRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [plan, setPlan] = useState('trial')
+  const [status, setStatus] = useState('trial')
+  const [until, setUntil] = useState('')
+  const [note, setNote] = useState('')
+  const [price, setPrice] = useState('')
+  const [period, setPeriod] = useState('monthly')
+  const [invoices, setInvoices] = useState<Invoice[]>([])
+
+  useEffect(() => {
+    if (!id) return
+    Promise.all([
+      supabase.from('companies').select('*').eq('id', id).single(),
+      supabase.from('users').select('id, first_name, last_name, email, is_admin, is_active, created_at').eq('company_id', id).order('created_at'),
+      supabase.from('quotes').select('id, quote_number, status, total_net, created_at, source').eq('company_id', id).order('created_at', { ascending: false }).limit(1000),
+      supabase.from('admin_audit_log').select('*').eq('company_id', id).order('created_at', { ascending: false }).limit(20),
+      supabase.from('subscription_invoices').select('*').eq('company_id', id).order('issued_at', { ascending: false }).limit(50),
+    ]).then(([c, u, q, a, i]) => {
+      const comp = c.data as Company | null
+      setCompany(comp)
+      if (comp) {
+        setPlan(comp.plan ?? 'trial'); setStatus(comp.plan_status ?? 'trial')
+        setUntil(comp.plan_until ? comp.plan_until.slice(0, 10) : ''); setNote(comp.plan_note ?? '')
+        setPrice(comp.plan_price != null ? String(comp.plan_price) : ''); setPeriod(comp.plan_period ?? 'monthly')
+      }
+      setUsers((u.data as U[]) ?? [])
+      setQuotes((q.data as Q[]) ?? [])
+      setAudit((a.data as AuditRow[]) ?? [])
+      setInvoices(((i.data as Invoice[]) ?? []).map(x => ({ ...x, company_name: comp?.name ?? '' })))
+      setLoading(false)
+    })
+  }, [id])
+
+  async function savePlan() {
+    setSaving(true)
+    const { error } = await supabase.rpc('admin_set_plan', {
+      p_company: id, p_plan: plan, p_status: status,
+      p_until: until ? new Date(until).toISOString() : null, p_note: note || null,
+      p_price: price === '' ? null : Number(price.replace(',', '.')) || 0,
+      p_period: period,
+    })
+    setSaving(false)
+    if (error) { toast('Naročnine ni bilo mogoče shraniti', 'error'); return }
+    toast('Naročnina shranjena', 'success')
+    setCompany(c => (c ? { ...c, plan, plan_status: status, plan_until: until || null, plan_note: note, plan_price: price === '' ? null : Number(price.replace(',', '.')), plan_period: period } : c))
+  }
+
+  async function exportAll() {
+    setExporting(true)
+    const { data, error } = await supabase.rpc('admin_export_company', { p_company: id })
+    setExporting(false)
+    if (error || !data) { toast('Izvoz ni uspel', 'error'); return }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url; a.download = `${(company?.name ?? 'podjetje').replace(/[^\w-]+/g, '_')}-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+    URL.revokeObjectURL(url)
+    toast('Izvoz pripravljen', 'success')
+  }
+
+  if (loading) return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>
+  if (!company) return <div className="p-6 text-sm text-[#6b6b6b]">Podjetja ni mogoče najti.</div>
+
+  const value = quotes.reduce((a, q) => a + (Number(q.total_net) || 0), 0)
+  const web = quotes.filter(q => q.source === 'configurator').length
+  const won = quotes.filter(q => q.status === 'won')
+  const lastQuote = quotes[0]?.created_at ?? null
+  const warn = companyWarning({
+    plan_status: company.plan_status, plan_until: company.plan_until, is_active: company.is_active,
+    last_activity: lastQuote ?? company.created_at, created_at: company.created_at,
+    published: !!company.configurator_slug && !!company.configurator_enabled,
+  })
+  const stats: [string, string][] = [
+    ['Uporabniki', String(users.length)],
+    ['Ponudbe', String(quotes.length)],
+    ['Vrednost ponudb', money(value)],
+    ['Dobljeno', `${won.length} · ${money(won.reduce((a, q) => a + (Number(q.total_net) || 0), 0))}`],
+    ['Prek konfiguratorja', String(web)],
+    ['Zadnja ponudba', day(lastQuote)],
+  ]
+  const cfgUrl = company.configurator_slug ? `${window.location.origin}/k/${company.configurator_slug}` : null
+
+  return (
+    <div>
+      <div className="px-4 lg:px-6 py-4 border-b border-gray-200 bg-white flex flex-wrap items-center gap-3">
+        <Link to="/super-admin/companies" className="p-1.5 -ml-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"><ArrowLeft className="w-4 h-4" /></Link>
+        <div className="w-8 h-8 rounded-lg bg-[#e5eeff] flex items-center justify-center shrink-0"><Building2 className="w-4 h-4 text-[#215bcf]" /></div>
+        <div className="min-w-0">
+          <h1 className="text-base font-semibold text-gray-900 leading-tight truncate">{company.name}</h1>
+          <p className="text-xs text-[#6b6b6b] truncate">{[company.email, company.phone, company.tax_id].filter(Boolean).join(' · ') || 'Brez kontakta'}</p>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <PlanBadge plan={company.plan} status={company.plan_status} />
+          <Button variant="secondary" onClick={exportAll} disabled={exporting} className="gap-1.5"><Download className="w-4 h-4" />Izvozi podatke</Button>
+          <Button variant="secondary" onClick={() => enterCompany(company.id)} className="gap-1.5"><Eye className="w-4 h-4" />Odpri podjetje</Button>
+        </div>
+      </div>
+
+      <div className="p-4 lg:p-6 space-y-5">
+        {warn && <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-[#e4e4e7] bg-white">
+          <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={WARNING_STYLE[warn.kind]}>{warn.label}</span>
+          <span className="text-sm text-[#5e5e5e]">Registrirano {day(company.created_at)}{cfgUrl ? '' : ' · konfigurator še ni objavljen'}</span>
+        </div>}
+
+        <div className="bg-white rounded-xl border border-[#e4e4e7] grid grid-cols-2 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
+          {stats.map(([label, v]) => (
+            <div key={label} className="px-4 py-3.5 min-w-0">
+              <p className="text-xs font-medium text-[#6b6b6b] leading-4 min-h-8">{label}</p>
+              <p className="text-lg font-semibold mt-0.5 tabular-nums text-gray-900 truncate">{v}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* the subscription: set by hand until payments are automatic */}
+        <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+          <h2 className="text-sm font-semibold text-gray-900">Naročnina</h2>
+          <p className="text-xs text-[#6b6b6b] mt-0.5">Preklicana naročnina zapre aplikacijo, ko mine datum. Zapadlo plačilo samo opozori.</p>
+          <div className="flex flex-wrap items-end gap-3 mt-4">
+            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Načrt</span>
+              <select value={plan} onChange={e => setPlan(e.target.value)} className={field}>
+                {Object.entries(PLANS).map(([v, p]) => <option key={v} value={v}>{p.label}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Stanje</span>
+              <select value={status} onChange={e => setStatus(e.target.value)} className={field}>
+                {Object.entries(PLAN_STATUS).map(([v, p]) => <option key={v} value={v}>{p.label}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Velja do</span>
+              <input type="date" value={until} onChange={e => setUntil(e.target.value)} className={field} />
+            </label>
+            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Cena (€ brez DDV)</span>
+              <input value={price} onChange={e => setPrice(e.target.value)} inputMode="decimal" placeholder="npr. 79" className={`${field} w-28`} />
+            </label>
+            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Obračun</span>
+              <select value={period} onChange={e => setPeriod(e.target.value)} className={field}>
+                <option value="monthly">Mesečno</option>
+                <option value="yearly">Letno</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 flex-1 min-w-[200px]"><span className="text-xs font-medium text-[#5e5e5e]">Opomba</span>
+              <input value={note} onChange={e => setNote(e.target.value)} placeholder="Dogovor, cena, kontakt …" className={`${field} w-full`} />
+            </label>
+            <Button onClick={savePlan} disabled={saving} className="gap-1.5"><Save className="w-4 h-4" />Shrani</Button>
+          </div>
+          <p className="text-xs text-[#6b6b6b] mt-3">{PLANS[plan]?.hint}</p>
+        </section>
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+          <Card title="Uporabniki" count={users.length}>
+            <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
+              <tbody className="divide-y divide-gray-200">
+                {users.map(u => (
+                  <tr key={u.id}>
+                    <td className="px-5 py-3">
+                      <div className="text-gray-900">{u.first_name} {u.last_name}{u.is_admin && <span className="ml-2 text-xs font-semibold text-[#215bcf]">admin</span>}</div>
+                      <div className="text-xs text-[#6b6b6b] mt-0.5">{u.email}</div>
+                    </td>
+                    <td className="px-5 py-3 text-right text-xs text-[#6b6b6b] whitespace-nowrap">{u.is_active ? day(u.created_at) : 'deaktiviran'}</td>
+                  </tr>
+                ))}
+                {users.length === 0 && <tr><td className="px-5 py-8 text-center text-sm text-[#6b6b6b]">Brez uporabnikov</td></tr>}
+              </tbody>
+            </table></div>
+          </Card>
+
+          <Card title="Zadnje ponudbe" count={quotes.length}>
+            <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
+              <tbody className="divide-y divide-gray-200">
+                {quotes.slice(0, 10).map(q => (
+                  <tr key={q.id}>
+                    <td className="px-5 py-3 text-gray-900 whitespace-nowrap">{q.quote_number}</td>
+                    <td className="px-2 py-3"><QuoteStatusBadge status={q.status as QuoteStatus} label={STATUS_SL[q.status] ?? q.status} /></td>
+                    <td className="px-2 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(Number(q.total_net) || 0)}</td>
+                    <td className="px-5 py-3 text-right text-xs text-[#6b6b6b] whitespace-nowrap">{day(q.created_at)}</td>
+                  </tr>
+                ))}
+                {quotes.length === 0 && <tr><td className="px-5 py-8 text-center text-sm text-[#6b6b6b]">Brez ponudb</td></tr>}
+              </tbody>
+            </table></div>
+          </Card>
+
+          <Card title="Konfigurator" count={web}>
+            <div className="px-5 py-4 space-y-2 text-sm">
+              <Row label="Stanje" value={company.configurator_enabled ? 'Objavljen' : company.configurator_slug ? 'Skrit' : 'Še ni objavljen'} />
+              <Row label="Povezava" value={cfgUrl
+                ? <a href={cfgUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#215bcf] hover:underline break-all">{cfgUrl}<ExternalLink className="w-3.5 h-3.5 shrink-0" /></a>
+                : '—'} />
+              <Row label="Ponudbe prek spleta" value={String(web)} />
+              <Row label="Naslov" value={[company.address_street, [company.address_postal_code, company.address_city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'} />
+              <Row label="Spletna stran" value={company.website
+                ? <a href={company.website.startsWith('http') ? company.website : `https://${company.website}`} target="_blank" rel="noreferrer" className="text-[#215bcf] hover:underline break-all">{company.website}</a>
+                : '—'} />
+            </div>
+          </Card>
+
+          <Card title="Računi" count={invoices.length} action={<Link to="/super-admin/billing" className="inline-flex items-center gap-1 text-sm font-medium text-[#5e5e5e] hover:text-gray-900"><Receipt className="w-3.5 h-3.5" />Vsi računi</Link>}>
+            <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
+              <tbody className="divide-y divide-gray-200">
+                {invoices.slice(0, 8).map(i => {
+                  const st = invoiceState(i)
+                  return (
+                    <tr key={i.id}>
+                      <td className="px-5 py-3 text-gray-900 whitespace-nowrap">{i.number}</td>
+                      <td className="px-2 py-3"><span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={INVOICE_STATUS[st]?.style}>{INVOICE_STATUS[st]?.label ?? i.status}</span></td>
+                      <td className="px-2 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(i.amount_gross)}</td>
+                      <td className="px-5 py-3 text-right text-xs text-[#6b6b6b] whitespace-nowrap">rok {day(i.due_at)}</td>
+                    </tr>
+                  )
+                })}
+                {invoices.length === 0 && <tr><td className="px-5 py-8 text-center text-sm text-[#6b6b6b]">Temu podjetju še ni bil izdan račun.</td></tr>}
+              </tbody>
+            </table></div>
+          </Card>
+
+          <Card title="Dnevnik dostopov" count={audit.length}>
+            <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
+              <tbody className="divide-y divide-gray-200">
+                {audit.map(a => (
+                  <tr key={a.id}>
+                    <td className="px-5 py-3">
+                      <div className="text-gray-900">{AUDIT_ACTIONS[a.action] ?? a.action}</div>
+                      <div className="text-xs text-[#6b6b6b] mt-0.5">{a.actor_email ?? '—'}</div>
+                    </td>
+                    <td className="px-5 py-3 text-right text-xs text-[#6b6b6b] whitespace-nowrap">{dayTime(a.created_at)}</td>
+                  </tr>
+                ))}
+                {audit.length === 0 && <tr><td className="px-5 py-8 text-center text-sm text-[#6b6b6b]">Nihče še ni vstopil v to podjetje.</td></tr>}
+              </tbody>
+            </table></div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Card({ title, count, action, children }: { title: string; count: number; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-[#e4e4e7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-gray-200">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+          {title}
+          <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md bg-[#f1f1f1] text-xs font-semibold text-[#5e5e5e] tabular-nums">{count}</span>
+        </h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="w-40 shrink-0 text-[#6b6b6b]">{label}</span>
+      <span className="min-w-0 text-gray-900">{value}</span>
+    </div>
+  )
+}

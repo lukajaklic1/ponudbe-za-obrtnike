@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Select from '../components/ui/Select'
-import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon } from 'lucide-react'
-import { Navigate } from 'react-router-dom'
+import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon, Languages } from 'lucide-react'
+import { Navigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cn } from '../lib/cn'
 import { useCompany } from '../hooks/useCompany'
@@ -45,7 +45,7 @@ const LABEL = 'block text-xs font-medium text-[#52525b] mb-1'
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HRK']
 
 export default function SettingsPage() {
-  const { company, loading, refetch, isAdmin } = useCompany()
+  const { company, loading, refetch, isAdmin, readOnly } = useCompany()
   const { t, lang } = useLanguage()
   const s = t.qp
   const o = t.od
@@ -157,8 +157,8 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title={t.nav.settings} icon={Settings} />
-      <div className="px-6 py-6 max-w-3xl mx-auto">
-      <div className="flex flex-col gap-6"><fieldset disabled={!isAdmin} className="contents">
+      <div className="px-4 sm:px-6 py-6 max-w-3xl mx-auto">
+      <div className="flex flex-col gap-6"><fieldset disabled={!isAdmin || readOnly} className="contents">
         {/* only a warning when something is missing; nothing to show when all is filled in */}
         {missing.length > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -335,6 +335,14 @@ export default function SettingsPage() {
           </div>
           {isAdmin && <SaveRow loading={saving === 'terms'} onClick={() => save('terms', ['quote_terms', 'quote_terms_en'])} label={t.common.save} />}
         </Section>
+
+        {/* English names of everything in the price list (what an English quote will say) */}
+        {isAdmin && <Section icon={Languages} title={lang === 'en' ? 'Price list translations' : 'Prevodi cenika'}>
+          <p className="text-xs font-medium text-[#6b6b6b] mb-4">{lang === 'en'
+            ? 'Profiles, glass, handles, sills, shading and services are named in Slovenian in your price list. Give them English names and an English quote reads fully in English.'
+            : 'Profili, stekla, kljuke, police, senčila in storitve imajo v ceniku slovenska imena. Vpišite še angleška in angleška ponudba je v celoti v angleščini.'}</p>
+          <Link to="/settings/translations" className="inline-flex"><Button variant="secondary">{lang === 'en' ? 'Open the translations' : 'Odprite prevode'}</Button></Link>
+        </Section>}
       </fieldset></div>
     </div>
     </div>

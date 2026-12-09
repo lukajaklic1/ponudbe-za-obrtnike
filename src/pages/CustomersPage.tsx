@@ -47,7 +47,8 @@ const PH = {
   en: { first: 'John', last: 'Smith', company: 'Smith Builders Ltd', vat: 'SI12345678', email: 'john.smith@gmail.com', phone: '041 123 456', street: 'Main Street 12', postal: '1000', city: 'Ljubljana' },
 }
 export default function CustomersPage() {
-  const { company, hasPerm, isAdmin, loading: permLoading } = useCompany()
+  const { company, hasPerm, isAdmin: companyAdmin, readOnly, loading: permLoading } = useCompany()
+  const isAdmin = companyAdmin && !readOnly
   const canEdit = hasPerm('customers', 'create')
   const { t, lang } = useLanguage()
   const ph = PH[lang === 'en' ? 'en' : 'sl']
@@ -173,7 +174,7 @@ export default function CustomersPage() {
         <Button variant="secondary" onClick={() => setImportOpen(true)} className="gap-2"><Upload className="w-4 h-4" />{o.importServices}</Button>
         <Button onClick={openNew} className="gap-2"><Plus className="w-4 h-4" />{s.newCustomer}</Button>
       </div>} />
-      <div className="px-6 py-5">
+      <div className="px-4 sm:px-6 py-5">
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="relative max-w-xs w-full">

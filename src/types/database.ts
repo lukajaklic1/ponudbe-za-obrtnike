@@ -2,6 +2,13 @@ export interface Company {
   id: string
   name: string
   currency: string
+  /** subscription, set in the super admin panel (see lib/plans) */
+  plan?: string
+  plan_status?: string
+  plan_until?: string | null
+  plan_note?: string | null
+  plan_price?: number | null
+  plan_period?: string
   // PO/legacy columns still present in DB (unused by QuotePro UI)
   po_prefix: string
   po_next_number: number
@@ -59,6 +66,7 @@ export interface Company {
   proforma_prefix: string
   proforma_counter: number
   vat_exempt_note: string | null
+  vat_exempt_note_en: string | null
   oh_updated_by: string | null
   // Window configurator (public page /k/:slug)
   configurator_slug: string | null
@@ -80,6 +88,8 @@ export interface User {
   email: string
   phone: string | null
   is_admin: boolean
+  /** Fenestio staff: sees the super admin panel and may look into any company */
+  is_super_admin?: boolean
   is_active: boolean
   department_id: string | null
   job_title: string | null
@@ -199,9 +209,11 @@ export interface Quote {
 
 // Frozen copy of an issued offer (so it never re-reads live price lists).
 export interface OfferSnapshot {
-  offer: { number: string; title?: string | null; issued_at: string; valid_until: string | null; lead_time: string | null; payment_terms: string | null; parity: string | null; notes: string | null; currency: string; site_address?: string | null; discount_pct?: number; advance_discount_pct?: number | null; reverse_charge?: boolean }
+  offer: { number: string; title?: string | null; issued_at: string; valid_until: string | null; lead_time: string | null; payment_terms: string | null; parity: string | null; notes: string | null;
+    /** the note in English, when the app wrote it itself (a note the user typed stays as typed) */
+    notes_en?: string | null; currency: string; site_address?: string | null; discount_pct?: number; advance_discount_pct?: number | null; reverse_charge?: boolean }
   customer: { name: string; vat_number: string | null; address: string | null; contact_person: string | null; contact_email: string | null; contact_phone: string | null }
-  company: { name: string; address: string | null; tax_id: string | null; legal_form?: string | null; registration_number?: string | null; registry_authority?: string | null; share_capital?: number | null; unpaid_capital?: number | null; email: string | null; phone: string | null; bank_name: string | null; bank_iban: string | null; logo_url: string | null; quote_terms: string | null; quote_terms_en: string | null; website?: string | null; bank_bic?: string | null; vat_payer?: boolean; vat_exempt_note?: string | null }
+  company: { name: string; address: string | null; tax_id: string | null; legal_form?: string | null; registration_number?: string | null; registry_authority?: string | null; share_capital?: number | null; unpaid_capital?: number | null; email: string | null; phone: string | null; bank_name: string | null; bank_iban: string | null; logo_url: string | null; quote_terms: string | null; quote_terms_en: string | null; website?: string | null; bank_bic?: string | null; vat_payer?: boolean; vat_exempt_note?: string | null; vat_exempt_note_en?: string | null }
   /** the salesperson responsible for the quote, printed on it */
   seller?: { name: string; email: string | null; phone: string | null } | null
   lines: OfferSnapshotLine[]
@@ -219,6 +231,9 @@ export interface OfferSnapshotLine {
   room: string | null
   name: string
   description: string | null
+  /** the same line in English: filled in when the quote is made, so it can be issued in either language */
+  name_en?: string | null
+  description_en?: string | null
   unit: string
   quantity: number
   unit_price: number

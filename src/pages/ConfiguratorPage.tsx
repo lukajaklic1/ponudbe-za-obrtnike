@@ -19,9 +19,10 @@ import HandleIcon from '../components/HandleIcon'
 import SillIcon, { sillMaterialOf } from '../components/SillIcon'
 import ShadingIcon from '../components/ShadingIcon'
 import {
-  costWindow, sillCost, shadeBoxH, specToLayout, makeSpec, makeSlidingSpec, reshapeSpec, allowedCombos, allowedBands, bandKeyOf, comboKey, BAND_SHAPE, bandModeOf, sameField, pricingFrom, allowedVariants, applyVariant, specVariantKey, makeDoorSpec, makeWallSpec, type BuilderKind, type Variant, roofUnitPrice, productGroupOf, profileServes, colorPctOf, type ColorCatalog,
+  costWindow, adapterSale, sillCost, shadeBoxH, specToLayout, makeSpec, makeSlidingSpec, reshapeSpec, allowedCombos, allowedBands, bandKeyOf, comboKey, BAND_SHAPE, bandModeOf, sameField, pricingFrom, allowedVariants, applyVariant, specVariantKey, makeDoorSpec, makeWallSpec, type BuilderKind, type Variant, roofUnitPrice, productGroupOf, profileServes, colorPctOf, type ColorCatalog,
   type WindowSpec, type Band, type Offer, type PricingSettings, type GlassType, type HandleType, type SillType, type ShadingType, type SpacerType, type TrimType,
 } from '../lib/costing'
+import { nameIn, descIn, colorIn, type Lang } from '../lib/i18nNames'
 import { cn } from '../lib/cn'
 import Select from '../components/ui/Select'
 import AppLogo from '../components/ui/AppLogo'
@@ -258,12 +259,18 @@ export const isUsable = (d: ConfigData | null): d is ConfigData => !!d && (!!d.t
 /** a sill, shading or insect screen of a window, priced on its own (like a sub-position on the quote) */
 export interface ConfiguredSub {
   code: string; title: string; rows: [string, string][]; unitPrice: number
+  /** the same sub-position in both languages, so an issued quote reads correctly in either one */
+  title_sl?: string; rows_sl?: [string, string][]; title_en?: string; rows_en?: [string, string][]
   /** the supplier's photo of the sill / shading, or what to draw instead (sill material / shading kind) */
   image_url?: string | null; sill?: string | null; shade?: string | null
   /** colour of the shading (hex), drawn as a swatch on the offer */
   color?: string | null
 }
-export interface ConfiguredWindow { item: ConfigItem; unitPrice: number | null; title: string; rows: [string, string][]; subs?: ConfiguredSub[] }
+export interface ConfiguredWindow {
+  item: ConfigItem; unitPrice: number | null; title: string; rows: [string, string][]; subs?: ConfiguredSub[]
+  /** the same window written out in both languages, so an issued quote can be read in either one */
+  title_sl?: string; rows_sl?: [string, string][]; title_en?: string; rows_en?: [string, string][]
+}
 
 /**
  * The configurator. mode="public": the customer's page with header, contact step and services.
@@ -301,8 +308,8 @@ function PublicLangMenu({ lang, setLang }: { lang: 'sl' | 'en'; setLang: (l: 'sl
   )
 }
 
-export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', demo = false, initialItems, onAdd, onCancel, addLabel }: {
-  data: ConfigData; slug?: string; mode?: 'public' | 'internal'; demo?: boolean; initialItems?: ConfigItem[]
+export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', demo = false, notice, initialItems, onAdd, onCancel, addLabel }: {
+  data: ConfigData; slug?: string; mode?: 'public' | 'internal'; demo?: boolean; notice?: React.ReactNode; initialItems?: ConfigItem[]
   onAdd?: (windows: ConfiguredWindow[]) => void; onCancel?: () => void; addLabel?: string
 }) {
   const { lang: appLang } = useLanguage()
@@ -315,7 +322,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     return saved === 'en' || saved === 'sl' ? saved : langCfg.lang
   })
   const lang = mode === 'internal' ? appLang : publicLang
-  const T = mode === 'internal' ? { ...TXT[lang], ...INTERNAL_TXT[lang] } : TXT[lang]
+  const txtFor = (lg: Lang) => mode === 'internal' ? { ...TXT[lg], ...INTERNAL_TXT[lg] } : TXT[lg]
+  const T = txtFor(lang)
   // wood always has its natural colour first (no surcharge, the default); the other profiles do not
   const data = useMemo<ConfigData>(() => {
     const cat = rawData.builder?.colors
@@ -450,6 +458,18 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     const win = costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, glassId: glassList[0]?.id ?? it.glass, handleId: handleList[0]?.id ?? it.handle, spacerId: spacerList[0]?.id ?? it.spacer })
     return Math.round((Math.max(Number(sy.min_price ?? 0), win.price) + (c.price - win.price)) * 100) / 100
   }
+  /** the price of the taller profile under the shutter box: part of the window, not of the shading */
+  function adapterOf(it: ConfigItem): number {
+    if (!data || !bPricing || !it.spec || !it.width || !it.height || !it.shading?.shade) return 0
+    const sy = data.systems.find(x => x.id === it.system_id)
+    if (!sy) return 0
+    const prof = {
+      frame_m: Number(sy.frame_m ?? 0), sash_m: Number(sy.sash_m ?? 0), mullion_m: Number(sy.mullion_m ?? 0), bead_m: Number(sy.bead_m ?? 0),
+      frame_w: sy.frame_w, sash_w: sy.sash_w, mullion_w: sy.mullion_w, overlap_mm: sy.overlap_mm ?? undefined,
+    }
+    const colorPct = colorPctOf(data.builder?.colors?.[sy.material], it.colors?.out, it.colors?.in)
+    return adapterSale(costWindow(specToLayout(it.spec), it.width, it.height, prof, bPricing, { colorPct, shadeId: it.shading.shade }), bPricing)
+  }
 
   function defaultItem(d: ConfigData, typeId?: string): ConfigItem {
     const b = d.builder
@@ -554,7 +574,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     // sizes in cm → mm, so services per piece / metre still work for roof windows
     update({ roof: { ...next, model: m.id, size: sz?.id ?? '' }, spec: null, type_id: '', width: sz ? sz.w * 10 : null, height: sz ? sz.h * 10 : null, option_ids: [] })
   }
-  const specName = (sp: WindowSpec) => (sp.kind === 'sliding' ? T.slidingWindow : sp.kind === 'door' ? T.nDoor(sp.sashes) : sp.kind === 'wall' ? T.nWall(sp.sashes) : T.nSash(sp.sashes))
+  const specNameIn = (sp: WindowSpec, lg: Lang) => { const X = txtFor(lg); return sp.kind === 'sliding' ? X.slidingWindow : sp.kind === 'door' ? X.nDoor(sp.sashes) : sp.kind === 'wall' ? X.nWall(sp.sashes) : X.nSash(sp.sashes) }
+  const specName = (sp: WindowSpec) => specNameIn(sp, lang)
   /** keep the chosen profile when it serves the new product, otherwise the first one that does */
   const sysFor = (kind: WindowSpec['kind']) => {
     const ok = data!.systems.filter(x => profileServes(x.applies_to, productGroupOf(kind)))
@@ -680,21 +701,22 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     const vat = totals.vatRate
     const lines: any[] = []
     for (const x of items) {
-      const d = describe(x), sp = split(x)
+      const d = describeBoth(x)
       const uid = Math.random().toString(36).slice(2, 10)
-      lines.push({ room: x.label || null, name: d.title, description: d.rows.filter(([l]) => l !== '').slice(0, 2).map(([, v]) => v).join(' · ') || null,
-        unit: 'pcs', quantity: x.quantity, unit_price: sp.unitPrice ?? 0, discount_pct: 0, vat_rate: vat,
-        config: { kind: 'window', uid, item: x, title: d.title, rows: d.rows, template: data.types.find(t => t.id === x.type_id)?.template ?? null,
+      const sum = (rs: [string, string][]) => rs.filter(([l]) => l !== '').slice(0, 2).map(([, v]) => v).join(' · ') || null
+      lines.push({ room: x.label || null, name: d.title, name_en: d.title_en, description: sum(d.rows), description_en: sum(d.rows_en ?? d.rows),
+        unit: 'pcs', quantity: x.quantity, unit_price: d.unitPrice ?? 0, discount_pct: 0, vat_rate: vat,
+        config: { kind: 'window', uid, item: x, title: d.title_sl, rows: d.rows_sl, title_en: d.title_en, rows_en: d.rows_en, template: data.types.find(t => t.id === x.type_id)?.template ?? null,
           box_mm: shadeBoxH(shadeList.find(y => y.id === x.shading?.shade)) } })
-      for (const sb of sp.subs) lines.push({ room: x.label || null, name: sb.title, description: sb.rows.map(([k, v]) => `${k}: ${v}`).join(' · '),
+      for (const sb of d.subs ?? []) lines.push({ room: x.label || null, name: sb.title, name_en: sb.title_en, description: sb.rows.map(([k, v]) => `${k}: ${v}`).join(' · '), description_en: (sb.rows_en ?? sb.rows).map(([k, v]) => `${k}: ${v}`).join(' · '),
         unit: 'pcs', quantity: x.quantity, unit_price: sb.unitPrice, discount_pct: 0, vat_rate: vat,
-        config: { kind: 'sub', parent: uid, code: sb.code, title: sb.title, rows: sb.rows, image_url: sb.image_url ?? null, sill: sb.sill ?? null, shade: sb.shade ?? null, color: sb.color ?? null } })
+        config: { kind: 'sub', parent: uid, code: sb.code, title: sb.title_sl, rows: sb.rows_sl, title_en: sb.title_en, rows_en: sb.rows_en, image_url: sb.image_url ?? null, sill: sb.sill ?? null, shade: sb.shade ?? null, color: sb.color ?? null } })
     }
     for (const r of serviceRows) {
       const o = r.option
       const unit = Number(o.price_piece ?? 0) > 0 || (o.per_item && o.per_item !== 'window') ? 'pcs'
         : o.pricing === 'piece' || o.pricing === 'flat' ? 'pcs' : o.pricing === 'm2' ? 'm2' : o.pricing === 'perimeter' || o.pricing === 'width' ? 'm' : 'lump'
-      lines.push({ room: null, name: o.name, description: o.description ?? null, unit, quantity: r.qty, unit_price: r.unitPrice, discount_pct: 0, vat_rate: vat,
+      lines.push({ room: null, name: nameIn(o, 'sl'), name_en: nameIn(o, 'en'), description: descIn(o, 'sl') || null, description_en: descIn(o, 'en') || null, unit, quantity: r.qty, unit_price: r.unitPrice, discount_pct: 0, vat_rate: vat,
         config: { kind: 'service', option_id: o.id } })
     }
     return lines
@@ -712,67 +734,73 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     } as any, {
       name: contact.customer_type === 'company' && contact.company_name.trim() ? contact.company_name.trim() : person, vat_number: contact.customer_type === 'company' ? contact.vat_number || null : null,
       address: site || null,
-    } as any, co as any, lines, (co as { seller?: ConfigData['company']['seller'] }).seller ?? data.company.seller ?? null)
+    } as any, co as any, lines, (co as { seller?: ConfigData['company']['seller'] }).seller ?? data.company.seller ?? null, TXT.en.pdfNote)
   }
   async function downloadOffer(snap: any, number: string) {
-    const { downloadOfferPdf } = await import('../components/OfferPdfPreview')
-    await downloadOfferPdf(snap, lang, `Ponudba_${number}.pdf`)
+    const { downloadOfferPdf, offerPdfName } = await import('../components/OfferPdfPreview')
+    await downloadOfferPdf(snap, lang, offerPdfName(number, lang))
   }
 
   /** title + every choice of a window in words, in the order of the configurator */
   /** full = the review: also says what was NOT chosen (sills, shading, screen) and which work is included */
-  function describe(x: ConfigItem, full = false): { title: string; rows: [string, string][] } {
+  function describe(x: ConfigItem, full = false, lng: Lang = lang): { title: string; rows: [string, string][] } {
+    const T = txtFor(lng)
+    const L = WL[lng]
+    const sloven = lng === 'sl'
     const rows: [string, string][] = []
     const add = (l: string, v: string | null | undefined) => { if (v) rows.push([l, v]) }
+    // the natural wood colour is not in the price list: it is added by the configurator, so it is named here
+    const colName = (c?: { id: string; name: string; name_en?: string }) => !c ? null : c.id === NATURAL_WOOD_ID ? TXT[lng].naturalWood : nameIn(c, lng)
     if (x.roof) {
       const m = roofCat?.models.find(mm => mm.id === x.roof!.model)
       const v = m?.variants?.find(vv => vv.id === x.roof!.variant)
       const fl = roofCat?.flashings.find(ff => ff.id === x.roof!.flashing)
-      add(T.roofModelTitle, [m?.brand, m?.name].filter(Boolean).join(' '))
+      add(T.roofModelTitle, [m?.brand, m ? nameIn(m, lng) : ''].filter(Boolean).join(' '))
       add(T.roofOpeningLabel, m ? (m.opening === 'top' ? T.roofTop : T.roofCenter) : null)
-      add(T.roofVariant, v?.name)
+      add(T.roofVariant, v ? nameIn(v, lng) : null)
       add(T.roofSize, `${(x.width ?? 0) / 10} × ${(x.height ?? 0) / 10} cm`)
-      add(T.roofFlashing, fl?.name ?? T.none)
+      add(T.roofFlashing, fl ? nameIn(fl, lng) : T.none)
       add(T.room, x.label)
-      return { title: `${T.roofWindow}${m ? ` ${[m.brand, m.name].filter(Boolean).join(' ')}` : ''}`, rows }
+      return { title: `${T.roofWindow}${m ? ` ${[m.brand, nameIn(m, lng)].filter(Boolean).join(' ')}` : ''}`, rows }
     }
     const t = data.types.find(tt => tt.id === x.type_id)
     const sy = data.systems.find(ss => ss.id === x.system_id)
-    add(T.step2, sy ? (sy.material && sy.name.trim().toLowerCase() !== L.materials[sy.material].toLowerCase() ? `${sy.name} (${L.materials[sy.material]})` : sy.name) : null)
-    if (sy?.description) add(lang === 'sl' ? 'Opis profila' : 'Profile details', sy.description)
+    const syName = sy ? nameIn(sy, lng) : ''
+    add(T.step2, sy ? (sy.material && syName.trim().toLowerCase() !== L.materials[sy.material].toLowerCase() ? `${syName} (${L.materials[sy.material]})` : syName) : null)
+    if (sy && descIn(sy, lng)) add(sloven ? 'Opis profila' : 'Profile details', descIn(sy, lng))
     add(T.sizeTitle, `${x.width} × ${x.height} mm`)
     if (x.spec) {
       // every sash: how it opens and on which side it is hinged, left to right
       const op = (f: { opening?: string; hinge?: string | null }) => {
-        const o = (lang === 'sl' ? OPEN_SL : OPEN_EN)[f.opening as string] ?? ''
-        const h = f.opening === 'fixed' || f.opening === 'tilt' || !f.hinge ? '' : lang === 'sl' ? (f.hinge === 'left' ? ', nasadila na levi' : ', nasadila na desni') : (f.hinge === 'left' ? ', hinged left' : ', hinged right')
+        const o = (sloven ? OPEN_SL : OPEN_EN)[f.opening as string] ?? ''
+        const h = f.opening === 'fixed' || f.opening === 'tilt' || !f.hinge ? '' : sloven ? (f.hinge === 'left' ? ', nasadila na levi' : ', nasadila na desni') : (f.hinge === 'left' ? ', hinged left' : ', hinged right')
         return o + h
       }
       const parts = [
-        ...(x.spec.top !== 'none' ? [`${lang === 'sl' ? 'nadsvetloba' : 'top light'}: ${x.spec.topFields.map(op).join(' | ')}`] : []),
+        ...(x.spec.top !== 'none' ? [`${sloven ? 'nadsvetloba' : 'top light'}: ${x.spec.topFields.map(op).join(' | ')}`] : []),
         x.spec.main.map(op).join(' | '),
-        ...(x.spec.bottom !== 'none' ? [`${lang === 'sl' ? 'spodnje polje' : 'bottom panel'}: ${x.spec.bottomFields.map(op).join(' | ')}`] : []),
+        ...(x.spec.bottom !== 'none' ? [`${sloven ? 'spodnje polje' : 'bottom panel'}: ${x.spec.bottomFields.map(op).join(' | ')}`] : []),
       ]
-      add(lang === 'sl' ? 'Odpiranje' : 'Opening', parts.join(' · '))
+      add(sloven ? 'Odpiranje' : 'Opening', parts.join(' · '))
       const list = sy ? data.builder?.colors?.[sy.material] ?? [] : []
       const out = list.find(c => c.id === x.colors?.out) ?? list[0], inn = list.find(c => c.id === x.colors?.in) ?? list[0]
-      if (out || inn) add(T.colorTitle, `${T.colorOut}: ${out?.name ?? '—'} · ${T.colorIn}: ${inn?.name ?? '—'}`)
+      if (out || inn) add(T.colorTitle, `${T.colorOut}: ${colName(out) ?? '—'} · ${T.colorIn}: ${colName(inn) ?? '—'}`)
       const g = glassList.find(gg => gg.id === x.glass) ?? glassList[0]
-      add(T.glassTitle, g ? [g.name, g.ug != null ? `Ug ${Number(g.ug).toFixed(1).replace('.', ',')} W/m²K` : null, g.description || null].filter(Boolean).join(', ') : null)
+      add(T.glassTitle, g ? [nameIn(g, lng), g.ug != null ? `Ug ${Number(g.ug).toFixed(1).replace('.', sloven ? ',' : '.')} W/m²K` : null, descIn(g, lng) || null].filter(Boolean).join(', ') : null)
       const h = handleList.find(hh => hh.id === x.handle) ?? handleList[0]
-      add(T.handleTitle, h ? `${h.name}${h.lockable ? ` · ${T.lockable}` : ''}` : null)
+      add(T.handleTitle, h ? `${nameIn(h, lng)}${h.lockable ? ` · ${T.lockable}` : ''}` : null)
       const spc = spacerList.find(y => y.id === x.spacer) ?? spacerList[0]
-      if (spc) add(T.spacerTitle, spc.color ? `${spc.name}, ${T.colorWord} ${spc.color}` : spc.name)
-      { const tn = trimList.find(y => y.id === trimFor(x))?.name; if (tn || (internal && trimList.length)) add(T.trimTitle, tn ?? T.none) }
+      if (spc) add(T.spacerTitle, colorIn(spc, lng) ? `${nameIn(spc, lng)}, ${T.colorWord} ${colorIn(spc, lng)}` : nameIn(spc, lng))
+      { const tm = trimList.find(y => y.id === trimFor(x)); if (tm || (internal && trimList.length)) add(T.trimTitle, tm ? nameIn(tm, lng) : T.none) }
       if (x.vent) add(T.ventTitle, T.ventYesDesc)
-      if (!full) { if (x.shading?.shade) add(T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lang)) }
+      if (!full) { if (x.shading?.shade) add(T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lng)) }
       if (full) {
-        const nameOf = (list: { id: string; name: string }[], id?: string | null) => list.find(y => y.id === id)?.name
+        const nameOf = (list: { id: string; name: string; name_en?: string }[], id?: string | null) => { const y = list.find(z => z.id === id); return y ? nameIn(y, lng) : undefined }
         if (sillList.some(y => y.side === 'outer')) add(T.sillOut, nameOf(sillList, x.sills?.out) ?? T.none)
         if (sillList.some(y => y.side === 'inner')) add(T.sillIn, nameOf(sillList, x.sills?.in) ?? T.none)
         if (shadeList.some(y => y.kind === 'shade')) add(T.shadeLabel, nameOf(shadeList, x.shading?.shade) ?? T.none)
         // the colour belongs to the shading, so it comes right after it
-        if (x.shading?.shade) add(T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lang))
+        if (x.shading?.shade) add(T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lng))
         // the fitter needs the side of the strap and the shape of the box as much as the customer does
         const sh = shadeList.find(y => y.id === x.shading?.shade)
         if (sh?.strap) add(T.strapTitle, (x.shading?.strap ?? (x.spec?.main ?? []).find(m => m.hinge)?.hinge ?? 'right') === 'left' ? T.strapLeft : T.strapRight)
@@ -780,27 +808,29 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
         if (shadeList.some(y => y.kind === 'screen')) add(T.screenLabel, nameOf(shadeList, x.shading?.screen) ?? T.none)
       }
     } else if (t && hasHingeChoice(t.template)) add(T.hinge, L.hinge[x.hinge])
-    const extras = data.options.filter(o => x.option_ids.includes(o.id) && !isService(o)).map(o => o.name)
+    const extras = data.options.filter(o => x.option_ids.includes(o.id) && !isService(o)).map(o => nameIn(o, lng))
     add(T.step4, extras.join(', '))
     if (full && !internal) {
       // installation and removal are chosen once for the whole enquiry: say plainly whether they are in
       for (const g of ['installation', 'removal'] as const) {
         const offered = data.options.filter(o => o.group_key === g)
-        if (offered.length) add(L.groups[g], offered.filter(o => services.includes(o.id)).map(o => o.name).join(', ') || T.notIncluded)
+        if (offered.length) add(L.groups[g], offered.filter(o => services.includes(o.id)).map(o => nameIn(o, lng)).join(', ') || T.notIncluded)
       }
     }
     add(T.room, x.label)
-    return { title: x.spec ? specName(x.spec) : t?.name ?? '', rows }
+    return { title: x.spec ? specNameIn(x.spec, lng) : t ? nameIn(t, lng) : '', rows }
   }
   /** the window without its sills / shading / screens, and each of them as its own priced sub-position:
    *  added one after another, so window + sub-positions add up to exactly the configurator's price */
-  function split(x: ConfigItem): { unitPrice: number | null; subs: ConfiguredSub[] } {
+  function split(x: ConfigItem, lng: Lang = lang): { unitPrice: number | null; subs: ConfiguredSub[] } {
+    const T = txtFor(lng)
     if (!x.spec) return { unitPrice: priceOf(x), subs: [] }
     const pick = { sIn: null as string | null, sOut: null as string | null, shade: null as string | null, screen: null as string | null }
     const at = () => priceOf({ ...x, sills: { in: pick.sIn, out: pick.sOut, inDepth: x.sills?.inDepth, outDepth: x.sills?.outDepth }, shading: { shade: pick.shade, screen: pick.screen } })
     const base = at()
     if (base == null) return { unitPrice: priceOf(x), subs: [] }
     let prev = base
+    let moved = 0
     const subs: ConfiguredSub[] = []
     const size = `${x.width} × ${x.height} mm`
     // a sill's length (window width + overhang) and its width, as they are calculated
@@ -810,11 +840,11 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
       const sc = sillCost(bPricing, sl, y.width ?? 0, side === 'inner' ? y.sills?.inDepth : y.sills?.outDepth)
       return [[T.subLength, `${sc.len} mm`], ...(sc.depth ? [[T.subDepth, `${sc.depth} mm`] as [string, string]] : [])]
     }
-    type Found = { name: string; description?: string; image_url?: string | null; material?: string; icon?: string }
+    type Found = { name: string; name_en?: string; description?: string; description_en?: string; image_url?: string | null; material?: string; icon?: string }
     const steps: [keyof typeof pick, string | null | undefined, string, string, (id: string) => Found | undefined, [string, string][]][] = [
       ['sIn', x.sills?.in, 'P1', T.sillIn, id => sillList.find(s => s.id === id), sillRows(x, 'inner')],
       ['sOut', x.sills?.out, 'P2', T.sillOut, id => sillList.find(s => s.id === id), sillRows(x, 'outer')],
-      ['shade', x.shading?.shade, 'S', T.shadeLabel, id => shadeList.find(s => s.id === id), [[T.subSize, size], [T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lang)]]],
+      ['shade', x.shading?.shade, 'S', T.shadeLabel, id => shadeList.find(s => s.id === id), [[T.subSize, size], [T.shadeColor, shadeColorName(shadeColorOf(shadeColors, x.shading?.color), lng)]]],
       ['screen', x.shading?.screen, 'K', T.screenLabel, id => shadeList.find(s => s.id === id), [[T.subSize, size]]],
     ]
     for (const [k, id, code, kind, find, rows] of steps) {
@@ -823,18 +853,39 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
       const p = at() ?? prev
       const o = find(id)
       const isSill = k === 'sIn' || k === 'sOut'
+      const keep = k === 'shade' ? adapterOf(x) : 0
+      moved += keep
+      const desc = descIn(o, lng)
       subs.push({
-        code, title: o?.name ?? kind, rows: [[T.subKind, kind], ...rows, ...(o?.description ? [[T.subDesc, o.description] as [string, string]] : [])],
-        unitPrice: Math.round((p - prev) * 100) / 100,
+        code, title: o ? nameIn(o, lng) : kind, rows: [[T.subKind, kind], ...rows, ...(desc ? [[T.subDesc, desc] as [string, string]] : [])],
+        unitPrice: Math.round((p - prev - keep) * 100) / 100,
         image_url: o?.image_url ?? null, sill: isSill ? o?.material ?? null : null, shade: isSill ? null : o?.icon ?? (k === 'screen' ? 'screen_fixed' : 'roller'),
         color: k === 'shade' ? shadeColorOf(shadeColors, x.shading?.color).hex : null,
       })
       prev = p
     }
-    return { unitPrice: base, subs }
+    return { unitPrice: Math.round((base + moved) * 100) / 100, subs }
   }
   function handBack() {
-    onAdd?.(items.map(x => ({ item: x, ...split(x), ...describe(x) })))
+    onAdd?.(items.map(x => ({ item: x, ...describeBoth(x) })))
+  }
+
+  /**
+   * A window written out in BOTH languages at once. The quote freezes what it is given, so without this an
+   * English quote issued from a Slovenian session would keep Slovenian window names for ever.
+   * Prices do not depend on the language, so they are taken from one pass.
+   */
+  function describeBoth(x: ConfigItem): Omit<ConfiguredWindow, 'item'> {
+    const dSl = describe(x, false, 'sl'), dEn = describe(x, false, 'en')
+    const sSl = split(x, 'sl'), sEn = split(x, 'en')
+    const en = lang === 'en'
+    const subs: ConfiguredSub[] = sSl.subs.map((s, i) => {
+      const o = sEn.subs[i]
+      const title_en = o?.title ?? s.title, rows_en = o?.rows ?? s.rows
+      return { ...s, title: en ? title_en : s.title, rows: en ? rows_en : s.rows, title_sl: s.title, rows_sl: s.rows, title_en, rows_en }
+    })
+    const cur = en ? dEn : dSl
+    return { unitPrice: sSl.unitPrice, subs, title: cur.title, rows: cur.rows, title_sl: dSl.title, rows_sl: dSl.rows, title_en: dEn.title, rows_en: dEn.rows }
   }
 
   const p = priceOf(it)
@@ -872,8 +923,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     ...(!roofSel ? ['profile'] : []),
     // outside and inside are steps of their own, so nobody mixes them up
     ...(colorList.length >= 2 ? ['colorOut', 'colorIn'] : []),
-    ...(spec && (glassList.length > 1 || spacerList.length > 1) ? ['glass'] : []),
-    ...(spec && (handleList.length > 1 || tiltSashes > 0) ? ['handle'] : []),
+    ...(spec && (glassList.length > 1 || (internal && spacerList.length > 1)) ? ['glass'] : []),
+    ...(spec && (handleList.length > 1 || (internal && tiltSashes > 0)) ? ['handle'] : []),
     ...(spec && sillList.some(x => x.side === 'outer') ? ['sillOut'] : []),
     ...(spec && sillList.some(x => x.side === 'inner') ? ['sillIn'] : []),
     ...(internal && spec && trimList.length > 0 ? ['trim'] : []),
@@ -1029,10 +1080,11 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
             onClick={() => { if (stage === 'review' || stage === 'contact') { setStage('config'); window.scrollTo({ top: 0 }) } }}>
             {/* only the supplier's logo; without a logo its name stands in */}
             {demo
-              ? <Link to="/" aria-label="Fenestio" onClick={e => e.stopPropagation()} className="hover:opacity-80 transition-opacity"><AppLogo size="md" /></Link>
+              ? <><Link to="/" aria-label="Fenestio" onClick={e => e.stopPropagation()} className="hover:opacity-80 transition-opacity"><AppLogo size="md" /></Link>
+                  <span className="inline-flex items-center h-6 px-2 rounded-md bg-[#f1f1f1] text-xs font-semibold text-[#5e5e5e]">Demo</span></>
               : data.company.logo_url
               ? <img src={data.company.logo_url} alt={data.company.name} className={cn('w-auto object-contain object-left', data.company.logo_size === 'l' ? 'h-16 sm:h-20 max-w-[240px] sm:max-w-[420px]' : data.company.logo_size === 's' ? 'h-7 sm:h-7 max-w-[120px] sm:max-w-[160px]' : 'h-11 sm:h-12 max-w-[180px] sm:max-w-[280px]')} />
-              : <AppLogo size={data.company.logo_size === 'l' ? 'lg' : data.company.logo_size === 's' ? 'sm' : 'md'} />}
+              : <AppLogo name={data.company.name} size={data.company.logo_size === 'l' ? 'lg' : data.company.logo_size === 's' ? 'sm' : 'md'} />}
           </div>
           {/* contact as buttons (on a phone only the icons), then the language */}
           <div className="flex items-center gap-2">
@@ -1081,11 +1133,12 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
           </div>
         </div>
       ) : (
-        <div className={cn('w-full px-4 sm:px-6 lg:px-8 py-6 grid lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start', 'max-w-[1480px] mx-auto')}>
+        <div className={cn('w-full px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start', 'max-w-[1480px] mx-auto')}>
           {/* The order at a glance (wide screens): the windows, one line of services, the final price */}
 
           {/* Main column */}
           <div className="flex flex-col gap-4 min-w-0">
+            {notice && <div className="rounded-xl border border-gray-200 bg-[#fbfbfb] px-4 py-3 text-[13.5px] leading-[1.6] font-medium text-gray-900">{notice}</div>}
             {stage === 'config' && !internal && data.company.intro && <p className="text-sm leading-6 text-[#5e5e5e] whitespace-pre-line">{data.company.intro}</p>}
 
             {stage === 'config' ? <>
@@ -1375,8 +1428,9 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                 </div>
               </Sub>}
 
-              {/* spacer between the panes: the first one is included in the price */}
-              {spec && spacerList.length > 1 && <Sub>
+              {/* spacer between the panes: the first one is included in the price.
+                  Only inside the app: on the public page the customer gets the included one without being asked */}
+              {internal && spec && spacerList.length > 1 && <Sub>
                 <SubHead title={T.spacerTitle} hint={T.spacerHint} />
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   {spacerList.map((x, i) => {
@@ -1424,7 +1478,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                   })}
                 </div>
               </Sub>}
-              {spec && tiltSashes > 0 && <Sub>
+              {/* micro-ventilation: a technical detail of the fitting, asked only inside the app */}
+              {internal && spec && tiltSashes > 0 && <Sub>
                 <SubHead title={T.ventTitle} hint={T.ventHint} />
                 <PickCards accent={accent} value={it.vent ? 'yes' : 'no'} onPick={k => update({ vent: k === 'yes' })}
                   options={(['no', 'yes'] as const).map(k => {
@@ -1563,7 +1618,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                       })}
                     </div>
                   </div>}
-                  {shadeSel?.strap && <div>
+                  {/* the side of the pull strap: by default opposite the handle, changed only inside the app */}
+                  {internal && shadeSel?.strap && <div>
                     <SubHead title={T.strapTitle} hint={T.strapHint} />
                     <PickCards accent={accent} value={strapSide} onPick={k => update({ shading: { ...(it.shading ?? {}), strap: k as 'left' | 'right' } })}
                       options={[
@@ -1652,7 +1708,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                   const t = data.types.find(tt => tt.id === x.type_id)
                   const xp = priceOf(x)
                   return <div key={x.key} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-[160px_minmax(0,1fr)] gap-6 items-start">
-                    <div className="flex items-center justify-center rounded-xl bg-[#f7f8fa] h-[200px]">
+                    <div className="flex items-center justify-center rounded-xl bg-[#f7f8fa] h-[150px] sm:h-[200px]">
                       {x.roof ? <RoofWindowDrawing size={120} photo /> : x.spec ? <SpecDrawing spec={x.spec} width={x.width ?? 0} height={x.height ?? 0} size={140} showDims photo extras={{ boxMm: shadeBoxH(shadeList.find(y => y.id === x.shading?.shade)), boxOnly: true, boxBevel: x.shading?.box === 'bevel' }} /> : t && <WindowDrawing template={t.template} width={x.width ?? 0} height={x.height ?? 0} hinge={x.hinge} size={140} showDims />}
                     </div>
                     <div className="min-w-0 flex flex-col">
@@ -1681,7 +1737,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                         const rows = (x.spec && !x.roof ? d.rows.filter(([k]) => !picked.has(k)) : d.rows).filter(([k]) => !once.has(k))
                         const without = x.spec && !x.roof ? d.rows.filter(([k, v]) => picked.has(k) && v === T.none).map(([k]) => k) : []
                         return <>
-                          <div className="mt-3 flex items-start justify-between gap-4">
+                          <div className="mt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-start justify-between gap-2 sm:gap-4">
                           <dl className="grid grid-cols-[minmax(96px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm flex-1 min-w-0">
                             {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-[#5e5e5e]">{k}</dt><dd className="font-medium text-gray-900">{v}</dd></div>)}
                             {x.sashWidths && <div className="contents"><dt className="text-[#5e5e5e]">{T.sashWidths}</dt><dd className="font-medium text-gray-900">{x.sashWidths.map(w => `${w} mm`).join(' · ')}</dd></div>}
@@ -1789,7 +1845,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
           </div>
 
           {/* Summary column */}
-          <aside className="lg:sticky lg:top-[100px] space-y-3">
+          <aside className="min-w-0 lg:sticky lg:top-[100px] space-y-3">
             {stage === 'config' && <div className="bg-white border border-gray-200 rounded-xl p-5">
               <div className="flex justify-center py-2 overflow-hidden">
                 {roofSel ? <RoofWindowDrawing size={internal ? 200 : 270} opening={roofModel?.opening} photo />

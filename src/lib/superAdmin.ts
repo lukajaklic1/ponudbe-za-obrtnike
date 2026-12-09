@@ -1,0 +1,132 @@
+/** What the super admin panel reads. The shapes mirror the SECURITY DEFINER functions in the database. */
+
+export interface AdminCompany {
+  id: string
+  name: string
+  created_at: string
+  is_active: boolean
+  email: string | null
+  phone: string | null
+  plan: string
+  plan_status: string
+  plan_until: string | null
+  plan_note: string | null
+  plan_price: number | null
+  plan_period: string
+  users: number
+  quotes: number
+  quote_value: number
+  web_quotes: number
+  enquiries: number
+  last_quote_at: string | null
+  last_activity: string
+  last_sign_in: string | null
+  published: boolean
+  onboarding_done: boolean
+  invoiced: number
+  paid: number
+  overdue: number
+}
+
+/** One invoice Fenestio issued to a company. Written elsewhere, recorded here. */
+export interface Invoice {
+  id: string
+  company_id: string
+  company_name: string
+  number: string
+  status: string
+  issued_at: string
+  due_at: string
+  sent_at: string | null
+  paid_at: string | null
+  period_from: string | null
+  period_to: string | null
+  amount_net: number
+  vat_rate: number
+  amount_gross: number
+  paid_amount: number | null
+  note: string | null
+}
+
+export interface Billing {
+  days: number
+  mrr: number; arr: number; paying: number; no_price: number
+  invoiced: number; prev_invoiced: number; paid: number; prev_paid: number
+  open_amount: number; open_count: number
+  overdue_amount: number; overdue_count: number
+  paid_total: number
+  avg_days_to_pay: number | null
+  months: { month: string; invoiced: number; paid: number }[]
+}
+
+export const INVOICE_STATUS: Record<string, { label: string; style: React.CSSProperties }> = {
+  issued:    { label: 'Izdan',      style: { backgroundColor: '#f0eafd', color: '#6b3fc4' } },
+  sent:      { label: 'Poslan',     style: { backgroundColor: '#fef3cd', color: '#8a6100' } },
+  paid:      { label: 'Plačan',     style: { backgroundColor: '#dbfce7', color: '#267a47' } },
+  cancelled: { label: 'Storniran',  style: { backgroundColor: '#eeeff1', color: '#52525b' } },
+  overdue:   { label: 'Zapadel',    style: { backgroundColor: '#feeee1', color: '#9e3f00' } },
+}
+
+/** Overdue is not a status anybody sets: it is what an unpaid invoice becomes when its date passes. */
+export function invoiceState(i: { status: string; due_at: string }): string {
+  if ((i.status === 'issued' || i.status === 'sent') && Date.parse(i.due_at) < Date.now() - 86400000) return 'overdue'
+  return i.status
+}
+
+export interface MonthRow { month: string; companies: number; users: number; quotes: number }
+
+export interface Overview {
+  days: number
+  companies: number; companies_active: number; companies_paying: number
+  companies_trial: number; companies_past_due: number; companies_cancelled: number
+  users: number; quotes: number; quote_value: number; web_quotes: number; published: number
+  new_companies: number; new_users: number; new_quotes: number; new_quote_value: number; active_companies: number
+  prev_companies: number; prev_users: number; prev_quotes: number; prev_quote_value: number; prev_active_companies: number
+  months: MonthRow[]
+}
+
+export interface AuditRow {
+  id: string
+  actor_email: string | null
+  action: string
+  company_id: string | null
+  company_name: string | null
+  detail: Record<string, unknown> | null
+  created_at: string
+}
+
+/** Every action the panel writes down, in the words the log shows. */
+export const AUDIT_ACTIONS: Record<string, string> = {
+  invoice_new: 'Nov račun',
+  invoice_edit: 'Račun spremenjen',
+  invoice_sent: 'Račun poslan',
+  invoice_paid: 'Račun plačan',
+  invoice_issued: 'Račun znova izdan',
+  invoice_cancelled: 'Račun storniran',
+  invoice_delete: 'Račun izbrisan',
+  enter_company: 'Vstop v podjetje',
+  leave_company: 'Izhod iz podjetja',
+  set_plan: 'Sprememba naročnine',
+  company_on: 'Podjetje aktivirano',
+  company_off: 'Podjetje deaktivirano',
+  user_on: 'Uporabnik aktiviran',
+  user_off: 'Uporabnik deaktiviran',
+  export: 'Izvoz podatkov',
+}
+
+export const num = (n: number) => (Number(n) || 0).toLocaleString('sl-SI')
+export const money = (n: number) =>
+  (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+export const day = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('sl-SI') : '—')
+export const dayTime = (s: string | null | undefined) =>
+  s ? new Date(s).toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
+
+/** How a number moved against the period before it; null when there is nothing to compare with. */
+export function delta(now: number, before: number): { pct: number; up: boolean } | null {
+  if (!before) return now ? { pct: 100, up: true } : null
+  const pct = Math.round(((now - before) / before) * 100)
+  if (pct === 0) return null
+  return { pct: Math.abs(pct), up: pct > 0 }
+}
+
+export const PERIODS: [number, string][] = [[7, '7 dni'], [30, '30 dni'], [90, '90 dni'], [365, 'leto']]

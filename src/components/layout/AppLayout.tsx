@@ -1,10 +1,12 @@
 import { useState, useEffect, createContext, useContext } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { Menu } from 'lucide-react'
+import { Menu, Eye, X, Lock, AlertTriangle } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import { useCompany } from '../../hooks/useCompany'
 import { onboardingOf, needsCfgSetup } from '../../pages/OnboardingPage'
+import { adminViewId, leaveCompany } from '../../lib/adminView'
+import { planBlocked, daysLeft } from '../../lib/plans'
 import Sidebar from './Sidebar'
 import AppLogo from '../ui/AppLogo'
 
@@ -16,8 +18,8 @@ const SidebarContext = createContext<SidebarContextValue>({ collapsed: false, to
 export const useSidebarCollapse = () => useContext(SidebarContext)
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { session, loading, isPasswordRecovery } = useAuth()
-  const { company, loading: companyLoading } = useCompany()
+  const { session, loading, isPasswordRecovery, signOut } = useAuth()
+  const { company, loading: companyLoading, readOnly } = useCompany()
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -41,10 +43,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!session || isPasswordRecovery) return <Navigate to={isPasswordRecovery ? '/reset-password' : '/'} replace />
 
-  if (isSuperAdmin) return <Navigate to="/super-admin" replace />
+  // the super admin's own place is the panel - unless they opened a company there to look around in it
+  if (isSuperAdmin && !adminViewId()) return <Navigate to="/super-admin" replace />
 
-  // a new company first goes through the guided set-up
-  if (!company || onboardingOf(company)?.done === false) return <Navigate to="/onboarding" replace />
+  // a cancelled subscription whose date has passed: the app closes, the data stays where it is
+  if (company && !readOnly && planBlocked(company)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f5f5f6] px-4">
+        <div className="max-w-[460px] w-full rounded-xl border border-[#e4e4e7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-8 text-center">
+          <div className="w-10 h-10 rounded-lg bg-[#f1f1f1] flex items-center justify-center mx-auto mb-4"><Lock className="w-5 h-5 text-[#52525b]" /></div>
+          <h1 className="text-lg font-semibold text-gray-900">Naročnina je potekla</h1>
+          <p className="text-sm text-[#5e5e5e] mt-2">Dostop do aplikacije za <span className="font-medium text-gray-900">{company.name}</span> je zaprt. Vaši podatki so shranjeni in jih ne brišemo — ko naročnino obnovite, so spet tu.</p>
+          <p className="text-sm text-[#5e5e5e] mt-3">Za obnovo se obrnite na Fenestio.</p>
+          <button onClick={() => signOut()} className="mt-6 h-9 px-4 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 transition-colors">Odjava</button>
+        </div>
+      </div>
+    )
+  }
+
+  // a new company first goes through the guided set-up (the super admin looks at what is there instead)
+  if (!company || (!readOnly && onboardingOf(company)?.done === false)) return <Navigate to="/onboarding" replace />
   // the first time, the configurator is set up step by step; afterwards its pages show everything at once
   if (needsCfgSetup(company) && ['/configurator', '/publish'].some(p => pathname === p || pathname.startsWith(p + '/'))) return <Navigate to="/setup/configurator" replace />
 
@@ -71,6 +89,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {collapsed && <div className="hidden lg:flex"><Sidebar rail /></div>}
 
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+          {/* looking into a company from the admin panel: say so on every screen, and offer the way out */}
+          {readOnly && <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-[#fef3cd] border-b border-[#f0dfa0] text-[#8a6100]">
+            <Eye className="w-4 h-4 shrink-0" />
+            <span className="text-sm font-medium truncate">Predogled podjetja <span className="font-semibold">{company.name}</span> · samo za branje</span>
+            <button type="button" onClick={() => leaveCompany()}
+              className="ml-auto shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-sm font-medium hover:bg-[#f7e7b4] transition-colors">
+              <X className="w-3.5 h-3.5" />Zapri predogled
+            </button>
+          </div>}
+          {!readOnly && company && <SubscriptionLine company={company} />}
           <header className="lg:hidden flex items-center gap-3 px-4 py-3 bg-white border-b border-gray-200 shrink-0">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -87,5 +115,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </SidebarContext.Provider>
+  )
+}
+
+/**
+ * One quiet line when the subscription needs attention: an overdue payment, or a trial about to run out.
+ * It never blocks anything — a window maker in the middle of a quote should not be stopped by an invoice.
+ */
+function SubscriptionLine({ company }: { company: { plan_status?: string; plan_until?: string | null } }) {
+  const left = daysLeft(company.plan_until)
+  const overdue = company.plan_status === 'past_due'
+  const ending = company.plan_status === 'trial' && left !== null && left <= 7
+  if (!overdue && !ending) return null
+  const text = overdue
+    ? 'Plačilo naročnine je zapadlo. Aplikacija deluje naprej, prosimo pa, da poravnate račun.'
+    : left !== null && left <= 0
+      ? 'Preizkusno obdobje je poteklo. Za nadaljevanje izberite naročnino.'
+      : `Preizkusno obdobje poteče čez ${left} dni.`
+  return (
+    <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-[#fef3cd] border-b border-[#f0dfa0] text-[#8a6100]">
+      <AlertTriangle className="w-4 h-4 shrink-0" />
+      <span className="text-sm font-medium">{text}</span>
+    </div>
   )
 }

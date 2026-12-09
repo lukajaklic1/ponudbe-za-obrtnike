@@ -6,7 +6,7 @@
 // same way as the one in the hero: one clock decides which scene is on, where the hand is and when
 // it presses, and the hand is placed from the page itself so it lands on the real thing.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Download, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react'
+import { Check, Download, ChevronLeft, ChevronRight, ChevronDown, Menu, Phone } from 'lucide-react'
 import WindowDrawing from '../WindowDrawing'
 import SpecDrawing from '../SpecDrawing'
 import { makeSpec } from '../../lib/costing'
@@ -62,6 +62,14 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   const [live, setLive] = useState(false)
   const [here, setHere] = useState(false)
   const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [narrow, setNarrow] = useState(typeof window !== 'undefined' && window.matchMedia('(max-width: 1279px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1279px)')
+    const on = () => setNarrow(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
 
   // it arrives once, and it only plays while someone can see it
   useEffect(() => {
@@ -102,7 +110,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   /** where the thing the hand is pointing at actually is, inside the surface and inside this scene */
   const spot = () => {
     const card = surface.current
-    const el = card?.querySelector<HTMLElement>(`[data-layer="${at}"] [data-t="${target}"]`)
+    const all = card ? [...card.querySelectorAll<HTMLElement>(`[data-layer="${at}"] [data-t="${target}"]`)] : []
+    const el = all.find(e => e.getBoundingClientRect().width > 0)
     if (!card || !el) return null
     const a = el.getBoundingClientRect(), b = card.getBoundingClientRect()
     return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2 }
@@ -145,12 +154,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
     return (
       <>
         <div className="flex items-baseline justify-between gap-4">
-          <h3 className="text-[20px] sm:text-[22px] tracking-[-0.015em]">{title}</h3>
-          <span className="flex items-center gap-2.5 shrink-0">
-            <span className="w-[150px] h-[4px] rounded-full overflow-hidden" style={{ backgroundColor: HAIR }}>
+          <h3 className="text-[19px] sm:text-[20px] lg:text-[22px] tracking-[-0.015em] min-w-0">{title}</h3>
+          <span className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <span className="hidden sm:block w-[150px] h-[4px] rounded-full overflow-hidden" style={{ backgroundColor: HAIR }}>
               <span className="block h-full rounded-full" style={{ width: `${(n / 15) * 100}%`, backgroundColor: INK, transition: `width 220ms ${EASE}` }} />
             </span>
-            <span className="text-[12px] whitespace-nowrap tabular-nums" style={{ color: MUTED }}>{sl ? `Korak ${n} od 15` : `Step ${n} of 15`}</span>
+            <span className="text-[12.5px] whitespace-nowrap tabular-nums" style={{ color: MUTED }}>{sl ? `Korak ${n} od 15` : `Step ${n} of 15`}</span>
           </span>
         </div>
       </>
@@ -160,7 +169,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   const rail = (openAt: number, from = openAt, scene = -1) => {
     const open_ = walk(from, openAt, scene === at)
     return (
-    <div className="hidden lg:block py-7 px-6 h-full" style={{ borderRight: `1px solid ${HAIR}`, backgroundColor: '#ffffff' }}>
+    <div className="hidden xl:block py-7 px-6 h-full" style={{ borderRight: `1px solid ${HAIR}`, backgroundColor: '#ffffff' }}>
       <p className="text-[11px] font-medium uppercase tracking-[0.12em] mb-4" style={{ color: FAINT }}>{sl ? 'Koraki' : 'Steps'}</p>
       <ol className="space-y-[11px]">
         {STEPS[lang].map((s, i) => {
@@ -182,7 +191,24 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
   }
 
   const price = (level: 1 | 2 | 3) => (
-    <div className="hidden lg:block py-7 px-7 h-full" style={{ borderLeft: `1px solid ${HAIR}`, backgroundColor: '#ffffff' }}>
+    <>
+    {/* on a phone the running price closes the step off, where a wide screen has it in a column */}
+    <div className="xl:hidden mt-auto flex items-end justify-between gap-4 px-4 pt-3 pb-4"
+      style={{ borderTop: `1px solid ${HAIR}`, backgroundColor: '#ffffff' }}>
+      <div className="min-w-0">
+        <p className="text-[11px] font-medium uppercase tracking-[0.12em]" style={{ color: FAINT }}>{sl ? 'Pozicija 1' : 'Position 1'}</p>
+        <p className="mt-1.5 text-[13px] truncate" style={{ color: MUTED }}>
+          {level === 3 ? (sl ? 'Okno · 1800 × 1400 mm · Antracit' : 'Window · 1800 × 1400 mm · Anthracite')
+            : level === 2 ? (sl ? 'Okno · dvokrilno' : 'Window · double')
+            : (sl ? 'Okno' : 'Window')}
+        </p>
+        <p className="mt-1.5 text-[23px] font-medium tabular-nums tracking-[-0.02em] leading-none">{level === 3 ? '615,16 €' : '—'}</p>
+      </div>
+      <span data-t="next" className="inline-flex h-11 items-center px-5 rounded-lg text-[14px] font-medium shrink-0 whitespace-nowrap" style={{ backgroundColor: INK, color: '#ffffff' }}>
+        {sl ? 'Naprej' : 'Next'}
+      </span>
+    </div>
+    <div className="hidden xl:block py-7 px-7 h-full" style={{ borderLeft: `1px solid ${HAIR}`, backgroundColor: '#ffffff' }}>
       <p className="text-[11px] font-medium uppercase tracking-[0.12em]" style={{ color: FAINT }}>{sl ? 'Pozicija 1' : 'Position 1'}</p>
       <div className="mt-5 space-y-2.5 text-[13px]">
         {(level === 3
@@ -205,11 +231,12 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
         </span>
       </div>
     </div>
+    </>
   )
 
   return (
     <div ref={wrap} className="app-ui overflow-hidden">
-      <div className="mx-auto" style={{ width: 'min(1508px, 86vw)' }}>
+      <div className="mx-auto w-[min(1508px,94vw)] sm:w-[min(1508px,86vw)]">
         <div className="rounded-[36px] p-2.5 sm:p-3.5"
           style={{
             backgroundColor: '#e1ebfc',
@@ -217,18 +244,18 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             transform: here ? 'none' : 'translateY(44px) scale(1.055)',
             transition: `opacity 900ms ${EASE}, transform 1400ms ${EASE}`,
           }}>
-        <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
-          style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK, aspectRatio: '2.25 / 1' }}>
+        <div ref={surface} className="relative rounded-[20px] sm:rounded-[28px] bg-white overflow-hidden select-none aspect-auto sm:aspect-[1.05/1] lg:aspect-[1.4/1] xl:aspect-[1.78/1] 2xl:aspect-[2.25/1]"
+          style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW, color: INK }}>
 
           {/* the supplier's own bar, the one constant through the whole story */}
-          <div className="relative z-10 flex items-center justify-between gap-6 px-7 sm:px-8 h-[68px]"
+          <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 h-[52px] sm:h-[68px]"
             style={{
               backgroundColor: '#ffffff',
               borderBottom: `1px solid ${HAIR}`,
               color: INK,
               transition: `background-color 700ms ${EASE}, color 700ms ${EASE}, border-color 700ms ${EASE}`,
             }}>
-            <div className="flex items-center gap-7 lg:gap-9 min-w-0">
+            <div className="flex items-center gap-7 xl:gap-9 min-w-0">
               <div className="flex items-center gap-2.5 shrink-0">
                 <svg width="23" height="23" viewBox="2.6 2.6 18.8 18.8" fill="none" aria-hidden>
                   <defs>
@@ -243,16 +270,24 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                 </svg>
                 <span className="text-[19px] font-medium tracking-[-0.035em] leading-none">vitrea</span>
               </div>
-              <nav className="hidden lg:flex items-center gap-6 text-[13.5px] font-medium whitespace-nowrap"
+              <nav className="hidden xl:flex items-center gap-6 text-[13.5px] font-medium whitespace-nowrap"
                 style={{ color: at === 0 ? INK : MUTED, opacity: at === 0 ? 1 : 0.25, transition: `opacity 700ms ${EASE}, color 700ms ${EASE}` }}>
                 {(sl ? ['Okna', 'Vrata', 'Senčila', 'Reference', 'Kontakt'] : ['Windows', 'Doors', 'Shading', 'Our work', 'Contact']).map(x => (
                   <span key={x}>{x}</span>
                 ))}
               </nav>
             </div>
+            <div className="flex sm:hidden items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? INK : MUTED, transition: `color 700ms ${EASE}` }}>
+                <Phone className="w-[13px] h-[13px]" strokeWidth={2} />041 555 XXX
+              </span>
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg" style={{ border: `1px solid ${HAIR}` }}>
+                <Menu className="w-[17px] h-[17px]" style={{ color: INK }} />
+              </span>
+            </div>
             <div className="hidden sm:flex items-center gap-3 sm:gap-5 shrink-0">
               <span className="text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? INK : MUTED, transition: `color 700ms ${EASE}` }}>041 555 XXX</span>
-              <span className="hidden lg:flex items-center gap-1.5 text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? INK : MUTED, transition: `color 700ms ${EASE}` }}>
+              <span className="hidden xl:flex items-center gap-1.5 text-[13.5px] font-medium whitespace-nowrap" style={{ color: at === 0 ? INK : MUTED, transition: `color 700ms ${EASE}` }}>
                 SL<ChevronDown className="w-3.5 h-3.5" />
               </span>
               <span className="inline-flex h-9 items-center px-4 rounded-lg text-[13.5px] font-medium whitespace-nowrap"
@@ -267,23 +302,23 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             </div>
           </div>
 
-          <div className="grid h-[calc(100%-68px)]">
+          <div className="grid h-auto sm:h-[calc(100%-68px)]">
             {/* 1 · the supplier's own page, in the supplier's own colour */}
             <Layer n={0}>
               <div className="relative h-full overflow-hidden flex flex-col" style={{ color: INK, backgroundColor: '#ffffff' }}>
 
-                <div className="relative flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] gap-10 lg:gap-10 items-start px-10 sm:px-14">
-                  <div className="min-w-0 pt-16 sm:pt-20">
+                <div className="relative flex-1 min-h-0 grid xl:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] gap-5 xl:gap-10 items-start px-5 sm:px-10 xl:px-14">
+                  <div className="min-w-0 pt-5 sm:pt-14 lg:pt-20">
                     <p className="text-[12px] font-medium uppercase tracking-[0.16em]" style={{ color: INK }}>
                       {sl ? 'Okna in vrata po meri' : 'Windows and doors made to measure'}
                     </p>
-                    <h4 className="mt-4 text-[32px] sm:text-[44px] leading-[1.04] tracking-[-0.03em] max-w-[15ch]" style={{ color: INK, fontWeight: 450 }}>
+                    <h4 className="mt-3 sm:mt-4 text-[27px] sm:text-[32px] lg:text-[44px] leading-[1.1] sm:leading-[1.04] tracking-[-0.03em] max-w-[15ch]" style={{ color: INK, fontWeight: 450 }}>
                       {sl ? 'Okna, ki jih izdelamo po vaši meri' : 'Windows made to your own measure'}
                     </h4>
-                    <ul className="mt-6 space-y-[9px]">
+                    <ul className="mt-5 sm:mt-6 space-y-[10px] sm:space-y-[9px]">
                       {(sl ? ['Ceno vašega okna pridobite v 5 minutah', 'Brezplačna izmera na vašem naslovu', 'Montaža v treh tednih od naročila', 'Garancija 10 let na okna in vgradnjo']
                            : ['The price of your window in five minutes', 'Free measuring at your address', 'Fitted within three weeks of the order', 'Ten-year guarantee on the windows and the fitting']).map((x, i) => (
-                        <li key={x} className={`items-start gap-3 text-[14px] leading-[1.4] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: INK }}>
+                        <li key={x} className={`items-start gap-2.5 sm:gap-3 text-[14.5px] sm:text-[14px] leading-[1.42] ${i === 3 ? "hidden xl:flex" : "flex"}`} style={{ color: INK }}>
                           <span className="w-[18px] h-[18px] flex items-center justify-center shrink-0 mt-[1px]">
                             <Check className="w-[14px] h-[14px]" strokeWidth={2.6} style={{ color: INK }} />
                           </span>
@@ -291,30 +326,30 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                         </li>
                       ))}
                     </ul>
-                    <span data-t="cta" className="mt-7 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
+                    <span data-t="cta" className="mt-6 sm:mt-7 inline-flex h-12 items-center px-6 rounded-lg text-[15px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
                       {sl ? 'Pridobite ponudbo' : 'Get your offer'}
                     </span>
                   </div>
 
                   {/* the window, on a frosted square that lets the hero through */}
-                  <div className="hidden lg:flex justify-center pt-12">
-                    <div className="relative w-full rounded-[22px] overflow-hidden flex items-center justify-center"
-                      style={{ maxWidth: 372, aspectRatio: '1 / 1', backgroundColor: '#ffffff', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: `1px solid ${HAIR}` }}>
+                  <div className="flex sm:hidden xl:flex justify-center pt-4 xl:pt-12">
+                    <div className="relative w-full rounded-[18px] xl:rounded-[22px] overflow-hidden flex items-center justify-center"
+                      style={{ maxWidth: narrow ? 236 : 372, aspectRatio: narrow ? '1.6 / 1' : '1 / 1', backgroundColor: '#ffffff', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: `1px solid ${HAIR}` }}>
                       <div className="flex items-center justify-center">
                         <SpecDrawing spec={{ ...makeSpec(2), main: [{ opening: 'passive', hinge: 'left' }, { opening: 'tilt_turn', hinge: 'right' }] }}
-                          width={1800} height={1400} size={286} frameColor="#2c3034" photo className="max-w-full h-auto" />
+                          width={1800} height={1400} size={narrow ? 142 : 286} frameColor="#2c3034" photo className="max-w-full h-auto" />
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* the band of figures that closes the hero off */}
-                <div className="relative shrink-0 hidden lg:block px-10 sm:px-14 py-6" style={{ backgroundColor: '#ffffff', borderTop: `1px solid ${HAIR}` }}>
+                <div className="relative shrink-0 hidden xl:block px-10 sm:px-14 py-6" style={{ backgroundColor: '#ffffff', borderTop: `1px solid ${HAIR}` }}>
                   <div className="grid grid-cols-3 gap-6">
                     {([['25', sl ? 'let izkušenj' : 'years of experience'],
                        ['1.800', sl ? 'vgrajenih oken' : 'windows fitted'],
                        ['10', sl ? 'let garancije' : 'years of guarantee']] as const).map(([n, l], i) => (
-                      <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'lg:pl-8 lg:border-l' : ''}`} style={i > 0 ? { borderColor: HAIR } : undefined}>
+                      <div key={n} className={`flex items-baseline gap-3 ${i > 0 ? 'xl:pl-8 xl:border-l' : ''}`} style={i > 0 ? { borderColor: HAIR } : undefined}>
                         <span className="text-[46px] leading-none tabular-nums tracking-[-0.035em]" style={{ color: INK }}>{n}</span>
                         <span className="text-[16px] leading-[1.35] max-w-[13ch]" style={{ color: MUTED }}>{l}</span>
                       </div>
@@ -326,23 +361,23 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
             {/* 2 · the configurator, on its first question */}
             <Layer n={1}>
-              <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
+              <div className="h-full grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto] xl:grid-rows-1 xl:grid-cols-[230px_minmax(0,1fr)_300px]">
                 {rail(0, 0, 1)}
-                <div className="py-7 px-8">
+                <div className="py-5 px-4 sm:py-7 sm:px-8 flex flex-col">
                   {stepHead(sl ? 'Kaj želite kupiti?' : 'What would you like to buy?', 0, 0, 1)}
-                  <div className="mt-6 grid grid-cols-3 gap-4">
+                  <div className="my-auto xl:my-0 xl:mt-6 grid grid-cols-3 gap-2 sm:gap-4">
                     {([['double', 1500, 1200, 'Okna', 'Windows'], ['door', 900, 2100, 'Balkonska vrata', 'Balcony doors'], ['fixed', 780, 1180, 'Strešna okna', 'Roof windows']] as const).map(([tpl, w, h, s, e], i) => {
                       const on = i === 0 && at === 1 && chose
                       return (
-                        <div key={tpl} data-t={i === 0 ? 'pick' : undefined} className="relative rounded-xl py-6 px-3 flex flex-col items-center gap-3 justify-center"
+                        <div key={tpl} data-t={i === 0 ? 'pick' : undefined} className="relative overflow-hidden rounded-xl py-9 px-2 sm:py-6 sm:px-3 flex flex-col items-center gap-3.5 sm:gap-3 justify-center text-center"
                           style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? `inset 0 0 0 1px ${INK}` : undefined, backgroundColor: on ? 'rgba(4,24,24,0.035)' : '#ffffff', transition: `all 260ms ${EASE}` }}>
                           {on && (
                             <span className="absolute top-3 right-3 w-[18px] h-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: DEEP_GREEN }}>
                               <Check className="w-3 h-3" style={{ color: '#ffffff' }} strokeWidth={3} />
                             </span>
                           )}
-                          <WindowDrawing template={tpl} width={w} height={h} size={96} plain />
-                          <span className="text-[13.5px] font-medium">{sl ? s : e}</span>
+                          <WindowDrawing template={tpl} width={w} height={h} size={narrow ? 84 : 96} plain />
+                          <span className="text-[12.5px] leading-[1.25] sm:text-[13.5px] font-medium">{sl ? s : e}</span>
                         </div>
                       )
                     })}
@@ -354,20 +389,20 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
             {/* 3 · the sizes, typed in */}
             <Layer n={2}>
-              <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
+              <div className="h-full grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto] xl:grid-rows-1 xl:grid-cols-[230px_minmax(0,1fr)_300px]">
                 {rail(2, 0, 2)}
-                <div className="py-7 px-8">
+                <div className="py-5 px-4 sm:py-7 sm:px-8 flex flex-col">
                   {stepHead(sl ? 'Kakšne mere potrebujete?' : 'What sizes do you need?', 0, 2, 2)}
-                  <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-8 items-start">
+                  <div className="my-auto xl:my-0 xl:mt-6 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-5 sm:gap-8 items-start">
                     <div className="grid grid-cols-2 gap-4">
                       {([[sl ? 'Širina' : 'Width', '1800', 1100], [sl ? 'Višina' : 'Height', '1400', 2300]] as const).map(([k, v, from], i) => {
                         const typed = at === 2 ? v.slice(0, Math.max(0, Math.min(v.length, Math.floor((local - from) / 190)))) : v
                         const on = at === 2 && local >= from && typed.length < v.length
                         const done = typed.length === v.length
                         return (
-                          <div key={k}>
-                            <p className="text-[12px] mb-1.5" style={{ color: MUTED }}>{k}</p>
-                            <div data-t={i === 0 ? 'size' : undefined} className="h-11 rounded-lg flex items-center justify-between gap-2 px-3.5 text-[14px]"
+                          <div key={k} className="min-w-0">
+                            <p className="text-[12.5px] mb-1.5" style={{ color: MUTED }}>{k}</p>
+                            <div data-t={i === 0 ? 'size' : undefined} className="h-12 sm:h-11 rounded-lg flex items-center justify-between gap-2 px-3.5 text-[15px] sm:text-[14px]"
                               style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? '0 0 0 3px rgba(4,24,24,0.10)' : undefined, transition: 'border-color 220ms, box-shadow 220ms' }}>
                               <span className="flex items-center font-medium tabular-nums">
                                 {typed}
@@ -378,12 +413,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                           </div>
                         )
                       })}
-                      <p className="col-span-2 text-[12.5px] leading-[1.5]" style={{ color: MUTED }}>
-                        {sl ? 'Mere so zunanje mere okna. Cena se preračuna sproti.' : 'These are the outer sizes. The price recalculates as you go.'}
-                      </p>
                     </div>
-                    <div className="w-[200px] flex items-center justify-center">
-                      <WindowDrawing template="double" width={1800} height={1400} size={178} showDims />
+                    <div className="w-full sm:w-[200px] flex items-center justify-center">
+                      <WindowDrawing template="double" width={1800} height={1400} size={narrow ? 168 : 178} showDims />
                     </div>
                   </div>
                 </div>
@@ -393,30 +425,30 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
             {/* 4 · the colour, and the window taking it */}
             <Layer n={3}>
-              <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
+              <div className="h-full grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto] xl:grid-rows-1 xl:grid-cols-[230px_minmax(0,1fr)_300px]">
                 {rail(4, 2, 3)}
-                <div className="py-7 px-8">
+                <div className="py-5 px-4 sm:py-7 sm:px-8 flex flex-col">
                   {stepHead(sl ? 'Kakšne barve naj bo okvir zunaj?' : 'What colour should the frame be outside?', 2, 4, 3)}
-                  <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] gap-8 items-start">
-                    <div className="grid grid-cols-2 gap-3">
+                  <div className="my-auto xl:my-0 xl:mt-6 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-5 sm:gap-8 items-start">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
                       {COLOURS.map((c, i) => {
                         const on = i === 1 && at === 3 && chose
                         return (
-                          <div key={c.hex} data-t={i === 1 ? 'pick' : undefined} className="relative rounded-xl p-3.5 flex items-center gap-3"
+                          <div key={c.hex} data-t={i === 1 ? 'pick' : undefined} className="relative rounded-xl p-2.5 sm:p-3.5 flex items-center gap-2 sm:gap-3 min-w-0"
                             style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? `inset 0 0 0 1px ${INK}` : undefined, backgroundColor: on ? 'rgba(4,24,24,0.035)' : '#ffffff', transition: `all 260ms ${EASE}` }}>
                             {on && (
                               <span className="absolute top-2.5 right-2.5 w-[18px] h-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: DEEP_GREEN }}>
                                 <Check className="w-3 h-3" style={{ color: '#ffffff' }} strokeWidth={3} />
                               </span>
                             )}
-                            <span className="w-9 h-9 rounded-lg shrink-0" style={{ backgroundColor: c.hex, border: `1px solid ${HAIR}` }} />
-                            <span className="text-[13.5px] font-medium">{sl ? c.sl : c.en}</span>
+                            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg shrink-0" style={{ backgroundColor: c.hex, border: `1px solid ${HAIR}` }} />
+                            <span className="text-[12px] sm:text-[13.5px] font-medium truncate">{sl ? c.sl : c.en}</span>
                           </div>
                         )
                       })}
                     </div>
-                    <div className="w-[200px] flex items-center justify-center">
-                      <WindowDrawing template="double" width={1800} height={1400} size={178} frameColor={at === 3 && chose ? '#3b3f44' : '#fbfbfa'} showDims />
+                    <div className="w-full sm:w-[200px] flex items-center justify-center">
+                      <WindowDrawing template="double" width={1800} height={1400} size={narrow ? 152 : 178} frameColor={at === 3 && chose ? '#3b3f44' : '#fbfbfa'} showDims />
                     </div>
                   </div>
                 </div>
@@ -426,22 +458,22 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
             {/* 5 · the details he leaves */}
             <Layer n={4}>
-              <div className="h-full grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
+              <div className="h-full grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto] xl:grid-rows-1 xl:grid-cols-[230px_minmax(0,1fr)_300px]">
                 {rail(10, 4, 4)}
-                <div className="py-7 px-8">
+                <div className="py-5 px-4 sm:py-7 sm:px-8 flex flex-col">
                   {stepHead(sl ? 'Kam naj pošljemo ponudbo?' : 'Where should the offer go?', 4, 14, 4)}
-                  <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4">
+                  <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5 sm:gap-y-4">
                     {([[sl ? 'Ime in priimek' : 'Name', 'Janez Novak'],
                        [sl ? 'E-pošta' : 'E-mail', 'janez.novak@email.com'],
                        [sl ? 'Telefon' : 'Phone', '041 234 XXX'],
                        [sl ? 'Kraj vgradnje' : 'Where it goes', 'Kranj']] as const).map(([k, v], i) => {
                       const on = i === 1 && at === 4 && local > 1400
                       return (
-                        <div key={k}>
-                          <p className="text-[12px] mb-1.5" style={{ color: MUTED }}>{k}</p>
-                          <div data-t={i === 1 ? 'mail' : undefined} className="h-11 rounded-lg flex items-center px-3.5 text-[14px]"
+                        <div key={k} className={`min-w-0 ${i === 1 ? 'col-span-2 sm:col-span-1' : ''}`}>
+                          <p className="text-[12.5px] mb-1.5" style={{ color: MUTED }}>{k}</p>
+                          <div data-t={i === 1 ? 'mail' : undefined} className="h-12 sm:h-11 rounded-lg flex items-center px-3 sm:px-3.5 text-[13px] sm:text-[14px]"
                             style={{ border: `1px solid ${on ? INK : HAIR}`, boxShadow: on ? '0 0 0 3px rgba(4,24,24,0.10)' : undefined, transition: 'border-color 220ms, box-shadow 220ms' }}>
-                            <span className="font-medium">{v}</span>
+                            <span className="font-medium truncate">{v}</span>
                             {on && <span className="ml-[2px] w-[1.5px] h-[17px]" style={{ backgroundColor: INK, animation: 'fen-caret 1s steps(1, end) infinite' }} />}
                           </div>
                         </div>
@@ -449,10 +481,9 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                     })}
                   </div>
                   <div className="mt-7 flex items-center gap-3">
-                    <span data-t="dl" className="inline-flex h-11 items-center gap-2 px-5 rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
+                    <span data-t="dl" className="inline-flex h-11 items-center gap-2 px-4 sm:px-5 rounded-lg text-[13px] sm:text-[14px] font-medium whitespace-nowrap" style={{ backgroundColor: INK, color: '#ffffff' }}>
                       <Download className="w-4 h-4" strokeWidth={1.8} />{sl ? 'Prenesite ponudbo' : 'Download the offer'}
                     </span>
-                    <span className="text-[12.5px]" style={{ color: MUTED }}>{sl ? 'Ponudbo prejmete tudi po e-pošti.' : 'The offer also comes by e-mail.'}</span>
                   </div>
                 </div>
                 {price(3)}
@@ -461,18 +492,18 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
 
             {/* 6 · the offer, in Janez's hands — a sheet on the screen, and a quiet notice that it came down */}
             <Layer n={5}>
-              <div className="relative h-full px-6 sm:px-10 py-6 flex items-center justify-center" style={{ backgroundColor: '#ffffff' }}>
+              <div className="relative h-full px-3 sm:px-10 py-4 sm:py-6 flex items-center justify-center" style={{ backgroundColor: '#ffffff' }}>
 
                 <div className="w-full rounded-[18px] overflow-hidden" style={{ maxWidth: 640, backgroundColor: '#ffffff', border: `1px solid ${HAIR}`, boxShadow: '0 20px 44px -26px rgba(4,24,24,0.30)' }}>
 
                   {/* the letterhead */}
-                  <div className="flex items-start justify-between gap-6 px-7 pt-6 pb-5" style={{ borderBottom: `1px solid ${HAIR}` }}>
-                    <div>
-                      <p className="text-[10.5px] font-medium uppercase tracking-[0.15em]" style={{ color: FAINT }}>{sl ? 'Informativna ponudba' : 'Informative offer'}</p>
-                      <p className="text-[21px] font-medium tabular-nums tracking-[-0.015em] mt-1.5 leading-none">P-2026-0031</p>
-                      <p className="text-[12px] mt-2" style={{ color: MUTED }}>{sl ? 'Za Janeza Novaka · velja 30 dni' : 'For Janez Novak · valid 30 days'}</p>
+                  <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-start justify-between gap-2.5 sm:gap-6 px-4 sm:px-7 pt-3 sm:pt-6 pb-3 sm:pb-5" style={{ borderBottom: `1px solid ${HAIR}` }}>
+                    <div className="min-w-0">
+                      <p className="text-[10px] sm:text-[10.5px] font-medium uppercase tracking-[0.15em]" style={{ color: FAINT }}>{sl ? 'Informativna ponudba' : 'Informative offer'}</p>
+                      <p className="text-[19px] sm:text-[21px] font-medium tabular-nums tracking-[-0.015em] mt-1 sm:mt-1.5 leading-none whitespace-nowrap">P-2026-0031</p>
+                      <p className="text-[11.5px] sm:text-[12px] mt-1.5 sm:mt-2" style={{ color: MUTED }}>{sl ? 'Za Janeza Novaka · velja 30 dni' : 'For Janez Novak · valid 30 days'}</p>
                     </div>
-                    <div className="flex flex-col items-end gap-2.5">
+                    <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-2 sm:gap-2.5 shrink-0">
                       <span className="flex items-center gap-2">
                         <svg width="20" height="20" viewBox="2.6 2.6 18.8 18.8" fill="none" aria-hidden>
                           <defs>
@@ -486,42 +517,42 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                         </svg>
                         <span className="text-[16px] font-medium tracking-[-0.035em] leading-none">vitrea</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11.5px] font-medium" style={{ backgroundColor: '#e7f6ed', color: DEEP_GREEN }}>
-                        <Check className="w-3.5 h-3.5" strokeWidth={2.4} />{sl ? 'Poslano po e-pošti' : 'Sent by e-mail'}
+                      <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px] sm:text-[11.5px] font-medium whitespace-nowrap" style={{ backgroundColor: '#e7f6ed', color: DEEP_GREEN }}>
+                        <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.4} />{sl ? 'Poslano po e-pošti' : 'Sent by e-mail'}
                       </span>
                     </div>
                   </div>
 
                   {/* the position */}
-                  <div className="px-7 py-6 grid sm:grid-cols-[168px_minmax(0,1fr)] gap-7 items-center">
-                    <div className="rounded-xl py-3 flex items-center justify-center" style={{ backgroundColor: '#ffffff', border: `1px solid ${HAIR}` }}>
-                      <WindowDrawing template="double" width={1800} height={1400} size={132} frameColor="#3b3f44" />
+                  <div className="px-4 sm:px-7 py-4 sm:py-6 grid grid-cols-[112px_minmax(0,1fr)] sm:grid-cols-[168px_minmax(0,1fr)] gap-3 sm:gap-7 items-center">
+                    <div className="rounded-xl py-2 sm:py-3 flex items-center justify-center" style={{ backgroundColor: '#ffffff', border: `1px solid ${HAIR}` }}>
+                      <WindowDrawing template="double" width={1800} height={1400} size={narrow ? 118 : 132} frameColor="#3b3f44" />
                     </div>
-                    <div className="text-[13px]">
-                      <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] mb-2" style={{ color: FAINT }}>{sl ? 'Pozicija 1' : 'Position 1'}</p>
+                    <div className="text-[12px] sm:text-[13px] min-w-0">
+                      <p className="text-[10px] sm:text-[10.5px] font-medium uppercase tracking-[0.14em] mb-1.5 sm:mb-2" style={{ color: FAINT }}>{sl ? 'Pozicija 1' : 'Position 1'}</p>
                       {([[sl ? 'Izdelek' : 'Product', sl ? 'Okno 1800 × 1400 mm' : 'Window 1800 × 1400 mm'],
                          [sl ? 'Krili' : 'Sashes', sl ? 'Odpiranje in kip / odpiranje' : 'Tilt & turn / turn'],
                          [sl ? 'Barva' : 'Colour', sl ? 'Antracit zunaj / bela znotraj' : 'Anthracite out / white in'],
                          [sl ? 'Steklo' : 'Glazing', sl ? 'Troslojno' : 'Triple']] as const).map(([k, v]) => (
-                        <div key={k} className="flex items-baseline justify-between gap-6 py-[7px]" style={{ borderTop: `1px solid ${HAIR}` }}>
-                          <span style={{ color: MUTED }}>{k}</span><span className="font-medium text-right">{v}</span>
+                        <div key={k} className="grid grid-cols-[58px_minmax(0,1fr)] sm:flex sm:items-baseline sm:justify-between gap-2 sm:gap-6 py-[5px] sm:py-[7px]" style={{ borderTop: `1px solid ${HAIR}` }}>
+                          <span style={{ color: MUTED }}>{k}</span><span className="font-medium sm:text-right">{v}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
                   {/* what it comes to */}
-                  <div className="px-7 py-6 flex items-end justify-end gap-6" style={{ backgroundColor: '#ffffff', borderTop: `1px solid ${HAIR}` }}>
+                  <div className="px-4 sm:px-7 py-4 sm:py-6 flex items-end justify-end gap-6" style={{ backgroundColor: '#ffffff', borderTop: `1px solid ${HAIR}` }}>
                     <div className="text-right shrink-0">
                       <p className="text-[12px] tabular-nums" style={{ color: MUTED }}>{sl ? 'Brez DDV' : 'Excl. VAT'} <span className="font-medium" style={{ color: INK }}>615,16 €</span></p>
                       <p className="text-[11.5px] mt-1.5" style={{ color: MUTED }}>{sl ? 'Skupaj z DDV' : 'Total incl. VAT'}</p>
-                      <p className="text-[30px] font-medium tabular-nums tracking-[-0.02em] leading-tight" style={{ color: INK }}>750,50 €</p>
+                      <p className="text-[24px] sm:text-[30px] font-medium tabular-nums tracking-[-0.02em] leading-tight" style={{ color: INK }}>750,50 €</p>
                     </div>
                   </div>
                 </div>
 
                 {/* the download, the way a browser mentions it */}
-                <span className="absolute left-7 sm:left-11 bottom-5 inline-flex items-center gap-2 h-9 pl-2.5 pr-3.5 rounded-full text-[12.5px]"
+                <span className="absolute left-4 sm:left-11 bottom-4 sm:bottom-5 inline-flex items-center gap-2 h-9 pl-2.5 pr-3.5 rounded-full text-[12px] sm:text-[12.5px] max-w-[calc(100%-32px)]"
                   style={{ backgroundColor: '#ffffff', border: `1px solid ${HAIR}`, boxShadow: '0 6px 18px -10px rgba(4,24,24,0.30)',
                     opacity: at === 5 && local > 240 ? 1 : 0,
                     transform: at === 5 && local > 240 ? 'translateY(0)' : 'translateY(6px)',
@@ -529,8 +560,8 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
                   <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: '#e7f6ed' }}>
                     <Check className="w-3 h-3" strokeWidth={2.6} style={{ color: DEEP_GREEN }} />
                   </span>
-                  <span className="font-medium">{sl ? 'Ponudba prenesena' : 'Offer downloaded'}</span>
-                  <span style={{ color: FAINT }}>ponudba-P-2026-0031.pdf</span>
+                  <span className="font-medium whitespace-nowrap">{sl ? 'Ponudba prenesena' : 'Offer downloaded'}</span>
+                  <span className="hidden sm:inline truncate" style={{ color: FAINT }}>ponudba-P-2026-0031.pdf</span>
                 </span>
               </div>
             </Layer>

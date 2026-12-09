@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { QUOTES_CHANGED } from '../../lib/newEnquiry'
+import { QUOTES_CHANGED, NEW_ENQUIRY_STATUSES, markEnquiriesSeen } from '../../lib/newEnquiry'
 import {
   LayoutDashboard, House, ChartColumn, FileText, Users, UserCog, Settings, LogOut, X, Grid2x2, Globe, Building2, PanelLeft, ChevronDown,
+  Receipt, ScrollText,
 } from 'lucide-react'
 import { useSidebarCollapse } from './AppLayout'
 import { useAuth } from '../../hooks/useAuth'
@@ -13,7 +14,21 @@ import { cn } from '../../lib/cn'
 import AppLogo from '../ui/AppLogo'
 import { Avatar } from '../ui/PersonBadge'
 import { needsCfgSetup, cfgPublished } from '../../pages/OnboardingPage'
-import { GREEN, GREY } from '../ui/QuoteStatusBadge'
+import { GREY } from '../ui/QuoteStatusBadge'
+
+/** the same blue as the enquiry counter below it */
+const LIVE_BLUE = { backgroundColor: '#e5eeff', color: '#215bcf' }
+import { leaveCompany } from '../../lib/adminView'
+import CompanyPicker from './CompanyPicker'
+
+/** the super admin's own pages, kept above the company's while they look into one */
+const SA_NAV = [
+  { to: '/super-admin', icon: LayoutDashboard, label: 'Nadzorna plošča' },
+  { to: '/super-admin/companies', icon: Building2, label: 'Podjetja' },
+  { to: '/super-admin/users', icon: Users, label: 'Uporabniki' },
+  { to: '/super-admin/billing', icon: Receipt, label: 'Računi' },
+  { to: '/super-admin/log', icon: ScrollText, label: 'Dnevnik' },
+]
 
 type NavKey = 'home' | 'dashboard' | 'windows' | 'configurator' | 'quotes' | 'customers'
 type PermModule = 'quotes' | 'customers' | 'price_list'
@@ -50,7 +65,7 @@ interface SidebarProps {
 export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   const { toggle } = useSidebarCollapse()
   const { signOut } = useAuth()
-  const { company, profile, hasPerm } = useCompany()
+  const { company, profile, hasPerm, readOnly } = useCompany()
   const { lang, setLang, t } = useLanguage()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState<string[]>(readCollapsed)
@@ -58,15 +73,25 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   // new enquiries from the online configurator that nobody has opened yet
   const [newQuotes, setNewQuotes] = useState(0)
   const [tick, setTick] = useState(0)
+
   useEffect(() => {
     const on = () => setTick(x => x + 1)
+    // a customer sends an enquiry in their own browser, so nothing here changes: ask again whenever the user
+    // comes back to this window or this tab, otherwise the number only appears after moving to another page
+    const onFocus = () => { if (document.visibilityState === 'visible') on() }
     window.addEventListener(QUOTES_CHANGED, on)
-    return () => window.removeEventListener(QUOTES_CHANGED, on)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      window.removeEventListener(QUOTES_CHANGED, on)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
   }, [])
   useEffect(() => {
     if (!company?.id) return
-    supabase.from('quotes').select('id', { count: 'exact', head: true }).eq('company_id', company.id).eq('source', 'configurator').in('status', ['enquiry', 'draft']).is('viewed_at', null)
-      .then(({ count }) => setNewQuotes(count ?? 0))
+    supabase.from('quotes').select('id', { count: 'exact', head: true }).eq('company_id', company.id).eq('source', 'configurator').in('status', NEW_ENQUIRY_STATUSES).is('viewed_at', null)
+      .then(({ count, error }) => { if (error) console.warn('[sidebar] new enquiries could not be counted:', error.message); setNewQuotes(count ?? 0) })
   }, [company?.id, location.pathname, tick])
 
   function toggleSection(id: string) {
@@ -86,7 +111,13 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
     onClose?.()
   }
   const setupLabel = lang === 'sl' ? 'Konfigurator še ni nastavljen' : 'The configurator is not set up yet'
-  const newLabel = lang === 'sl' ? `Nova povpraševanja iz spletnega konfiguratorja: ${newQuotes}` : `New enquiries from the online configurator: ${newQuotes}`
+  const newLabel = lang === 'sl' ? `Nova povpraševanja iz spletnega konfiguratorja: ${newQuotes} · klikni številko, da jih označiš kot videne` : `New enquiries from the online configurator: ${newQuotes} · click the number to mark them as seen`
+  // clicking the number itself clears it without opening anything (the link underneath must not fire)
+  const clearNew = (e: React.MouseEvent | React.KeyboardEvent) => {
+    e.preventDefault(); e.stopPropagation()
+    if (readOnly) return
+    if (company?.id) { setNewQuotes(0); markEnquiriesSeen(supabase, company.id) }
+  }
   // Objava shows at a glance whether customers can open the configurator
   const live = cfgPublished(company)
   const liveLabel = lang === 'sl' ? (live ? 'Konfigurator je objavljen' : 'Konfigurator ni objavljen') : (live ? 'The configurator is published' : 'The configurator is not published')
@@ -105,16 +136,18 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
     >
       <Icon className="w-4 h-4 shrink-0 text-gray-500" />
       {!rail && label}
-      {rail && status && <span aria-label={liveLabel} className={cn('absolute top-1 right-1.5 w-2 h-2 rounded-full ring-2 ring-[#fbfbfb]', live ? 'bg-[#16a34a]' : 'bg-gray-300')} />}
+      {rail && status && <span aria-label={liveLabel} className={cn('absolute top-1 right-1.5 w-2 h-2 rounded-full ring-2 ring-[#fbfbfb]', live ? 'bg-[#266df0]' : 'bg-gray-300')} />}
       {rail && fresh > 0 && <span aria-label={setupLabel} className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-[#266df0] ring-2 ring-[#fbfbfb]" />}
       {rail
-        ? count > 0 && <span className={cn('absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums', 'bg-blue-600 text-white')}>{count}</span>
+        ? count > 0 && <span role="button" tabIndex={0} onClick={clearNew} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') clearNew(e) }}
+            className={cn('absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center tabular-nums cursor-pointer', 'bg-blue-600 text-white')}>{count}</span>
         : <span className="ml-auto flex items-center gap-1.5">
-            {status && <span title={liveLabel} aria-label={liveLabel} className="inline-flex items-center px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={live ? GREEN : GREY}>
+            {status && <span title={liveLabel} aria-label={liveLabel} className="inline-flex items-center px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={live ? LIVE_BLUE : GREY}>
               {lang === 'sl' ? (live ? 'Objavljen' : 'Skrit') : (live ? 'Live' : 'Hidden')}
             </span>}
             {fresh > 0 && <span title={setupLabel} aria-label={setupLabel} className="w-2 h-2 rounded-full bg-[#266df0]" />}
-            {count > 0 && <span title={countTitle} className="inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded-md bg-[#e5eeff] text-[#215bcf] text-xs font-medium tabular-nums">{count}</span>}
+            {count > 0 && <span title={countTitle} role="button" tabIndex={0} onClick={clearNew} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') clearNew(e) }}
+              className="inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded-md bg-[#e5eeff] text-[#215bcf] text-xs font-medium tabular-nums cursor-pointer hover:bg-[#d7e4ff]">{count}</span>}
           </span>}
     </NavLink>
   )
@@ -169,8 +202,29 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
         </div>
       </div>
 
+      {/* A super admin keeps their own pages above, and picks whose app they are looking at */}
+      {readOnly && (
+        <>
+          <nav className="px-2 pt-2 flex flex-col gap-0.5">
+            {SA_NAV.map(({ to, icon: Icon, label }) => (
+              <button key={to} type="button" onClick={() => leaveCompany(to)}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-[#f1f1f1] hover:text-gray-900 transition-colors text-left">
+                <Icon size={16} />{label}
+              </button>
+            ))}
+          </nav>
+          <div className="px-2 pt-3">
+            <CompanyPicker currentId={company?.id} currentName={company?.name} />
+            <button type="button" onClick={() => leaveCompany()}
+              className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 h-7 rounded-lg text-xs font-medium text-gray-500 hover:bg-[#f1f1f1] hover:text-gray-900 transition-colors">
+              <X className="w-3.5 h-3.5" />Zapri predogled
+            </button>
+          </div>
+        </>
+      )}
+
       {/* Company pill */}
-      {company && (
+      {company && !readOnly && (
         <div className="px-3 pt-3 pb-1">
           <div className="flex items-center gap-2 px-2.5 py-1 bg-white rounded-md border border-gray-200">
             <Building2 className="w-4 h-4 text-gray-400 shrink-0" />

@@ -212,9 +212,9 @@ export default function OnboardingPage() {
         </div>
       </header>
 
-      <main className="flex-1 px-5 flex flex-col">
+      <main className="flex-1 px-4 sm:px-5 flex flex-col">
         {done ? <DoneStep T={T} onApp={() => navigate('/home')} onSetup={() => navigate('/setup/configurator')} /> :
-          <div className="w-full max-w-[560px] mx-auto my-auto py-12 -translate-y-6">
+          <div className="w-full max-w-[560px] mx-auto my-auto py-8 sm:py-12 sm:-translate-y-6">
             {/* one thin line that fills as the steps are done */}
             <div className="flex items-center justify-between text-xs font-medium text-[#52525b] mb-2">
               <span>{T.stepOf(step + 1, LAST + 1)}</span>
@@ -223,10 +223,10 @@ export default function OnboardingPage() {
               <div className="h-full rounded-full bg-[#101112] transition-[width] duration-500 ease-out" style={{ width: `${((step + 1) / (LAST + 1)) * 100}%` }} />
             </div>
 
-            <h1 className="text-2xl font-semibold text-gray-900 text-center mt-12">{steps[step].title}</h1>
+            <h1 className="text-2xl font-semibold text-gray-900 text-center mt-8 sm:mt-12">{steps[step].title}</h1>
             <p className="text-[15px] leading-6 text-[#3f3f46] text-center mt-2 max-w-[460px] mx-auto">{steps[step].hint}</p>
 
-            <div className="mt-10">
+            <div className="mt-7 sm:mt-10">
               {step === 0 && <AccountStep key="0" T={T} company={company} profile={profile} saveRef={saveRef} />}
               {step === 1 && company && <CompanyStep key="1" part="legal" T={T} company={company} email={session.user.email ?? ''} saveRef={saveRef} onSaved={refetch} />}
               {step === 2 && company && <CompanyStep key="2" part="contact" T={T} company={company} email={session.user.email ?? ''} saveRef={saveRef} onSaved={refetch} />}
@@ -236,7 +236,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* back on the left as quiet text, next on the right as the one strong button */}
-            <div className="flex items-center justify-between gap-3 mt-10">
+            <div className="flex items-center justify-between gap-3 mt-8 sm:mt-10">
               {step > 0 ? <Button variant="ghost" disabled={busy} onClick={() => go(step - 1)} className="h-10 px-3 -ml-3 gap-1.5"><ArrowLeft className="w-4 h-4" />{T.back}</Button> : <span />}
               <Button loading={busy} onClick={next} className="h-10 px-6 gap-1.5">{step === LAST ? T.finish : T.next}{step !== LAST && <ArrowRight className="w-4 h-4" />}</Button>
             </div>
@@ -570,7 +570,7 @@ function DoneStep({ T, onApp, onSetup }: { T: TT; onApp: () => void; onSetup: ()
       <span className="block text-sm leading-5 text-[#52525b] mt-1">{hint}</span>
     </button>
   }
-  return <div className="w-full max-w-[640px] mx-auto my-auto py-12 -translate-y-6 text-center">
+  return <div className="w-full max-w-[640px] mx-auto my-auto py-8 sm:py-12 sm:-translate-y-6 text-center">
     <div className="w-12 h-12 rounded-full bg-[#dbfce7] text-[#267a47] flex items-center justify-center mx-auto"><Check className="w-6 h-6" strokeWidth={2.5} /></div>
     <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-gray-900 mt-6">{T.doneTitle}</h1>
     <p className="text-[15px] leading-6 text-[#3f3f46] mt-2 max-w-[520px] mx-auto">{T.doneHint}</p>

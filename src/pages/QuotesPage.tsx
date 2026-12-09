@@ -17,7 +17,7 @@ import { FilterSelect } from '../components/ui/FilterSelect'
 import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 import { Avatar } from '../components/ui/PersonBadge'
 import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
-import { notifyQuotesChanged } from '../lib/newEnquiry'
+import { isNewEnquiry, markEnquiriesSeen } from '../lib/newEnquiry'
 import type { Quote, QuoteStatus } from '../types/database'
 import { format } from 'date-fns'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
@@ -28,12 +28,13 @@ interface CompanyUser { id: string; first_name: string; last_name: string; is_ac
 const STATUSES: QuoteStatus[] = ['enquiry', 'draft', 'issued', 'sent', 'downloaded', 'measure', 'won', 'lost']
 
 // stages of the Domov cards: in preparation (draft + issued) and with the customer (sent + downloaded); each quote is in exactly one
-const GROUPS: Record<string, QuoteStatus[]> = { prep: ['draft', 'issued'], out: ['sent', 'downloaded'] }
+// the two groups Domov links to: what is still yours to do, and what is out with the customer
+const GROUPS: Record<string, QuoteStatus[]> = { prep: ['enquiry', 'draft'], out: ['issued', 'sent', 'downloaded', 'measure'] }
 
 interface Row extends Quote { customers: { name: string; phone?: string | null; email?: string | null; customer_type?: 'person' | 'company' } | null; assignee: { first_name: string; last_name: string } | null }
 
 export default function QuotesPage() {
-  const { company, hasPerm, loading: permLoading } = useCompany()
+  const { company, hasPerm, readOnly, loading: permLoading } = useCompany()
   const canEdit = hasPerm('quotes', 'create')
   const { t, lang } = useLanguage()
   const s = t.qp
@@ -87,12 +88,16 @@ export default function QuotesPage() {
   const [pendingMove, setPendingMove] = useState<{ quote: Row; to: QuoteStatus } | null>(null)
 
   useEffect(() => { if (company) { load(); loadUsers() } }, [company])
-  // opening the Ponudbe tab counts as having seen the new enquiries: the counter in the menu goes back to zero
+  // Opening Ponudbe counts as having seen the new enquiries, but only once they are really on screen:
+  // the list has to have loaded, and the tab has to stay open for a moment. So passing through /quotes
+  // (a redirect, a misclick straight back) does not silently wipe the counter in the menu.
   useEffect(() => {
-    if (!company) return
-    supabase.from('quotes').update({ viewed_at: new Date().toISOString() } as any).eq('company_id', company.id).eq('source', 'configurator').is('viewed_at', null)
-      .then(() => notifyQuotesChanged())
-  }, [company])
+    if (!company || loading || readOnly) return
+    const fresh = rows.filter(isNewEnquiry).map(r => r.id)
+    if (!fresh.length) return
+    const id = setTimeout(() => { markEnquiriesSeen(supabase, company.id, fresh) }, 1500)
+    return () => clearTimeout(id)
+  }, [company, loading, rows])
   useEffect(() => {
     if (!openMenu) return
     const close = () => setOpenMenu(null)
@@ -184,16 +189,16 @@ export default function QuotesPage() {
     // the board fills the screen: the page itself must not scroll, or a second scrollbar shows up on the right
     <div className={board ? 'h-full flex flex-col overflow-hidden' : undefined}>
       <PageHeader title={s.quotes} icon={FileText} count={filtered.length} action={canEdit && <Button onClick={() => navigate('/quotes/new')} className="gap-2"><Plus className="w-4 h-4" />{s.newQuote}</Button>} />
-      <div className={cn('px-6 py-5', board && 'flex-1 flex flex-col min-h-0')}>
+      <div className={cn('px-4 sm:px-6 py-5', board && 'flex-1 flex flex-col min-h-0')}>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} placeholder={sl ? 'Išči po številki, stranki, e-pošti, telefonu …' : 'Search number, customer, email, phone …'}
-            className="h-8 pl-9 pr-3 rounded-[10px] border border-gray-300 bg-white text-sm placeholder-gray-400 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] w-72" />
+            className="h-8 pl-9 pr-3 rounded-[10px] border border-gray-300 bg-white text-sm placeholder-gray-400 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112] w-full sm:w-72" />
         </div>
         <FilterSelect compact label={t.common.status} value={statusFilter === 'all' ? '' : statusFilter} allLabel={t.common.all}
-          options={[{ value: 'prep', label: sl ? 'Osnutki in izdane' : 'Drafts and issued' }, { value: 'out', label: sl ? 'Poslane in prenesene' : 'Sent and downloaded' }, ...STATUSES.map(st => ({ value: st, label: s.status[st] }))]}
+          options={[{ value: 'prep', label: sl ? 'Odprta povpraševanja' : 'Open enquiries' }, { value: 'out', label: sl ? 'Odprte ponudbe' : 'Open offers' }, ...STATUSES.map(st => ({ value: st, label: s.status[st] }))]}
           onChange={v => { setStatusFilter((v || 'all') as QuoteStatus | 'all' | 'prep' | 'out'); setPage(1) }} />
         <FilterSelect compact label={sl ? 'Izvor' : 'Source'} value={sourceFilter === 'all' ? '' : sourceFilter} allLabel={t.common.all}
           options={[{ value: 'configurator', label: sl ? 'Prek konfiguratorja' : 'Via configurator' }, { value: 'manual', label: sl ? 'Ročno kreirane' : 'Created manually' }]}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink, Globe, House } from 'lucide-react'
+import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink, Globe, House, Copy } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useCompany } from '../hooks/useCompany'
@@ -57,6 +57,10 @@ const TXT = {
     choiceNote: 'Konfigurator lahko objavite tudi pozneje v aplikaciji.',
     doneTitle: 'Konfigurator je objavljen', doneHint: 'Stranke ga lahko odprejo na vaši povezavi. Vse nastavitve konfiguratorja najdete na eni strani in jih lahko kadar koli uredite.',
     openCfg: 'Odprite konfigurator', toApp: 'Na domačo stran',
+    linkStep: 'Kako povezati konfigurator s svojo spletno stranjo?',
+    linkStepHint: "Na svoji spletni strani ustvarite gumb z besedilom, na primer »Pridobite ponudbo v 5 minutah«, »Pridobite ponudbo« ali »Oddajte povpraševanje«. Kopirajte spodnjo povezavo do konfiguratorja in jo nastavite kot ciljno povezavo gumba. Ob kliku na gumb bodo stranke samodejno preusmerjene na vaš konfigurator.",
+    linkStepMore: "Povezavo lahko vključite tudi v navigacijski meni, nogo spletne strani, e-poštna sporočila ali objave na družbenih omrežjih.",
+    copyLink: 'Kopiraj povezavo', copied: 'Povezava je kopirana',
     combos: [
       ['live', 'pdf', 'Sprotne cene, ponudba takoj', 'Stranka med konfiguracijo vidi cene. Po konfiguraciji lahko takoj prenese ponudbo.'],
       ['never', 'pdf', 'Brez cen, ponudba takoj', 'Stranka med konfiguracijo ne vidi cen. Po konfiguraciji lahko takoj prenese ponudbo.'],
@@ -102,6 +106,10 @@ const TXT = {
     choiceNote: 'You can also publish the configurator later in the app.',
     doneTitle: 'Your configurator is published', doneHint: 'Customers can open it at your link. Every configurator setting is on one page, and you can edit it any time.',
     openCfg: 'Open the configurator', toApp: 'Go to the home page',
+    linkStep: 'How do you connect the configurator to your website?',
+    linkStepHint: "On your website create a button with text such as \"Get a quote in 5 minutes\", \"Get a quote\" or \"Send an enquiry\". Copy the configurator link below and set it as the button's target. Clicking the button takes your customers straight to your configurator.",
+    linkStepMore: "You can also put the link in your navigation menu, in the footer, in e-mails or in social media posts.",
+    copyLink: 'Copy the link', copied: 'Link copied',
     combos: [
       ['live', 'pdf', 'Live prices, quote right away', 'The customer sees prices while configuring. After configuring they can download the quote right away.'],
       ['never', 'pdf', 'No prices, quote right away', 'The customer does not see prices while configuring. After configuring they can download the quote right away.'],
@@ -207,10 +215,10 @@ export default function ConfiguratorSetupPage() {
         </div>
       </header>
 
-      <main className="flex-1 px-5 flex flex-col">
+      <main className="flex-1 px-4 sm:px-5 flex flex-col">
         {step >= DONE ? <CfgDone T={T} company={company} onApp={() => navigate('/home')} />
           : step === CHOICE ? <PriceDone T={T} onPublish={() => go(PUBLISH)} onApp={() => navigate('/home')} /> :
-          <div className={cn('w-full mx-auto py-12', wide ? 'max-w-[960px]' : 'max-w-[560px]')}>
+          <div className={cn('w-full mx-auto py-8 sm:py-12', wide ? 'max-w-[960px]' : 'max-w-[560px]')}>
             <div className="max-w-[560px] mx-auto">
               {/* the step count and the way out belong to the price list; publishing has Back below */}
               {wide && <div className="flex items-center justify-between text-xs font-medium text-[#52525b] mb-2">
@@ -247,7 +255,12 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
   const c = company as Company & { configurator_price_mode?: string | null; configurator_end_mode?: string | null; configurator_area?: InstallArea | null; configurator_theme?: Record<string, string> | null }
   const { lang } = useLanguage()
   const [mode, setMode] = useState<[string, string]>([c.configurator_price_mode ?? 'live', c.configurator_end_mode ?? 'pdf'])
-  const [area, setArea] = useState<InstallArea>(() => { const a = c.configurator_area ?? DEFAULT_AREA; return { ...a, si_areas: normalizeAreas(a.si_areas ?? []) } })
+  // A company that has never set its area starts on Osrednjeslovenska, so the map plainly shows that a region
+  // is picked and that picking is expected. A saved area is left alone — there an empty list means "all of Slovenia".
+  const [area, setArea] = useState<InstallArea>(() => {
+    const a = c.configurator_area ?? { ...DEFAULT_AREA, si_areas: ['osrednjeslovenska'] }
+    return { ...a, si_areas: normalizeAreas(a.si_areas ?? []) }
+  })
   const [slug, setSlug] = useState(company.configurator_slug ?? slugify(company.name))
   const [cfgLang, setCfgLang] = useState<'sl' | 'en'>(c.configurator_theme?.lang === 'en' ? 'en' : 'sl')
   const [langSwitch, setLangSwitch] = useState(c.configurator_theme?.lang_switch !== 'off')
@@ -351,7 +364,7 @@ function PriceDone({ T, onPublish, onApp }: { T: TT; onPublish: () => void; onAp
       <span className="block text-sm leading-5 text-[#52525b] mt-1">{hint}</span>
     </button>
   }
-  return <div className="w-full max-w-[640px] mx-auto my-auto py-12 -translate-y-6 text-center">
+  return <div className="w-full max-w-[640px] mx-auto my-auto py-8 sm:py-12 sm:-translate-y-6 text-center">
     <div className="w-12 h-12 rounded-full bg-[#dbfce7] text-[#267a47] flex items-center justify-center mx-auto"><Check className="w-6 h-6" strokeWidth={2.5} /></div>
     <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-gray-900 mt-6">{T.priceDoneTitle}</h1>
     <p className="text-[15px] leading-6 text-[#3f3f46] mt-2 max-w-[520px] mx-auto">{T.priceDoneHint}</p>
@@ -367,14 +380,30 @@ function PriceDone({ T, onPublish, onApp }: { T: TT; onPublish: () => void; onAp
 }
 
 function CfgDone({ T, company, onApp }: { T: TT; company: Company; onApp: () => void }) {
-  const url = company.configurator_slug && company.configurator_enabled ? `/k/${company.configurator_slug}` : null
-  return <div className="max-w-[560px] mx-auto px-5 py-12 my-auto text-center">
+  const path = company.configurator_slug && company.configurator_enabled ? `/k/${company.configurator_slug}` : null
+  const url = path ? `${window.location.origin}${path}` : null
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    if (!url) return
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* ignore */ }
+  }
+  return <div className="max-w-[560px] mx-auto px-4 sm:px-5 py-8 sm:py-12 my-auto text-center">
     <div className="w-14 h-14 rounded-full bg-[#dbfce7] text-[#267a47] flex items-center justify-center mx-auto"><Check className="w-7 h-7" strokeWidth={2.5} /></div>
     <h1 className="text-2xl font-semibold text-gray-900 mt-6">{T.doneTitle}</h1>
     <p className="text-[15px] leading-6 text-[#3f3f46] mt-2">{T.doneHint}</p>
+    {/* the one thing still to be done, and it happens outside Fenestio: put this link on their own website */}
+    {url && <div className="mt-7 rounded-xl border border-gray-200 bg-white p-5 text-left">
+      <h2 className="text-[15px] font-semibold text-gray-900">{T.linkStep}</h2>
+      <p className="text-sm leading-6 text-[#52525b] mt-1.5">{T.linkStepHint}</p>
+      <p className="text-sm leading-6 text-[#52525b] mt-2.5">{T.linkStepMore}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <code className="flex-1 min-w-0 truncate rounded-lg border border-gray-200 bg-[#fbfbfb] px-3 py-2 text-sm text-gray-900">{url}</code>
+        <Button variant="secondary" onClick={copy} className="gap-1.5 shrink-0">{copied ? <><Check className="w-4 h-4" />{T.copied}</> : <><Copy className="w-4 h-4" />{T.copyLink}</>}</Button>
+      </div>
+    </div>}
     <div className="flex flex-wrap justify-center gap-2 mt-8">
       <Button variant="secondary" onClick={onApp}>{T.toApp}</Button>
-      {url && <a href={url} target="_blank" rel="noreferrer"><Button className="gap-1.5">{T.openCfg}<ExternalLink className="w-4 h-4" /></Button></a>}
+      {path && <a href={path} target="_blank" rel="noreferrer"><Button className="gap-1.5">{T.openCfg}<ExternalLink className="w-4 h-4" /></Button></a>}
     </div>
   </div>
 }

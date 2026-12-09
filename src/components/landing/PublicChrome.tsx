@@ -3,7 +3,7 @@
 import '@fontsource-variable/geist'
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronDown, Globe } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import AppLogo from '../ui/AppLogo'
 
 /* ── tokens ─────────────────────────────────────────────────────────── */
@@ -21,7 +21,7 @@ export function Cta({ to, children, tone = 'green', small = false }: { to: strin
   const style = tone === 'green' ? { backgroundColor: GREEN, color: INK } : { backgroundColor: INK, color: '#ffffff' }
   return (
     <Link to={to} style={style}
-      className={`inline-flex items-center gap-2 rounded-lg font-medium transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#266df0] ${small ? 'h-10 pl-4 pr-3.5 text-[15px]' : 'h-12 pl-6 pr-5 text-[16px]'}`}>
+      className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#266df0] ${small ? 'h-10 pl-4 pr-3.5 text-[15px]' : 'h-12 pl-6 pr-5 text-[16px]'}`}>
       {children}<ArrowRight className={small ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />
     </Link>
   )
@@ -94,21 +94,31 @@ export function LangMenu({ lang, setLang, onDark, footer = false }: { lang: 'sl'
 }
 
 /** a link to a part of the landing page; plain anchor there, a route plus anchor elsewhere */
-function PageLink({ href, className, style, children }: { href: string; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+function PageLink({ href, className, style, onClick, children }: { href: string; className?: string; style?: React.CSSProperties; onClick?: () => void; children: React.ReactNode }) {
   const onHome = useLocation().pathname === '/'
   if (href.startsWith('#')) {
     return onHome
-      ? <a href={href} className={className} style={style}>{children}</a>
-      : <Link to={'/' + href} className={className} style={style}>{children}</Link>
+      ? <a href={href} className={className} style={style} onClick={onClick}>{children}</a>
+      : <Link to={'/' + href} className={className} style={style} onClick={onClick}>{children}</Link>
   }
-  if (href.startsWith('mailto:')) return <a href={href} className={className} style={style}>{children}</a>
-  return <Link to={href} className={className} style={style}>{children}</Link>
+  if (href.startsWith('mailto:')) return <a href={href} className={className} style={style} onClick={onClick}>{children}</a>
+  return <Link to={href} className={className} style={style} onClick={onClick}>{children}</Link>
 }
 
 /** the bar: clear while the top of the page shows, then a frosted light bar */
 export function PublicNav({ sl, setLang }: { sl: boolean; setLang: (l: 'sl' | 'en') => void }) {
-  const onHome = useLocation().pathname === '/'
+  const path = useLocation().pathname
+  const onHome = path === '/'
   const [scrolled, setScrolled] = useState(false)
+  // on a phone the links have nowhere to go, so they live behind this
+  const [menu, setMenu] = useState(false)
+  useEffect(() => { setMenu(false) }, [path])
+  useEffect(() => {
+    if (!menu) return
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [menu])
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 120)
     on()
@@ -145,9 +155,44 @@ export function PublicNav({ sl, setLang }: { sl: boolean; setLang: (l: 'sl' | 'e
           <LangMenu lang={sl ? 'sl' : 'en'} setLang={setLang} onDark={false} />
           <Link to="/login" className="hidden sm:inline-flex h-10 px-3 items-center rounded-lg text-[15px] font-medium transition-colors"
             style={{ color: INK }}>{sl ? 'Prijava' : 'Log in'}</Link>
-          <Cta to="/register" tone="ink" small>{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
+          <span className="hidden sm:inline-flex"><Cta to="/register" tone="ink" small>{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta></span>
+          <button type="button" onClick={() => setMenu(o => !o)} aria-expanded={menu}
+            aria-label={sl ? 'Meni' : 'Menu'}
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors hover:bg-black/5"
+            style={{ color: INK }}>
+            {menu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
       </div>
+
+      {/* the phone menu: the same links, one under the other, with the two buttons at the end */}
+      {menu && (
+        <div className="lg:hidden border-t" style={{ borderColor: HAIR, backgroundColor: 'rgba(255,255,255,0.96)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)' }}>
+          <nav className={`${WRAP} py-3 flex flex-col`}>
+            {links.map(([href, s, e]) => (
+              <PageLink key={href} href={href} onClick={() => setMenu(false)}
+                className="py-3 text-[16px] font-medium border-b" style={{ color: INK, borderColor: HAIR }}>{sl ? s : e}</PageLink>
+            ))}
+            <div className="flex flex-col gap-2 pt-4 pb-2">
+              <span className="[&>a]:w-full [&>a]:justify-center [&>a]:h-12 [&>a]:whitespace-nowrap">
+                <Cta to="/register" tone="ink" small>{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
+              </span>
+              <Link to="/login" onClick={() => setMenu(false)}
+                className="h-12 inline-flex items-center justify-center rounded-lg text-[15px] font-medium"
+                style={{ color: INK, border: `1px solid ${HAIR}` }}>{sl ? 'Prijava' : 'Log in'}</Link>
+            </div>
+            <div className="flex items-center gap-2 pb-1">
+              {(['sl', 'en'] as const).map(l => (
+                <button key={l} type="button" onClick={() => { setLang(l); setMenu(false) }}
+                  className="h-9 px-3 rounded-lg text-[14px] font-medium transition-colors"
+                  style={(l === 'sl') === sl ? { backgroundColor: INK, color: '#ffffff' } : { color: MUTED, border: `1px solid ${HAIR}` }}>
+                  {l === 'sl' ? 'Slovensko' : 'English'}
+                </button>
+              ))}
+            </div>
+          </nav>
+        </div>
+      )}
     </header>
   )
 }

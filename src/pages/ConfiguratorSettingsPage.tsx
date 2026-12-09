@@ -34,6 +34,10 @@ const TXT = {
     slugTaken: 'Ta naslov je že zaseden', slugChangeHint: 'Ko naslov spremenite in shranite, stara povezava preneha delovati.§Konfigurator je dostopen na novi povezavi.',
     status: 'Stanje konfiguratorja', published: 'Objavljen', notPublished: 'Ni objavljen',
     publishedHint: 'Stranke lahko dostopajo do konfiguratorja prek spodnje povezave, kjer lahko oddajo povpraševanje ali pridobijo ponudbo.',
+    linkStep: 'Kako povezati konfigurator s svojo spletno stranjo?',
+    linkStepHint: "Na svoji spletni strani ustvarite gumb z besedilom, na primer »Pridobite ponudbo v 5 minutah«, »Pridobite ponudbo« ali »Oddajte povpraševanje«. Kopirajte zgornjo povezavo do konfiguratorja in jo nastavite kot ciljno povezavo gumba. Ob kliku na gumb bodo stranke samodejno preusmerjene na vaš konfigurator.",
+    linkStepMore: "Povezavo lahko vključite tudi v navigacijski meni, nogo spletne strani, e-poštna sporočila ali objave na družbenih omrežjih.",
+    linkStepWarn: "Pomembno: Če spremenite spletni naslov konfiguratorja, posodobite povezavo povsod, kjer ste jo objavili, saj prejšnja povezava ne bo več delovala.",
     notPublishedHint: 'Vaš konfigurator ni objavljen. Stranke ga na povezavi ne vidijo.',
   },
   en: {
@@ -56,6 +60,10 @@ const TXT = {
     slugTaken: 'This address is already taken', slugChangeHint: 'Once you change the address and save, the old link stops working.§The configurator is available at the new link.',
     status: 'Configurator status', published: 'Published', notPublished: 'Not published',
     publishedHint: 'Customers can use the link below to open the configurator, send an enquiry or get a quote.',
+    linkStep: 'How do you connect the configurator to your website?',
+    linkStepHint: "On your website create a button with text such as \"Get a quote in 5 minutes\", \"Get a quote\" or \"Send an enquiry\". Copy the configurator link above and set it as the button's target. Clicking the button takes your customers straight to your configurator.",
+    linkStepMore: "You can also put the link in your navigation menu, in the footer, in e-mails or in social media posts.",
+    linkStepWarn: "Important: if you change the configurator address, update the link everywhere you have published it — the previous one will stop working.",
     notPublishedHint: 'Your configurator is not published. Customers cannot see it at the link.',
   },
 }
@@ -158,7 +166,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
   const savedSlug = company.configurator_slug ?? ''
   const savedUrl = `${window.location.origin}/k/${savedSlug}`
 
-  return <div className="form-scope px-6 py-6 max-w-3xl mx-auto space-y-4">
+  return <div className="form-scope px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-4">
     <Card className="p-5 flex flex-wrap items-center gap-4">
       <div className="flex-1 min-w-[240px]">
         <div className="flex items-center gap-2">
@@ -185,6 +193,13 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
         {!slugOk && <p className="basis-full text-xs font-medium text-red-600">{T.slugInvalid}</p>}
         {slugOk && savedSlug && form.slug !== savedSlug && <p className="basis-full text-xs font-medium text-[#6b6b6b]">{T.slugChangeHint.split("§").map((s: string) => <span key={s} className="block">{s}</span>)}</p>}
       </div>
+      {/* the one step that happens outside Fenestio: the link has to go on their own website */}
+      {savedSlug && <div className="basis-full rounded-lg border border-gray-200 bg-[#fbfbfb] p-4">
+        <h3 className="text-sm font-semibold text-gray-900">{T.linkStep}</h3>
+        <p className="text-sm leading-6 text-[#5e5e5e] mt-1">{T.linkStepHint}</p>
+        <p className="text-sm leading-6 text-[#5e5e5e] mt-2.5">{T.linkStepMore}</p>
+        <p className="text-sm leading-6 text-[#5e5e5e] mt-2.5">{T.linkStepWarn}</p>
+      </div>}
       {canEdit && <div className="basis-full flex justify-end"><Button onClick={() => save('status')} loading={saving === 'status'}>{T.save}</Button></div>}
     </Card>
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Company, User as AppUser, UserPermission } from '../types/database'
 import { useAuth } from './useAuth'
+import { adminViewId } from '../lib/adminView'
 
 type PermAction = 'view' | 'create' | 'approve' | 'pay'
 type PermColumn = `can_${PermAction}`
@@ -11,6 +12,8 @@ interface CompanyState {
   profile: AppUser | null
   loading: boolean
   isAdmin: boolean
+  /** a super admin is looking into a company that is not theirs: everything is read-only */
+  readOnly: boolean
   hasPerm: (module: UserPermission['module'], action: PermAction) => boolean
   refetch: () => void
 }
@@ -22,6 +25,7 @@ export function useCompany(): CompanyState {
   const [permissions, setPermissions] = useState<UserPermission[]>([])
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
+  const [readOnly, setReadOnly] = useState(false)
 
   useEffect(() => {
     if (!session) { setLoading(false); return }
@@ -42,12 +46,17 @@ export function useCompany(): CompanyState {
         }
         setProfile(prof)
         if (prof) {
+          // a super admin may be looking into another company: load that one instead, for reading only
+          const viewId = adminViewId()
+          const viewing = !!prof.is_super_admin && !!viewId && viewId !== prof.company_id
+          setReadOnly(viewing)
           const [{ data: compData }, { data: permData }] = await Promise.all([
-            supabase.from('companies').select('*').eq('id', prof.company_id).single(),
+            supabase.from('companies').select('*').eq('id', viewing ? viewId : prof.company_id).single(),
             supabase.from('user_permissions').select('*').eq('user_id', prof.id),
           ])
           const comp = compData as Company | null
-          if (comp && !comp.is_active) {
+          // a company switched off is still worth looking at from the admin panel; its own people are signed out
+          if (comp && !comp.is_active && !viewing) {
             await supabase.auth.signOut()
             setLoading(false)
             return
@@ -62,11 +71,15 @@ export function useCompany(): CompanyState {
   const isAdmin = !!profile?.is_admin
 
   function hasPerm(module: UserPermission['module'], action: PermAction): boolean {
+    // looking into someone else's company: every screen opens, no screen offers an action
+    if (readOnly) return action === 'view'
     if (isAdmin) return true
     const perm = permissions.find(p => p.module === module)
     if (!perm) return false
     return !!perm[`can_${action}` as PermColumn]
   }
 
-  return { company, profile, loading, isAdmin, hasPerm, refetch: () => setTick(t => t + 1) }
+  // while looking into a company, count as its admin so every screen opens; the actions are taken away
+  // one by one (readOnly below, and hasPerm above), and the database refuses a write in any case
+  return { company, profile, loading, isAdmin: isAdmin || readOnly, readOnly, hasPerm, refetch: () => setTick(t => t + 1) }
 }

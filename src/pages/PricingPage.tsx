@@ -122,7 +122,7 @@ export default function PricingPage() {
             <div className="mt-10 inline-flex p-1.5 rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.72)', boxShadow: 'inset 0 0 0 1px rgba(127,176,239,0.55)' }}>
               {([['month', sl ? 'Mesečno plačilo' : 'Monthly'], ['year', sl ? 'Letno plačilo' : 'Yearly']] as const).map(([k, label]) => (
                 <button key={k} type="button" onClick={() => setBilling(k)}
-                  className="h-11 px-5 sm:px-6 rounded-full text-[15px] sm:text-[16px] font-medium whitespace-nowrap transition-colors inline-flex items-center gap-2"
+                  className="h-11 px-4 sm:px-6 rounded-full text-[14px] sm:text-[16px] font-medium whitespace-nowrap transition-colors inline-flex items-center gap-2"
                   style={billing === k ? { backgroundColor: '#ffffff', color: INK, boxShadow: SHADOW } : { color: INK }}>
                   {label}
                   {k === 'year' && <span className="hidden sm:inline text-[12.5px] px-2.5 py-0.5 rounded-full" style={{ backgroundColor: '#e7f6ed', color: GREEN_TEXT }}>{sl ? '2 meseca brezplačno' : '2 months free'}</span>}
@@ -135,17 +135,17 @@ export default function PricingPage() {
 
         {/* ══ plans: light blue cards like the landing page panels, the recommended one ringed ══ */}
         <section className={`relative ${WRAP} pb-20 sm:pb-28`}>
-          <div className="grid gap-5 lg:grid-cols-3 lg:gap-6 max-w-[1280px] mx-auto items-stretch">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3 lg:gap-6 max-w-[1280px] mx-auto items-stretch">
             {plans.map((p, i) => {
               const top = i === 1
               const price = monthly(p.price)
               return (
-                <Reveal key={p.name} delay={i * 90} className="h-full">
-                  <div className="h-full rounded-[28px] p-8 sm:p-10 flex flex-col" style={{ backgroundColor: PANEL, boxShadow: top ? `inset 0 0 0 1.5px ${INK}` : undefined }}>
-                    <div className="flex items-center justify-between gap-3 min-h-[34px]">
-                      <h2 className="text-[30px] sm:text-[34px] leading-none tracking-[-0.024em]">{p.name}</h2>
+                <Reveal key={p.name} delay={i * 90} className="h-full min-w-0">
+                  <div className="h-full rounded-[28px] p-6 sm:p-10 flex flex-col" style={{ backgroundColor: '#ffffff', boxShadow: top ? `inset 0 0 0 1.5px ${INK}, ${SHADOW}` : SHADOW }}>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-h-[34px]">
+                      <h2 className="min-w-0 text-[30px] sm:text-[34px] leading-none tracking-[-0.024em]">{p.name}</h2>
                       {top && <span className="inline-flex items-center h-[30px] px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap"
-                        style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: '#ffffff' }}>{sl ? 'Priporočen paket' : 'Recommended'}</span>}
+                        style={{ color: INK, backgroundColor: PANEL }}>{sl ? 'Priporočen paket' : 'Recommended'}</span>}
                     </div>
                     <p className={`mt-4 min-h-[56px] ${BODY}`} style={{ fontWeight: 450 }}>{p.who}</p>
                     <p className="mt-8 flex items-baseline gap-2">
@@ -156,7 +156,7 @@ export default function PricingPage() {
                       {billing === 'year' ? (sl ? `Letno plačilo, ${price * 12} € na leto` : `Billed yearly, €${price * 12} a year`) : (sl ? 'Mesečno plačilo' : 'Billed monthly')}
                     </p>
                     <Link to="/register" className="mt-8 w-full inline-flex h-12 items-center justify-center gap-2 rounded-lg text-[16px] font-medium transition-[opacity,transform] hover:opacity-90 active:scale-[0.99]"
-                      style={top ? { backgroundColor: INK, color: '#ffffff' } : { backgroundColor: '#ffffff', color: INK, boxShadow: 'inset 0 0 0 1px rgba(4,24,24,0.14)' }}>
+                      style={top ? { backgroundColor: INK, color: '#ffffff' } : { backgroundColor: PANEL, color: INK }}>
                       {sl ? 'Začnite brezplačno' : 'Start for free'}<ArrowRight className="w-[18px] h-[18px]" />
                     </Link>
                     <ul className="mt-8 pt-8 space-y-3.5" style={{ borderTop: '1px solid rgba(4,24,24,0.12)' }}>
@@ -189,11 +189,12 @@ export default function PricingPage() {
             <p className="mx-auto mt-5 max-w-[46ch] text-[19px] leading-[1.55] sm:text-[20px]" style={{ fontWeight: 450 }}>{sl ? 'Poiščite paket, ki najbolje ustreza vašemu načinu poslovanja.' : 'Find the plan that best fits the way you work.'}</p>
           </Reveal>
           <Reveal className="mt-14 max-w-[1180px] mx-auto">
+            <p className="sm:hidden mb-3 text-[13.5px] text-center" style={{ color: MUTED }}>{sl ? 'Tabelo povlecite v levo za vse pakete' : 'Swipe the table to see every plan'}</p>
             <div className="overflow-x-auto rounded-[24px] bg-white px-5 sm:px-8 pb-4" style={{ boxShadow: SHADOW }}>
-              <table className="w-full min-w-[640px] text-left">
+              <table className="w-full min-w-[560px] sm:min-w-[640px] text-left">
                 <thead>
                   <tr>
-                    <th className="py-6 pr-4 w-[40%] text-[16px] font-medium" style={{ borderBottom: `1px solid ${HAIR}` }}>{sl ? 'Funkcionalnosti' : 'Features'}</th>
+                    <th className="py-6 pr-4 w-[150px] sm:w-[40%] text-[15px] sm:text-[16px] font-medium" style={{ borderBottom: `1px solid ${HAIR}` }}>{sl ? 'Funkcionalnosti' : 'Features'}</th>
                     {plans.map((p, i) => (
                       <th key={p.name} className="py-6 px-4 text-center align-bottom" style={{ borderBottom: `1px solid ${HAIR}` }}>
                         <span className="block text-[20px] font-medium tracking-[-0.01em]">{p.name}</span>
@@ -211,7 +212,7 @@ export default function PricingPage() {
                       </tr>
                       {rows.map(([label, v]) => (
                         <tr key={label} style={{ borderTop: `1px solid ${HAIR}` }}>
-                          <td className="py-4 pr-4 text-[16px] sm:text-[17px]" style={{ fontWeight: 450 }}>{label}</td>
+                          <td className="py-4 pr-4 text-[15px] sm:text-[17px]" style={{ fontWeight: 450 }}>{label}</td>
                           {[0, 1, 2].map(n => (
                             <td key={n} className="py-4 px-4 text-center text-[16px]" style={n === 1 ? { backgroundColor: 'rgba(238,244,253,0.7)' } : undefined}>
                               {Array.isArray(v)
@@ -238,7 +239,7 @@ export default function PricingPage() {
           <Reveal>
             <h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]">{sl ? 'Vsi paketi vključujejo' : 'Every plan includes'}</h2>
           </Reveal>
-          <div className="mt-14 sm:mt-16 grid gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          <div className="mt-14 sm:mt-16 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             {included.map(([Icon, title, text], i) => (
               <Reveal key={title} delay={i * 90} className="h-full">
                 <div className="h-full rounded-[24px] p-8 sm:p-10 lg:p-8 flex flex-col" style={{ backgroundColor: GREY_BAND }}>

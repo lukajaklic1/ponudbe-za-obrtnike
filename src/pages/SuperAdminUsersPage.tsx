@@ -50,7 +50,7 @@ export default function SuperAdminUsersPage() {
 
   async function toggle(u: UserRow) {
     setToggling(u.id)
-    const { error } = await supabase.from('users').update({ is_active: !u.is_active }).eq('id', u.id)
+    const { error } = await supabase.rpc('admin_set_user_active', { p_user: u.id, p_active: !u.is_active })
     if (error) toast('Napaka pri posodobitvi', 'error')
     else {
       toast(u.is_active ? 'Uporabnik deaktiviran' : 'Uporabnik aktiviran', 'success')
@@ -114,7 +114,33 @@ export default function SuperAdminUsersPage() {
               <p className="text-sm text-gray-400">Ni rezultatov</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="sm:hidden divide-y divide-gray-200">
+              {paged.map(u => (
+                <div key={u.id} className="px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className="flex-1 min-w-0"><PersonBadge name={`${u.first_name} ${u.last_name}`} /></span>
+                    {!u.is_super_admin && (
+                      <button onClick={() => toggle(u)} disabled={toggling === u.id}
+                        aria-label={u.is_active ? 'Deaktiviraj' : 'Aktiviraj'}
+                        className="p-1.5 -mr-1.5 text-gray-400 hover:text-gray-700 rounded-lg disabled:opacity-40 transition-colors shrink-0">
+                        {u.is_active ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
+                      </button>
+                    )}
+                  </div>
+                  <div className="text-xs text-[#6b6b6b] truncate mt-1">{u.email}</div>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap"
+                      style={u.is_super_admin || u.is_admin ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#eeeff1', color: '#52525b' }}>
+                      {u.is_super_admin ? 'Super admin' : u.is_admin ? 'Admin' : 'Uporabnik'}
+                    </span>
+                    {!u.is_active && <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: '#eeeff1', color: '#52525b' }}>Deaktiviran</span>}
+                    <span className="ml-auto text-xs text-[#6b6b6b] truncate">{u.company_name}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-sm font-[450] min-w-[760px]">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
@@ -174,6 +200,7 @@ export default function SuperAdminUsersPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <Pagination total={filtered.length} page={page} pageSize={pageSize} onChange={setPage} onPageSizeChange={setPageSize} />
         </div>

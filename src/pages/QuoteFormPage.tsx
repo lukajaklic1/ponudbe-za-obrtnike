@@ -4,7 +4,7 @@ import Select from '../components/ui/Select'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import { format } from 'date-fns'
 import { ChevronLeft, ChevronDown, Plus, Trash2, Pencil, Download, Check, X, Search, Paperclip, FileText, UploadCloud, Send } from 'lucide-react'
-import OfferPdfPreview, { downloadOfferPdf } from '../components/OfferPdfPreview'
+import OfferPdfPreview, { downloadOfferPdf, offerPdfName } from '../components/OfferPdfPreview'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -22,6 +22,7 @@ import { advanceTotal, lineTotal, quoteTotals, roomAreas } from '../lib/quoteTot
 import { PRICE_UNITS, VAT_RATES } from '../lib/quoteTotals'
 import { isService, serviceLine, SERVICE_GROUPS, WL, type WindowOption } from '../lib/windows'
 import { COUNTRIES } from '../lib/siPosts'
+import { nameIn, descIn } from '../lib/i18nNames'
 import { windowFromConfigurator, serviceFromConfigurator, isAutoService, screenName } from '../lib/legacyWindow'
 import { ConfiguratorCore, PostFields, isUsable, type ConfigData, type ConfigItem, type ConfiguredWindow } from './ConfiguratorPage'
 import SpecDrawing from '../components/SpecDrawing'
@@ -44,6 +45,9 @@ interface LineRow {
   price_item_id: string | null
   name: string
   description: string
+  /** the same line in English, written out when it came from the configurator */
+  name_en?: string | null
+  description_en?: string | null
   unit: PriceUnit
   quantity: number | null
   unit_price: number | null
@@ -54,9 +58,9 @@ interface LineRow {
 }
 
 /** a window from the configurator: the whole configuration + every choice in words (for the quote and its PDF) */
-interface WindowConfig { kind: 'window'; uid?: string; item: ConfigItem; title: string; rows: [string, string][]; template?: string | null }
+interface WindowConfig { kind: 'window'; uid?: string; item: ConfigItem; title: string; rows: [string, string][]; title_en?: string; rows_en?: [string, string][]; template?: string | null }
 /** a sill / shading / insect screen of a window, its own priced line right after the window */
-interface SubConfig { kind: 'sub'; parent: string; code: string; title: string; rows: [string, string][]; image_url?: string | null; sill?: string | null; shade?: string | null; color?: string | null }
+interface SubConfig { kind: 'sub'; parent: string; code: string; title: string; rows: [string, string][]; title_en?: string; rows_en?: [string, string][]; image_url?: string | null; sill?: string | null; shade?: string | null; color?: string | null }
 const subCfg = (l: { config: Record<string, unknown> | null }) => (l.config?.kind === 'sub' ? l.config as unknown as SubConfig : null)
 const uid = () => Math.random().toString(36).slice(2, 10)
 /** a service computed from the windows (installation, removal, finishing, transport, roof window work) */
@@ -114,7 +118,7 @@ export function ServiceSearch({ items, onSelect, placeholder, money, units }: {
         {query && <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => setQuery('')}><X className="w-3 h-3 text-gray-300" /></button>}
       </div>
       {open && filtered.length > 0 && (
-        <div className="absolute z-30 left-0 mt-1 w-80 bg-white border border-gray-200 rounded-lg shadow-lg overflow-y-auto max-h-60">
+        <div className="absolute z-30 left-0 mt-1 w-full sm:w-80 bg-white border border-gray-200 rounded-lg shadow-lg overflow-y-auto max-h-60">
           {filtered.map(p => (
             <button key={p.id} type="button" onMouseDown={e => e.preventDefault()}
               onClick={() => { onSelect(p); setQuery(''); setOpen(false) }}
@@ -188,7 +192,9 @@ function parseSite(v: string) {
 export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean }) {
   const { id } = useParams()
   const editMode = !!id
-  const { company, hasPerm, isAdmin } = useCompany()
+  const { company, hasPerm, isAdmin: companyAdmin, readOnly: viewOnly } = useCompany()
+  // looking into another company from the admin panel: the screen opens, the actions do not
+  const isAdmin = companyAdmin && !viewOnly
   const { t, lang } = useLanguage()
   const s = t.qp
   const o = t.od
@@ -296,7 +302,8 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       supabase.from('window_options' as any).select('*').eq('company_id', company.id).eq('is_active', true).neq('pricing', 'percent').order('group_key').order('sort_order'),
     ])
     setCustomers((cust as Customer[]) ?? [])
-    ;(supabase as any).rpc('get_configurator_internal').then(({ data: cd }: { data: ConfigData | null }) => setCfg(isUsable(cd) ? cd : null))
+    ;(supabase as any).rpc('get_configurator_internal', { p_company: viewOnly ? company.id : null })
+      .then(({ data: cd }: { data: ConfigData | null }) => setCfg(isUsable(cd) ? cd : null))
     ;(supabase as any).from('window_systems').select('*').eq('company_id', company.id).then(({ data: sy }: { data: RawSystem[] | null }) => setRawSystems(sy ?? []))
     const unitOf: Record<string, PriceUnit> = { piece: 'pcs', m2: 'm2', perimeter: 'm', width: 'm', flat: 'lump' }
     const opts = ((pis ?? []) as unknown as { id: string; name: string; description: string | null; pricing: string; price: number; group_key: string }[])
@@ -336,6 +343,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       const { data: ls } = await supabase.from('quote_lines').select('*').eq('quote_id', id).order('position')
       const loaded = ((ls as QuoteLine[]) ?? []).map(l => ({
         key: nk(), config: (l.config as Record<string, unknown> | null) ?? null, room: l.room ?? '', price_item_id: l.price_item_id, name: l.name, description: l.description ?? '',
+        name_en: (l as { name_en?: string | null }).name_en ?? null, description_en: (l as { description_en?: string | null }).description_en ?? null,
         unit: l.unit, quantity: Number(l.quantity), unit_price: Number(l.unit_price), discount_pct: Number(l.discount_pct), vat_rate: Number(l.vat_rate),
       }))
       setLines(loaded)
@@ -372,6 +380,9 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
   const windowLines = lines.filter(l => windowCfg(l))
   const serviceLines = lines.filter(l => serviceCfg(l))
   const sl = lang !== 'en'
+  // a window and its sub-positions are stored in both languages: show the one the user is working in
+  const cfgTitle = (c: { title: string; title_en?: string }) => (sl ? c.title : c.title_en || c.title)
+  const cfgRows = (c: { rows: [string, string][]; rows_en?: [string, string][] }) => (sl ? c.rows : c.rows_en ?? c.rows)
   const subLines = lines.filter(l => subCfg(l))
   const subsOf = (l: LineRow) => { const u = windowCfg(l)?.uid; return u ? subLines.filter(x => subCfg(x)!.parent === u) : [] }
   const freeLines = lines.filter(l => !windowCfg(l) && !serviceCfg(l) && !subCfg(l))
@@ -391,16 +402,19 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
     const vat = currentVat()
     const rows: LineRow[] = ws.flatMap(w => {
       const u = uid()
+      // the configurator hands the window over in both languages, so the quote can later be issued in either one
+      const sum = (rs: [string, string][]) => rs.filter(([l]) => l !== '').slice(0, 2).map(([, v]) => v).join(' · ')
       const win: LineRow = {
-        key: nk(), room: '', price_item_id: null, name: w.title,
-        description: w.rows.filter(([l]) => l !== '').slice(0, 2).map(([, v]) => v).join(' · '),
+        key: nk(), room: '', price_item_id: null, name: w.title_sl ?? w.title, name_en: w.title_en ?? w.title,
+        description: sum(w.rows_sl ?? w.rows), description_en: sum(w.rows_en ?? w.rows),
         unit: 'pcs', quantity: w.item.quantity, unit_price: w.unitPrice ?? 0, discount_pct: 0, vat_rate: vat,
-        config: { kind: 'window', uid: u, item: w.item, title: w.title, rows: w.rows, template: cfg?.types.find(t => t.id === w.item.type_id)?.template ?? null } as unknown as Record<string, unknown>,
+        config: { kind: 'window', uid: u, item: w.item, title: w.title_sl ?? w.title, rows: w.rows_sl ?? w.rows, title_en: w.title_en ?? w.title, rows_en: w.rows_en ?? w.rows, template: cfg?.types.find(t => t.id === w.item.type_id)?.template ?? null } as unknown as Record<string, unknown>,
       }
       const subs: LineRow[] = (w.subs ?? []).map(sb => ({
-        key: nk(), room: '', price_item_id: null, name: sb.title, description: sb.rows.map(([k, v]) => `${k}: ${v}`).join(' · '),
+        key: nk(), room: '', price_item_id: null, name: sb.title_sl ?? sb.title, name_en: sb.title_en ?? sb.title,
+        description: (sb.rows_sl ?? sb.rows).map(([k, v]) => `${k}: ${v}`).join(' · '), description_en: (sb.rows_en ?? sb.rows).map(([k, v]) => `${k}: ${v}`).join(' · '),
         unit: 'pcs', quantity: w.item.quantity, unit_price: sb.unitPrice, discount_pct: 0, vat_rate: vat,
-        config: { kind: 'sub', parent: u, code: sb.code, title: sb.title, rows: sb.rows, image_url: sb.image_url ?? null, sill: sb.sill ?? null, shade: sb.shade ?? null, color: sb.color ?? null } as unknown as Record<string, unknown>,
+        config: { kind: 'sub', parent: u, code: sb.code, title: sb.title_sl ?? sb.title, rows: sb.rows_sl ?? sb.rows, title_en: sb.title_en ?? sb.title, rows_en: sb.rows_en ?? sb.rows, image_url: sb.image_url ?? null, sill: sb.sill ?? null, shade: sb.shade ?? null, color: sb.color ?? null } as unknown as Record<string, unknown>,
       }))
       return [win, ...subs]
     })
@@ -446,7 +460,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
         const unit: PriceUnit = Number(o.price_piece ?? 0) > 0 || (o.per_item && o.per_item !== 'window') ? 'pcs'
           : o.pricing === 'piece' ? 'pcs' : o.pricing === 'm2' ? 'm2' : o.pricing === 'perimeter' || o.pricing === 'width' ? 'm' : 'lump'
         const prev = old.get(o.id)
-        return { key: prev?.key ?? nk(), room: '', price_item_id: null, name: o.name, description: o.description ?? '', unit,
+        return { key: prev?.key ?? nk(), room: '', price_item_id: null, name: nameIn(o, 'sl'), name_en: nameIn(o, 'en'), description: descIn(o, 'sl'), description_en: descIn(o, 'en'), unit,
           quantity: r.qty, unit_price: r.unitPrice, discount_pct: prev?.discount_pct ?? 0, vat_rate: prev?.vat_rate ?? currentVat(),
           config: { kind: 'service', option_id: o.id, auto: auto(o) } as unknown as Record<string, unknown> }
       })
@@ -483,14 +497,19 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       const u = w.uid ?? uid()
       if (!w.uid) w = { ...w, uid: u }
       const have = codesOf.get(u) ?? new Set<string>()
-      const missing = subsOfItem(w.item, company?.window_pricing ?? null, rawSystems, sl ? 'sl' : 'en').filter(x => !have.has(x.code))
+      const missing = subsOfItem(w.item, company?.window_pricing ?? null, rawSystems, 'sl').filter(x => !have.has(x.code))
+      const missingEn = subsOfItem(w.item, company?.window_pricing ?? null, rawSystems, 'en')
       const extra = missing.reduce((a, x) => a + x.unitPrice, 0)
       const total = Number(l.unit_price ?? 0)
       const cfgW = w as unknown as Record<string, unknown>
       if (!missing.length || extra <= 0 || extra >= total) return changed ? { ...l, config: cfgW } : l
-      adding.set(u, missing.map(sb => ({ ...l, key: nk(), price_item_id: null, name: sb.title, description: sb.rows.map(([k, v]) => `${k}: ${v}`).join(' · '),
-        unit: 'pcs' as PriceUnit, unit_price: sb.unitPrice, discount_pct: l.discount_pct ?? 0,
-        config: { kind: 'sub', parent: u, code: sb.code, title: sb.title, rows: sb.rows, image_url: sb.image_url, sill: sb.sill, shade: sb.shade, color: sb.color } as unknown as Record<string, unknown> })))
+      adding.set(u, missing.map(sb => {
+        const en = missingEn.find(x => x.code === sb.code) ?? sb
+        const join = (rs: [string, string][]) => rs.map(([k, v]) => `${k}: ${v}`).join(' · ')
+        return { ...l, key: nk(), price_item_id: null, name: sb.title, name_en: en.title, description: join(sb.rows), description_en: join(en.rows),
+          unit: 'pcs' as PriceUnit, unit_price: sb.unitPrice, discount_pct: l.discount_pct ?? 0,
+          config: { kind: 'sub', parent: u, code: sb.code, title: sb.title, rows: sb.rows, title_en: en.title, rows_en: en.rows, image_url: sb.image_url, sill: sb.sill, shade: sb.shade, color: sb.color } as unknown as Record<string, unknown> }
+      }))
       return { ...l, unit_price: Math.round((total - extra) * 100) / 100, config: cfgW }
     })
     // new extras go after the ones the window already has (or right after the window)
@@ -697,6 +716,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
     const rows = lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map((l, i) => ({
       quote_id: quoteId!, company_id: company.id, position: i + 1, room: l.room.trim() || null,
       price_item_id: l.price_item_id, name: l.name.trim() || `#${i + 1}`, description: l.description.trim() || null,
+      name_en: l.name_en?.trim() || null, description_en: l.description_en?.trim() || null,
       unit: l.unit, quantity: l.quantity ?? 0, unit_price: l.unit_price ?? 0, discount_pct: l.discount_pct ?? 0, vat_rate: l.vat_rate,
       total_net: lineTotal(num(l)), config: l.config,
     }))
@@ -742,7 +762,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       quote_number: res.number, title: '', valid_until: validUntil || null, lead_time: leadTime || null, payment_terms: paymentTerms || null, parity: parity || null,
       contact_person: contactPerson.trim() || null, contact_email: contactEmail.trim() || null, contact_phone: contactPhone.trim() || null,
       notes: notes || null, site_address: siteAddress || null, discount_pct: discountPct ?? 0, advance_discount_pct: advancePct || null, reverse_charge: reverseCharge,
-    } as Quote, cust, company, lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map(l => ({ room: l.room.trim() || null, name: l.name, description: l.description || null, unit: l.unit, ...num(l), config: l.config })), seller ?? await mySeller())
+    } as Quote, cust, company, lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map(l => ({ room: l.room.trim() || null, name: l.name, name_en: l.name_en ?? null, description: l.description || null, description_en: l.description_en || null, unit: l.unit, ...num(l), config: l.config })), seller ?? await mySeller())
     // issuing locks the offer (Izdano); "Označi kot poslano" then marks it as sent to the customer.
     // An offer that was already sent (or downloaded, or is in measurement) and is issued again keeps that status.
     const newStatus: QuoteStatus = status === 'sent' || status === 'downloaded' || status === 'measure' ? status : 'issued'
@@ -767,12 +787,12 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       quote_number: quoteNumber, title: '', valid_until: validUntil || null, lead_time: leadTime || null, payment_terms: paymentTerms || null, parity: parity || null,
       contact_person: contactPerson.trim() || null, contact_email: contactEmail.trim() || null, contact_phone: contactPhone.trim() || null,
       notes: notes || null, site_address: siteAddress || null, discount_pct: discountPct ?? 0, advance_discount_pct: advancePct || null, reverse_charge: reverseCharge,
-    } as Quote, customers.find(c => c.id === customerId) ?? null, company, lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map(l => ({ room: l.room.trim() || null, name: l.name, description: l.description || null, unit: l.unit, ...num(l), config: l.config })), seller) : null)), [frozenSnap, liveKey, company, customers, readOnly, seller])
+    } as Quote, customers.find(c => c.id === customerId) ?? null, company, lines.filter(l => l.name.trim() || l.quantity || l.unit_price).map(l => ({ room: l.room.trim() || null, name: l.name, name_en: l.name_en ?? null, description: l.description || null, description_en: l.description_en || null, unit: l.unit, ...num(l), config: l.config })), seller) : null)), [frozenSnap, liveKey, company, customers, readOnly, seller])
 
   async function downloadPdf() {
     if (!pdfSnap) return
     setDownloading(true)
-    try { await downloadOfferPdf(pdfSnap, lang, `Ponudba_${quoteNumber}.pdf`) }
+    try { await downloadOfferPdf(pdfSnap, lang, offerPdfName(quoteNumber, lang)) }
     catch (e) { console.error('offer pdf download', e); toast.error(o.pdfError) }
     setDownloading(false)
   }
@@ -806,7 +826,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
   const colCount = ro ? 8 : 10
 
   return (
-    <div className="px-6 py-6">
+    <div className="px-4 sm:px-6 py-6">
       <div className="flex items-center gap-2 mb-4">
         <button onClick={() => navigate('/quotes')} className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800"><ChevronLeft className="w-4 h-4" />{s.quotes}</button>
       </div>
@@ -853,7 +873,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
         <div className="flex items-center gap-1 border-b border-gray-200 mb-5">
           {([['overview', s.tabOverview], ['pdf', s.tabPdf]] as const).map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-blue-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>{label}</button>
+              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>{label}</button>
           ))}
         </div>
       )}
@@ -1007,7 +1027,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
 
         {/* ── Windows (configurator) ───────────────────── */}
         {(cfg || windowLines.length > 0) && <div className={`bg-white rounded-xl border mb-5 ${border}`}>
-          <div className={`flex items-center justify-between gap-2 px-6 py-3.5 border-b ${ro ? 'border-[#eeeff1]' : 'border-gray-100'}`}>
+          <div className={`flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b ${ro ? 'border-[#eeeff1]' : 'border-gray-100'}`}>
             <h2 className="text-base font-semibold tracking-[-0.01em] text-gray-900">{o.windowsTitle}</h2>
             {!ro && cfg && <Button size="sm" onClick={() => setCfgOpen({})} className="gap-1.5"><Plus className="w-3.5 h-3.5" />{o.addWindow}</Button>}
           </div>
@@ -1017,7 +1037,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
               {windowLines.map((l, i) => {
                 const w = windowCfg(l)!
                 const it = w.item
-                return <div key={l.key} className="px-6 py-5 grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)] gap-6">
+                return <div key={l.key} className="px-4 sm:px-6 py-5 grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)] gap-6">
                   {/* drawing with the sizes */}
                   <div className={`flex items-start justify-center ${!ro && cfg ? 'cursor-pointer' : ''}`} onClick={() => { if (!ro && cfg) setCfgOpen({ key: l.key, items: [it] }) }} title={!ro && cfg ? o.editWindow : undefined}>
                     {it.roof ? <RoofWindowDrawing size={130} />
@@ -1029,7 +1049,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
                         <div className="text-xs font-medium text-[#6b6b6b]">{o.position} {i + 1}</div>
-                        <div className="text-base leading-6 font-semibold text-gray-900">{w.title}</div>
+                        <div className="text-base leading-6 font-semibold text-gray-900">{cfgTitle(w)}</div>
                       </div>
                       <div className="flex flex-col items-end gap-2 shrink-0">
                         {!ro && <div className="flex items-center gap-1">
@@ -1046,9 +1066,9 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                       {(() => {
                         // what has a line of its own below (sill, shading, insect screen, its colour) is not repeated here, as on the configurator
                         const subs = subsOf(l).map(x => subCfg(x)!)
-                        const kinds = new Set(subs.map(x => x.rows.find(([k]) => /^(vrsta|kind|type)$/i.test(k))?.[1]).filter(Boolean))
+                        const kinds = new Set(subs.map(x => cfgRows(x).find(([k]) => /^(vrsta|kind|type)$/i.test(k))?.[1]).filter(Boolean))
                         const col = subs.some(x => x.color)
-                        return w.rows.filter(([k]) => !kinds.has(k) && !(col && /^(barva senčila|colour of the shading)/i.test(k)))
+                        return cfgRows(w).filter(([k]) => !kinds.has(k) && !(col && /^(barva senčila|colour of the shading)/i.test(k)))
                       })().map(([k, v]) => <div key={k} className="contents"><dt className="font-medium text-[#5e5e5e]">{k}</dt><dd className="font-medium text-gray-900">{v}</dd></div>)}
                     </dl>
                     {subsOf(l).length > 0 && <div className="mt-3 rounded-[10px] border border-gray-200 divide-y divide-gray-100">
@@ -1063,22 +1083,23 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                           {(() => {
                             // like on the configurator: "Notranja polica: PVC polica, bela", the colour as a swatch, then the sizes
                             const isKind = (k: string) => /^(vrsta|kind|type)$/i.test(k), isCol = (k: string) => !!sc.color && /barva|colour/i.test(k)
-                            const kind = sc.rows.find(([k]) => isKind(k))?.[1]
+                            const kind = cfgRows(sc).find(([k]) => isKind(k))?.[1]
                             return <div className="min-w-0">
-                              <div className="font-medium text-gray-900">{kind ? `${kind}: ` : ''}{sc.title}</div>
-                              {sc.color && <div className="flex items-center gap-1.5 text-xs text-[#5e5e5e]"><span className="w-3 h-3 shrink-0 rounded-[3px] border border-black/20" style={{ background: sc.color }} />{sc.rows.find(([k]) => isCol(k))?.[1]}</div>}
-                              <div className="text-xs text-[#6b6b6b]">{sc.rows.filter(([k]) => !isKind(k) && !isCol(k)).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>
+                              <div className="font-medium text-gray-900">{kind ? `${kind}: ` : ''}{cfgTitle(sc)}</div>
+                              {sc.color && <div className="flex items-center gap-1.5 text-xs text-[#5e5e5e]"><span className="w-3 h-3 shrink-0 rounded-[3px] border border-black/20" style={{ background: sc.color }} />{cfgRows(sc).find(([k]) => isCol(k))?.[1]}</div>}
+                              <div className="text-xs text-[#6b6b6b]">{cfgRows(sc).filter(([k]) => !isKind(k) && !isCol(k)).map(([k, v]) => `${k}: ${v}`).join(' · ')}</div>
                             </div>
                           })()}
                           <div className="text-right whitespace-nowrap"><span className="font-medium text-[#5e5e5e] mr-3">{(sl.quantity ?? 0).toLocaleString('de-DE')} × {money(sl.unit_price ?? 0)}</span><span className="font-semibold text-gray-900">{money(lineTotal(num(sl)))}</span></div>
                         </div>
                       })}
                     </div>}
-                    {calcs[l.key] && <details open className="mt-3 group">
-                      <summary className="cursor-pointer select-none text-xs font-medium text-[#6b6b6b] hover:text-gray-900 mb-2 list-none flex items-center gap-1.5"><ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />{sl ? 'Kalkulacija pozicije' : 'Position calculation'}</summary>
-                      <WindowCalcTable calc={calcs[l.key]!} lang={sl ? 'sl' : 'en'} saved={l.unit_price != null ? l.unit_price + subsOf(l).reduce((a, x) => a + (x.unit_price ?? 0), 0) : null} />
-                    </details>}
                   </div>
+                  {/* the calculation is a wide table (sizes, quantities, prices): it spans the drawing column too, so its lines do not wrap */}
+                  {calcs[l.key] && <details open className="mt-1 group md:col-span-2">
+                    <summary className="cursor-pointer select-none text-xs font-medium text-[#6b6b6b] hover:text-gray-900 mb-2 list-none flex items-center gap-1.5"><ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />{sl ? 'Kalkulacija pozicije' : 'Position calculation'}</summary>
+                    <WindowCalcTable calc={calcs[l.key]!} lang={sl ? 'sl' : 'en'} saved={l.unit_price != null ? l.unit_price + subsOf(l).reduce((a, x) => a + (x.unit_price ?? 0), 0) : null} />
+                  </details>}
                 </div>
               })}
             </div>}
@@ -1125,11 +1146,80 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
 
         {/* ── Lines ─────────────────────────────────────── */}
         <div id="general-lines" className={`bg-white rounded-xl border overflow-hidden mb-5 ${border}`}>
-          <div className={`flex items-center justify-between gap-2 px-6 py-3 border-b ${ro ? 'border-[#eeeff1]' : 'border-gray-100'}`}>
+          <div className={`flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-b ${ro ? 'border-[#eeeff1]' : 'border-gray-100'}`}>
             <h2 className="text-base font-semibold text-gray-900">{o.lines}</h2>
             {!ro && <Button variant="secondary" size="sm" onClick={() => addLine('')} className="gap-1.5"><Plus className="w-3.5 h-3.5" />{lang === 'en' ? 'Add item' : 'Dodaj postavko'}</Button>}
           </div>
-          <div className="overflow-x-auto">
+          {/* phones: one card per item, so nothing has to be dragged sideways */}
+          <div className="sm:hidden">
+            {(() => { let pos = 0; return rooms.map(rn => {
+              const rl = freeLines.filter(l => l.room === rn)
+              const sub = rl.reduce((a, l) => a + lineTotal(num(l)), 0)
+              return (
+                <div key={rn || '__general'}>
+                  {grouped && (
+                    <div className={`flex items-center gap-2 px-4 py-2 bg-[#fbfbfb] border-b ${ro ? 'border-[#eeeff1]' : 'border-gray-100'}`}>
+                      {ro
+                        ? <span className="flex-1 min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-gray-600">{rn || o.general}</span>
+                        : <input defaultValue={rn} placeholder={o.general} onBlur={e => e.target.value !== rn && renameRoom(rn, e.target.value)}
+                            className="flex-1 min-w-0 text-xs font-semibold uppercase tracking-wide text-gray-700 bg-transparent px-1 py-0.5 -ml-1 rounded border border-transparent hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />}
+                      <span className="text-xs font-semibold text-gray-700 whitespace-nowrap">{money(sub)}</span>
+                      {!ro && <button type="button" aria-label={t.common.delete} onClick={() => removeRoom(rn)} className="p-1 -mr-1 text-gray-300 hover:text-red-500 shrink-0"><Trash2 className="w-3.5 h-3.5" /></button>}
+                    </div>
+                  )}
+                  {rl.map(l => { pos++; return (
+                    <div key={l.key} className={`px-4 py-3 border-b ${ro ? 'border-[#eeeff1]' : 'border-gray-100'}`}>
+                      <div className="flex items-start gap-2">
+                        <span className="w-5 shrink-0 pt-1.5 text-xs text-gray-400">{pos}</span>
+                        <div className="flex-1 min-w-0">
+                          {ro
+                            ? <div className="pt-0.5"><div className="text-sm font-medium text-gray-900">{l.name}</div>{l.description && <div className="text-xs text-gray-400 mt-0.5">{l.description}</div>}</div>
+                            : <>
+                              <input value={l.name} placeholder={o.itemNamePlaceholder} onChange={e => patchLine(l.key, { name: e.target.value })}
+                                className="w-full text-sm border-0 bg-transparent outline-none text-gray-900 placeholder:text-gray-400 font-medium focus:ring-0" />
+                              <input value={l.description} placeholder={o.descriptionOptional} onChange={e => patchLine(l.key, { description: e.target.value })}
+                                className="w-full text-xs border-0 bg-transparent outline-none text-gray-400 placeholder:text-gray-300 focus:ring-0 mt-0.5" />
+                            </>}
+                        </div>
+                        {!ro && <button type="button" aria-label={t.common.delete} onClick={() => removeLine(l.key)} className="p-1 -mr-1 text-gray-300 hover:text-red-500 shrink-0"><Trash2 className="w-3.5 h-3.5" /></button>}
+                      </div>
+                      {!ro && <div className="mt-2 pl-7">
+                        <ServiceSearch items={priceItems} onSelect={p => applyService(l.key, p)} placeholder={o.searchService} money={money} units={o.units} />
+                      </div>}
+                      <div className="mt-2 pl-7 grid grid-cols-2 gap-x-3 gap-y-2">
+                        <label className="block"><span className="block text-[11px] font-medium text-gray-500 mb-0.5">{o.qty}</span>
+                          <NumCell value={l.quantity} disabled={ro} onValue={v => patchLine(l.key, { quantity: v })} /></label>
+                        <label className="block"><span className="block text-[11px] font-medium text-gray-500 mb-0.5">{o.unit}</span>
+                          <Select size="sm" value={l.unit} disabled={ro} onChange={v => patchLine(l.key, { unit: v as PriceUnit })} className={ro ? 'border-transparent bg-transparent disabled:bg-transparent' : ''}
+                            options={PRICE_UNITS.map(u => ({ value: u, label: o.units[u] }))} /></label>
+                        <label className="block"><span className="block text-[11px] font-medium text-gray-500 mb-0.5">{o.unitPrice}</span>
+                          <NumCell value={l.unit_price} disabled={ro} onValue={v => patchLine(l.key, { unit_price: v })} /></label>
+                        <label className="block"><span className="block text-[11px] font-medium text-gray-500 mb-0.5">{o.discount}</span>
+                          <NumCell value={l.discount_pct} decimals={0} disabled={ro} onValue={v => patchLine(l.key, { discount_pct: v })} /></label>
+                        <label className="block"><span className="block text-[11px] font-medium text-gray-500 mb-0.5">{o.vat}</span>
+                          <Select size="sm" align="right" value={l.vat_rate} disabled={ro} onChange={v => patchLine(l.key, { vat_rate: Number(v) })} className={ro ? 'border-transparent bg-transparent disabled:bg-transparent' : ''}
+                            options={VAT_RATES.map(v => ({ value: v, label: `${v.toLocaleString('de-DE')}%` }))} /></label>
+                        <div className="flex flex-col justify-end"><span className="block text-[11px] font-medium text-gray-500 mb-0.5">{o.lineTotal}</span>
+                          <span className="h-8 flex items-center justify-end text-sm font-semibold text-gray-900 tabular-nums">{money(lineTotal(num(l)))}</span></div>
+                      </div>
+                    </div>
+                  ) })}
+                  {!ro && grouped && (
+                    <div className="px-4 py-2 border-b border-gray-100 text-right">
+                      <button type="button" onClick={() => addLine(rn)} className="inline-flex items-center gap-1 text-xs text-gray-900 hover:text-black font-medium"><Plus className="w-3.5 h-3.5" />{o.addLine}</button>
+                    </div>
+                  )}
+                </div>
+              )
+            }) })()}
+            {!ro && !grouped && (
+              <div className="px-4 py-2 text-right">
+                <button type="button" onClick={() => addLine()} className="inline-flex items-center gap-1.5 text-sm text-gray-900 hover:text-black font-medium"><Plus className="w-4 h-4" />{o.addLine}</button>
+              </div>
+            )}
+            {ro && freeLines.length === 0 && <p className="px-4 py-8 text-center text-sm text-gray-400">{o.noLines}</p>}
+          </div>
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-sm min-w-[960px]">
               <thead className={`bg-gray-50 border-b ${border}`}><tr>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-500 w-12">{o.pos}</th>
@@ -1379,11 +1469,11 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
           <NumberInput label={o.height} unit="m" value={room.height} onValue={v => setRoom(r => ({ ...r, height: v }))} />
           <NumberInput label={o.openings} unit="m²" value={room.openings} onValue={v => setRoom(r => ({ ...r, openings: v }))} />
         </div>
-        <div className="grid grid-cols-3 gap-3 mt-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4">
           {([[o.wallsArea, areas.walls, 'm²'], [o.ceilingArea, areas.ceiling, 'm²'], [o.perimeter, areas.perimeter, 'm']] as [string, number, string][]).map(([lbl, v, u]) => (
-            <div key={lbl} className="rounded-[10px] bg-[#fbfbfb] border border-gray-200 px-3 py-2.5">
+            <div key={lbl} className="rounded-[10px] bg-[#fbfbfb] border border-gray-200 px-2.5 sm:px-3 py-2.5">
               <div className="text-xs font-medium text-[#6b6b6b]">{lbl}</div>
-              <div className="text-base font-semibold text-gray-900">{v.toLocaleString('de-DE', { maximumFractionDigits: 2 })} {u}</div>
+              <div className="text-sm sm:text-base font-semibold text-gray-900 whitespace-nowrap">{v.toLocaleString('de-DE', { maximumFractionDigits: 2 })} {u}</div>
             </div>
           ))}
         </div>

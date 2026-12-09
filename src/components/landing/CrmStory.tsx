@@ -23,7 +23,9 @@ const APP_INK = '#101112'
 const D_BLUE = { light: '#bfdbfe', dark: '#3b82f6' }
 /** the width of the screen the app is drawn for */
 const W = 1680
-const SEL_ON = 'border-[#266df0] bg-[#f5f8ff] shadow-[inset_0_0_0_1px_#266df0]'
+const NAV_W = 288          // the sidebar, left out of frame on a phone
+const PHONE_VIEW = 660     // how much of the app a phone shows, so the text stays legible
+const SEL_ON = 'border-[#101112] bg-[#f5f8ff] shadow-[inset_0_0_0_1px_#101112]'
 const SEL_OFF = 'border-gray-200 bg-white'
 
 type Page = 'quotes' | 'customers' | 'windows' | 'reports'
@@ -61,7 +63,14 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
   const [t, setT] = useState(0)
   const [live, setLive] = useState(false)
   const [here, setHere] = useState(false)
-  const [fit, setFit] = useState({ scale: 1, h: 640 })
+  const [fit, setFit] = useState({ scale: 1, h: 640, off: 0 })
+  const [narrow, setNarrow] = useState(typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)')
+    const on = () => setNarrow(mq.matches)
+    on(); mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
   const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // the frame arrives once, and the story only plays while someone can see it
@@ -78,12 +87,16 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
   useLayoutEffect(() => {
     const el = surface.current
     if (!el) return
-    const measure = () => { const scale = el.clientWidth / W; setFit({ scale, h: el.clientHeight / scale }) }
+    const measure = () => {
+      const view = narrow ? PHONE_VIEW : W
+      const scale = el.clientWidth / view
+      setFit({ scale, h: el.clientHeight / scale, off: narrow ? NAV_W : 0 })
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [narrow])
 
   useEffect(() => {
     if (!live || still) return
@@ -370,7 +383,7 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
                 <div key={k} data-t={k === 'sliding' ? 'tile-sliding' : undefined}
                   className={`relative rounded-xl border px-4 pt-5 pb-4 text-left ${on ? SEL_ON : SEL_OFF}`}
                   style={!on && hover('tile-sliding') ? { borderColor: '#d4d4d8' } : undefined}>
-                  {on && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#266df0] text-white flex items-center justify-center shadow-sm"><Check className="w-3 h-3" strokeWidth={3} /></span>}
+                  {on && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center shadow-sm"><Check className="w-3 h-3" strokeWidth={3} /></span>}
                   <div className="h-[140px] flex items-end justify-center">{pic}</div>
                   <div className="mt-4 text-sm leading-5 font-medium text-gray-900">{label}</div>
                 </div>
@@ -413,7 +426,7 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
   )
   const cards: [typeof Send, 'blue' | 'green', string, string, string][] = [
     [Send, 'blue', sl ? 'Odprta povpraševanja in ponudbe' : 'Open enquiries and quotes', '94.140 €', sl ? '40 ponudb' : '40 quotes'],
-    [Trophy, 'blue', sl ? 'Dobljene ponudbe' : 'Won quotes', '56.480 €', sl ? '24 ponudb' : '24 quotes'],
+    [Trophy, 'green', sl ? 'Dobljene ponudbe' : 'Won quotes', '56.480 €', sl ? '24 ponudb' : '24 quotes'],
     [XCircle, 'blue', sl ? 'Izgubljene ponudbe' : 'Lost quotes', '21.930 €', sl ? '9 ponudb' : '9 quotes'],
     [Percent, 'green', sl ? 'Uspešnost ponudb' : 'Win rate', '72 %', sl ? '73 % po številu · 33 ponudb' : '73 % by count · 33 quotes'],
   ]
@@ -525,7 +538,7 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
 
   return (
     <div ref={wrap} className="overflow-hidden">
-      <div className="mx-auto" style={{ width: 'min(1508px, 86vw)' }}>
+      <div className="mx-auto" style={{ width: narrow ? 'min(1508px, 94vw)' : 'min(1508px, 86vw)' }}>
         <div className="rounded-[36px] p-2.5 sm:p-3.5"
           style={{
             backgroundColor: '#e1ebfc',
@@ -533,10 +546,10 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
             transform: here ? 'none' : 'translateY(44px)', // no scaling on the way in: a scaled app canvas is drawn blurred until it settles
             transition: `opacity 900ms ${EASE}, transform 1400ms ${EASE}`,
           }}>
-          <div ref={surface} className="relative rounded-[28px] bg-white overflow-hidden select-none"
-            style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW, aspectRatio: '2.25 / 1' }}>
+          <div ref={surface} className="relative rounded-[20px] sm:rounded-[28px] bg-white overflow-hidden select-none"
+            style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW, aspectRatio: narrow ? '0.9 / 1' : '2.25 / 1' }}>
             {/* the app as on a 1680 px screen, shrunk evenly like a picture; what is taller is cut off */}
-            <div className="app-ui absolute left-0 top-0 flex bg-white" style={{ width: W, height: fit.h, transform: `scale(${fit.scale})`, transformOrigin: 'top left', color: APP_INK }}>
+            <div className="app-ui absolute top-0 flex bg-white" style={{ left: -(fit.off * fit.scale), width: W, height: fit.h, transform: `scale(${fit.scale})`, transformOrigin: 'top left', color: APP_INK }}>
               <aside data-nav className="w-72 bg-gray-50 border-r border-gray-200 flex flex-col h-full shrink-0">
                 <div className="h-[57px] px-4 border-b border-gray-200 flex items-center justify-between shrink-0">
                   <AppLogo size="sm" />

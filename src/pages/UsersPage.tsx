@@ -25,7 +25,7 @@ function fullAccess() {
 }
 
 export default function UsersPage() {
-  const { company, isAdmin, loading } = useCompany()
+  const { company, isAdmin, readOnly, loading } = useCompany()
   const { t, lang } = useLanguage()
   const ph = lang === 'en' ? { first: 'John', last: 'Smith', email: 'john.smith@company.com' } : { first: 'Janez', last: 'Novak', email: 'janez.novak@podjetje.si' }
   const s = t.settings
@@ -175,8 +175,9 @@ export default function UsersPage() {
 
   return (
     <div>
-      <PageHeader title={t.nav.users} icon={UserCog} count={users.length + invites.length} action={<Button onClick={openInvite} className="gap-2"><Plus className="w-4 h-4" />{s.addUser}</Button>} />
-      <div className="px-6 py-5">
+      <PageHeader title={t.nav.users} icon={UserCog} count={users.length + invites.length}
+        action={readOnly ? undefined : <Button onClick={openInvite} className="gap-2"><Plus className="w-4 h-4" />{s.addUser}</Button>} />
+      <div className="px-4 sm:px-6 py-5">
       <div className="flex flex-wrap gap-3 mb-4">
         <div className="relative">
           <Search className="w-4 h-4 text-gray-900 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -199,7 +200,35 @@ export default function UsersPage() {
             <p className="text-sm text-gray-400">{s.noUsers}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto"><table className="w-full text-sm font-[450] min-w-[700px]">
+          <>
+          <div className="sm:hidden divide-y divide-gray-200">
+            {paginated.map(item => {
+              const u = 'is_admin' in item && 'first_name' in item && 'last_name' in item && 'email' in item && 'job_title' in item && !('status' in item) ? (item as AppUser) : null
+              const invite = u ? null : (item as UserInvitation)
+              const who = u ?? invite
+              if (!who) return null
+              return (
+                <button key={who.id} type="button" onClick={() => u && openEdit(u)} disabled={!u}
+                  className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors disabled:cursor-default">
+                  <div className="flex items-center gap-2.5">
+                    {u
+                      ? <Avatar name={`${u.first_name} ${u.last_name}`} />
+                      : <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#fef3cd' }}><Mail className="w-3.5 h-3.5" style={{ color: '#8a6100' }} /></span>}
+                    <span className={`flex-1 min-w-0 text-sm font-medium truncate ${u ? 'text-gray-900' : 'text-gray-500'}`}>{who.first_name} {who.last_name}</span>
+                    <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0"
+                      style={!u ? { backgroundColor: '#fef3cd', color: '#8a6100' } : u.is_active ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#eeeff1', color: '#52525b' }}>
+                      {!u ? s.invited : u.is_active ? t.common.active : s.inactive}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-1.5 pl-[38px]">
+                    <span className="text-xs font-medium text-[#6b6b6b] truncate">{who.email}</span>
+                    <span className="text-xs font-semibold whitespace-nowrap shrink-0" style={{ color: who.is_admin ? '#267a47' : '#52525b' }}>{who.is_admin ? s.admin : s.member}</span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+          <div className="hidden sm:block overflow-x-auto"><table className="w-full text-sm font-[450] min-w-[700px]">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 {([['name', t.common.name], ['', t.common.email], ['role', s.role], ['status', t.common.status], ['', '']] as [string, string][]).map(([key, h], i) => (
@@ -260,7 +289,7 @@ export default function UsersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1 justify-end">
-                        <button onClick={() => revokeInvite(invite)} title={s.revoke}
+                        <button onClick={() => revokeInvite(invite)} title={s.revoke} hidden={readOnly}
                           className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><X className="w-3.5 h-3.5" /></button>
                       </div>
                     </td>
@@ -269,6 +298,7 @@ export default function UsersPage() {
               })}
             </tbody>
           </table></div>
+          </>
         )}
         <Pagination total={allRows.length} page={page} pageSize={pageSize} onChange={setPage} onPageSizeChange={setPageSize} />
       </div>

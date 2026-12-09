@@ -386,8 +386,8 @@ function sectionsFor(lang: 'sl' | 'en'): Section[] {
     { group: 'transport', title: sl ? 'Prevoz in odvoz' : 'Transport and disposal', hint: sl ? 'Na okno in še pavšal na ponudbo ali po obsegu, širini ali kvadraturi oken.' : 'Per window plus a flat amount per quote or per perimeter, width or area of the windows.',
       units: ['flat', 'perimeter', 'width', 'm2'], single: false,
       presets: [
-        { name: 'Dostava na objekt', pricing: 'flat', price: 50, description: 'Okna pripeljemo na vaš naslov.' },
-        { name: 'Odvoz starih oken na deponijo', pricing: 'perimeter', price: 1.5, price_piece: 10, description: 'Stara okna odpeljemo in oddamo na deponijo.' },
+        { sample: true, name: 'Dostava na objekt', pricing: 'flat', price: 50, description: 'Okna pripeljemo na vaš naslov.' },
+        { sample: true, name: 'Odvoz starih oken na deponijo', pricing: 'perimeter', price: 1.5, price_piece: 10, description: 'Stara okna odpeljemo in oddamo na deponijo.' },
       ] },
   ]
 }
@@ -419,7 +419,10 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
   const [openSash, setOpenSash] = useState<string | null>(null)
   const [variantTab, setVariantTab] = useState<Record<string, string>>({})
   const [openMat, setOpenMat] = useState<Record<string, boolean>>({})
+  // only one profile is ever open, so there is one form on screen and everything else stays a compact row
   const [openProf, setOpenProf] = useState<Record<string, boolean>>({})
+  /** the profile just added: marked for a moment so the new row is easy to find */
+  const [flashProf, setFlashProf] = useState<string | null>(null)
   // the worked example under the profile widths: shown until the user hides it
   const [hideWidthsEx, setHideWidthsEx] = useState(false)
   const [profileToRemove, setProfileToRemove] = useState<ProfileRow | null>(null)
@@ -518,7 +521,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
       // (after that an empty list stays empty, because the supplier removed them on purpose)
       const rawPricing = (c.data as { window_pricing?: unknown } | null)?.window_pricing ?? company.window_pricing
       const seeded = !!rawPricing && typeof rawPricing === 'object' && !!(rawPricing as { services_seeded?: boolean }).services_seeded
-      for (const g of ['installation', 'removal', 'finishing'] as OptionGroup[]) {
+      for (const g of ['installation', 'removal', 'finishing', 'transport'] as OptionGroup[]) {
         if (seeded || opt.some(x => x.group_key === g)) continue
         const sec = sections.find(x => x.group === g)!
         setOptions(xs => [...xs, ...sec.presets.filter(pr => pr.sample).map((pr, i) => ({ key: nk(), group_key: g, name: pr.name, pricing: pr.pricing, price: pr.price, price_piece: pr.price_piece ?? 0, ...(pr.per_item ? { per_item: pr.per_item } : {}), is_default: g === 'installation' && i === 0, description: pr.description ?? '' }))])
@@ -683,16 +686,31 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
   function toggleMaterial(m: WindowMaterial) {
     const on = !matOn[m]
     setMatOn(x => ({ ...x, [m]: on }))
-    // switching a material on starts it with one profile (the first time) and opens its first profile for editing
+    // switching a material on starts it with one profile (the first time); the profile stays a compact
+    // row and is only marked for a moment — it opens when the user presses "Uredi", like every other one
     if (on) {
       let first = profiles.find(p => p.material === m)
       if (!first) { first = newProfile(m); const p = first; setProfiles(xs => [...xs, p]) }
       const key = first.key
-      setOpenProf(o => ({ ...o, [key]: true }))
+      setFlashProf(key)
+      setTimeout(() => setFlashProf(k => (k === key ? null : k)), 1800)
     }
     touch()
   }
-  function addProfile(m: WindowMaterial) { const p = newProfile(m); setProfiles(xs => [...xs, p]); setOpenProf(o => ({ ...o, [p.key]: true })); touch() }
+  /**
+   * A new profile is added as a compact row, not as an open form: the whole block of settings does not
+   * drop on the user at once. It already carries its name and the starting per-metre prices, so the row
+   * reads properly; "Uredi" opens it. The row is scrolled to and marked for a moment, so it is plain that
+   * something was added.
+   */
+  function addProfile(m: WindowMaterial) {
+    const p = newProfile(m)
+    setProfiles(xs => [...xs, p])
+    setFlashProf(p.key)
+    setTimeout(() => setFlashProf(k => (k === p.key ? null : k)), 1800)
+    setTimeout(() => document.querySelector(`[data-profile="${p.key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
+    touch()
+  }
   function removeProfile(p: ProfileRow) {
     if (p.id) setRemovedProfiles(r => [...r, p.id!])
     const rest = profiles.filter(x => x.key !== p.key)
@@ -928,7 +946,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
         onConfirm={() => { pendingRemove?.run(); setPendingRemove(null) }} />
       {!embed && <PageHeader title={T.title} icon={Calculator} action={canEdit && <Button onClick={() => save()} loading={saving} className="gap-2"><Check className="w-4 h-4" />{T.save}</Button>} />}
       <StepsShown.Provider value={embed?.steps ?? null}>
-      <div className={embed ? '' : 'px-6 py-6 pb-28'}>
+      <div className={embed ? '' : 'px-4 sm:px-6 py-6 pb-28'}>
         <div className="min-w-0">
         {!embed && isSample && !loading && <div className="mb-5 flex items-start gap-3 rounded-xl px-4 py-3 text-sm" style={{ color: '#8a6100', backgroundColor: '#fef3cd' }}>
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -1122,12 +1140,12 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                         <div className="field-label text-xs">{T.roofSizesTitle}</div>
                         <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3">{T.roofSizesHint}</p>
                         {m.sizes.length > 0 && <div className="max-w-[560px] rounded-[10px] border border-gray-200 overflow-hidden">
-                          <div className="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)_minmax(0,1.2fr)_36px] items-center gap-2 px-3 py-2.5 bg-[#fbfbfb] border-b border-gray-200 text-sm font-medium text-[#5e5e5e]">
+                          <div className="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)_minmax(0,1.2fr)_36px] items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-2.5 bg-[#fbfbfb] border-b border-gray-200 text-sm font-medium text-[#5e5e5e]">
                             <span>{T.roofColW}</span><span /><span>{T.roofColH}</span><span>{T.roofColPrice}</span><span />
                           </div>
                           <div className="divide-y divide-gray-100">
                             {m.sizes.map(sz => (
-                              <div key={sz.id} className="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)_minmax(0,1.2fr)_36px] items-center gap-2 px-3 py-2">
+                              <div key={sz.id} className="grid grid-cols-[minmax(0,1fr)_16px_minmax(0,1fr)_minmax(0,1.2fr)_36px] items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-2">
                                 <NumberInput value={sz.w} unit="cm" decimals={0} onValue={v => setModel(m.id, { sizes: m.sizes.map(x => x.id === sz.id ? { ...x, w: v ?? 0 } : x) })} />
                                 <span className="text-center text-sm text-gray-400">×</span>
                                 <NumberInput value={sz.h} unit="cm" decimals={0} onValue={v => setModel(m.id, { sizes: m.sizes.map(x => x.id === sz.id ? { ...x, h: v ?? 0 } : x) })} />
@@ -1154,7 +1172,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                             <div key={v.id} className="flex items-center gap-2">
                               <input value={v.name} onChange={e => setVersions(versions.map(x => x.id === v.id ? { ...x, name: e.target.value } : x))} disabled={!canEdit}
                                 placeholder={T.roofVersionPh} className={cn(inputCls, 'flex-1')} />
-                              <div className="w-[150px] shrink-0">
+                              <div className="w-[104px] sm:w-[150px] shrink-0">
                                 {i === 0
                                   ? <span className="inline-flex text-xs font-semibold rounded-lg px-[7px] py-[3px]" style={{ color: '#267a47', backgroundColor: '#dbfce7' }}>{T.baseIncluded}</span>
                                   : <NumberInput value={v.pct} unit="%" decimals={0} onValue={p => setVersions(versions.map(x => x.id === v.id ? { ...x, pct: p ?? 0 } : x))} />}
@@ -1195,7 +1213,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                         <div key={f.id} className="flex items-center gap-2">
                           <input value={f.name} onChange={e => setRoof({ ...roof, flashings: roof.flashings.map(x => x.id === f.id ? { ...x, name: e.target.value } : x) })} disabled={!canEdit}
                             placeholder={T.roofFlashPh} className={cn(inputCls, 'flex-1')} />
-                          <div className="w-[150px] shrink-0"><NumberInput value={f.price} unit={cur} decimals={2} onValue={v => setRoof({ ...roof, flashings: roof.flashings.map(x => x.id === f.id ? { ...x, price: v ?? 0 } : x) })} /></div>
+                          <div className="w-[104px] sm:w-[150px] shrink-0"><NumberInput value={f.price} unit={cur} decimals={2} onValue={v => setRoof({ ...roof, flashings: roof.flashings.map(x => x.id === f.id ? { ...x, price: v ?? 0 } : x) })} /></div>
                           {canEdit && <button type="button" onClick={() => askRemove(f.name, () => setRoof({ ...roof, flashings: roof.flashings.filter(x => x.id !== f.id) }))} className={trash}><Trash2 className="w-4 h-4" /></button>}
                         </div>
                       ))}
@@ -1252,7 +1270,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                       }
                       const usedText = !p.applies_to || groups.every(g => p.applies_to!.includes(g)) ? T.allProducts
                         : groups.filter(g => p.applies_to!.includes(g)).map(groupLabel).join(', ') || T.noProducts
-                      return <div key={p.key} className="bg-white">
+                      return <div key={p.key} data-profile={p.key} className={cn('bg-white transition-colors', flashProf === p.key && 'bg-[#eef4ff]')}>
                         <div className="flex items-start gap-4 px-4 py-3">
                           <div className="w-12 h-12 rounded-md border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
                             {p.image_url ? <img src={p.image_url} alt="" className="max-w-full max-h-full object-contain" /> : <ProfileSection material={m} size={40} />}
@@ -1270,7 +1288,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                                 style={serves(g) ? { color: '#267a47', backgroundColor: '#dbfce7' } : { color: '#6b6b6b', backgroundColor: '#f4f4f5' }}>{groupLabel(g)}</span>)}
                             </div>
                           </div>
-                          <button type="button" onClick={() => setOpenProf(o => ({ ...o, [p.key]: !pOpen }))} aria-expanded={pOpen}
+                          <button type="button" onClick={() => setOpenProf(pOpen ? {} : { [p.key]: true })} aria-expanded={pOpen}
                             className={cn('shrink-0 inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border text-sm font-medium transition-colors',
                               pOpen ? 'border-[#101112] bg-[#101112] text-white' : 'border-gray-300 bg-white text-gray-900 hover:border-gray-400')}>
                             {pOpen ? T.hideOpenings : <><Pencil className="w-3.5 h-3.5" />{T.editProfile}</>}{pOpen && <ChevronDown className="w-3.5 h-3.5 rotate-180" />}
@@ -1425,7 +1443,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                     })}
                     </div>}
                     {canEdit && <button type="button" onClick={() => addProfile(m)}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-900 hover:underline"><Plus className="w-4 h-4" />{T.addProfile}</button>}
+                      className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-white text-sm font-semibold text-gray-900 hover:border-gray-400 hover:bg-gray-50 transition-colors"><Plus className="w-4 h-4" />{T.addProfile}</button>}
                     <p className="text-xs leading-5 text-[#6b6b6b]">{T.photoHint}</p>
                     </div>
                   </div>}
@@ -1990,7 +2008,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                     </div>}
                     <div className="flex flex-wrap items-end gap-3 mt-4">
                       <label className="flex flex-col gap-1 text-sm font-semibold text-gray-900">{T.shadeColName}
-                        <input value={newShade.name} onChange={e => setNewShade(v => ({ ...v, name: e.target.value.slice(0, 40) }))} className="h-10 w-[200px] rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
+                        <input value={newShade.name} onChange={e => setNewShade(v => ({ ...v, name: e.target.value.slice(0, 40) }))} className="h-10 w-full sm:w-[200px] rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
                       </label>
                       <label className="flex flex-col gap-1 text-sm font-semibold text-gray-900">{T.shadeColCode}
                         <input value={newShade.code} onChange={e => ralFill(e.target.value)} placeholder="RAL 7016" className="h-10 w-[140px] rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
@@ -2124,7 +2142,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
 
       </StepsShown.Provider>
       {/* sticky save bar */}
-      {!embed && canEdit && dirty && <div className="fixed bottom-0 right-0 left-0 lg:left-72 z-30 bg-white border-t border-gray-200 px-6 py-3 flex items-center justify-end gap-3">
+      {!embed && canEdit && dirty && <div className="fixed bottom-0 right-0 left-0 lg:left-72 z-30 bg-white border-t border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-end gap-3">
         <span className="text-sm font-medium text-[#5e5e5e]">{T.unsaved}</span>
         <Button onClick={() => save()} loading={saving} className="gap-2"><Check className="w-4 h-4" />{T.save}</Button>
       </div>}

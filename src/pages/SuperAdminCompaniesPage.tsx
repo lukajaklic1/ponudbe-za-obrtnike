@@ -1,33 +1,39 @@
-import { useEffect, useState } from 'react'
-import { Power, PowerOff, Search, Building2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Power, PowerOff, Search, Building2, Eye, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { toast } from '../components/ui/Toast'
 import Pagination, { usePageSize } from '../components/ui/Pagination'
 import { PageHeader } from '../components/ui/PageHeader'
 import { FilterSelect } from '../components/ui/FilterSelect'
+import { enterCompany } from '../lib/adminView'
+import { PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
+import type { AdminCompany } from '../lib/superAdmin'
+import { money, day } from '../lib/superAdmin'
 
-interface Company {
-  id: string
-  name: string
-  is_active: boolean
-  created_at: string
-  user_count?: number
-}
+/** whatever the billing period, what the company is worth in a month */
+const monthly = (c: AdminCompany) => (c.plan_price == null ? 0 : c.plan_period === 'yearly' ? c.plan_price / 12 : c.plan_price)
 
+const SORTS: [string, string, (a: AdminCompany, b: AdminCompany) => number][] = [
+  ['new', 'Najnovejša', (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)],
+  ['activity', 'Zadnja aktivnost', (a, b) => Date.parse(b.last_activity) - Date.parse(a.last_activity)],
+  ['signin', 'Zadnja prijava', (a, b) => Date.parse(b.last_sign_in ?? '0') - Date.parse(a.last_sign_in ?? '0')],
+  ['price', 'Vrednost naročnine', (a, b) => monthly(b) - monthly(a)],
+  ['quotes', 'Največ ponudb', (a, b) => b.quotes - a.quotes],
+  ['value', 'Največja vrednost', (a, b) => b.quote_value - a.quote_value],
+  ['name', 'Ime', (a, b) => a.name.localeCompare(b.name, 'sl')],
+]
 
-function pluralUsers(n: number) {
-  if (n === 1) return '1 uporabnik'
-  if (n === 2) return '2 uporabnika'
-  if (n === 3 || n === 4) return `${n} uporabniki`
-  return `${n} uporabnikov`
-}
-
+/** Every company on the platform: what they pay, how much they use the app, and the way into one. */
 export default function SuperAdminCompaniesPage() {
-  const [companies, setCompanies] = useState<Company[]>([])
+  const navigate = useNavigate()
+  const [companies, setCompanies] = useState<AdminCompany[]>([])
   const [loading, setLoading] = useState(true)
-  const [toggling, setToggling] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [planFilter, setPlanFilter] = useState('')
+  const [sort, setSort] = useState('new')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = usePageSize('sa-companies')
 
@@ -35,115 +41,168 @@ export default function SuperAdminCompaniesPage() {
 
   async function load() {
     setLoading(true)
-    const [{ data: comps }, { data: users }] = await Promise.all([
-      supabase.from('companies').select('*').order('created_at', { ascending: false }),
-      supabase.from('users').select('company_id'),
-    ])
-    if (comps) {
-      const counts: Record<string, number> = {}
-      for (const u of users ?? []) counts[u.company_id] = (counts[u.company_id] || 0) + 1
-      setCompanies(comps.map(c => ({ ...c, user_count: counts[c.id] || 0 })))
-    }
+    const { data, error } = await supabase.rpc('get_platform_companies')
+    if (error) toast('Podatkov ni bilo mogoče naložiti', 'error')
+    setCompanies((data as AdminCompany[]) ?? [])
     setLoading(false)
   }
 
-  async function toggle(c: Company) {
-    setToggling(c.id)
-    const { error } = await supabase.from('companies').update({ is_active: !c.is_active }).eq('id', c.id)
-    if (error) toast('Napaka pri posodobitvi', 'error')
-    else {
-      toast(c.is_active ? 'Podjetje deaktivirano' : 'Podjetje aktivirano', 'success')
-      setCompanies(prev => prev.map(x => x.id === c.id ? { ...x, is_active: !x.is_active } : x))
-    }
-    setToggling(null)
+  async function toggle(c: AdminCompany) {
+    setBusy(c.id)
+    const { error } = await supabase.rpc('admin_set_company_active', { p_company: c.id, p_active: !c.is_active })
+    setBusy(null)
+    if (error) { toast('Napaka pri posodobitvi', 'error'); return }
+    toast(c.is_active ? 'Podjetje deaktivirano' : 'Podjetje aktivirano', 'success')
+    setCompanies(prev => prev.map(x => (x.id === c.id ? { ...x, is_active: !x.is_active } : x)))
   }
 
-  const q = search.toLowerCase()
-  const filtered = companies.filter(c => {
-    const nameMatch = !search || c.name.toLowerCase().includes(q)
-    const statusMatch = !statusFilter ||
-      (statusFilter === 'active' && c.is_active) ||
-      (statusFilter === 'inactive' && !c.is_active)
-    return nameMatch && statusMatch
-  })
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase()
+    const list = companies.filter(c =>
+      (!search || c.name.toLowerCase().includes(q) || (c.email ?? '').toLowerCase().includes(q)) &&
+      (!statusFilter || (statusFilter === 'active' ? c.is_active : !c.is_active)) &&
+      (!planFilter || c.plan_status === planFilter))
+    const cmp = SORTS.find(([k]) => k === sort)?.[2]
+    return cmp ? [...list].sort(cmp) : list
+  }, [companies, search, statusFilter, planFilter, sort])
+
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize)
-  const fmt = (s: string) => new Date(s).toLocaleDateString('sl-SI')
+
+  function exportCsv() {
+    const head = ['Podjetje', 'E-pošta', 'Registrirano', 'Načrt', 'Stanje', 'Velja do', 'Cena', 'Obračun', 'Izdano', 'Plačano', 'Zapadli računi', 'Uporabniki', 'Ponudbe', 'Vrednost', 'S spleta', 'Zadnja aktivnost', 'Zadnja prijava', 'Objavljen', 'Aktivno']
+    const rows = filtered.map(c => [c.name, c.email ?? '', day(c.created_at), c.plan, c.plan_status, day(c.plan_until),
+      c.plan_price != null ? Number(c.plan_price).toFixed(2) : '', c.plan_period === 'yearly' ? 'letno' : 'mesečno',
+      Number(c.invoiced || 0).toFixed(2), Number(c.paid || 0).toFixed(2), c.overdue,
+      c.users, c.quotes, Number(c.quote_value || 0).toFixed(2), c.web_quotes, day(c.last_activity),
+      c.last_sign_in ? day(c.last_sign_in) : '', c.published ? 'da' : 'ne', c.is_active ? 'da' : 'ne'])
+    const csv = [head, ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n')
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url; a.download = `fenestio-podjetja-${new Date().toISOString().slice(0, 10)}.csv`; a.click()
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <div>
       <PageHeader title="Podjetja" icon={Building2} count={companies.length} />
-      <div className="p-4">
-
-        {/* Filters */}
+      <div className="p-4 lg:p-6">
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <div className="relative max-w-xs w-full">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} placeholder="Iskanje"
+            <input value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} placeholder="Ime ali e-pošta"
               className="w-full h-9 pl-9 pr-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
           </div>
           <FilterSelect label="Status" value={statusFilter} allLabel="Vsi"
             options={[{ value: 'active', label: 'Aktivna' }, { value: 'inactive', label: 'Deaktivirana' }]}
             onChange={v => { setStatusFilter(v); setPage(1) }} />
+          <FilterSelect label="Naročnina" value={planFilter} allLabel="Vse"
+            options={Object.entries(PLAN_STATUS).map(([value, x]) => ({ value, label: x.label }))}
+            onChange={v => { setPlanFilter(v); setPage(1) }} />
+          <FilterSelect label="Razvrsti" value={sort} allLabel="Najnovejša"
+            options={SORTS.map(([value, label]) => ({ value, label }))}
+            onChange={v => setSort(v || 'new')} />
+          <button type="button" onClick={exportCsv} disabled={!filtered.length}
+            className="ml-auto inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 disabled:opacity-40 transition-colors">
+            <Download className="w-4 h-4" />Izvozi CSV
+          </button>
         </div>
 
-        {/* Table */}
-        <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+        <div className="rounded-xl border border-[#e4e4e7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-hidden">
           {loading ? (
-            <div className="flex items-center justify-center h-48">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
-            </div>
+            <div className="flex items-center justify-center h-48"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 text-center">
-              <Building2 className="w-10 h-10 text-gray-200 mb-3" />
-              <p className="text-sm text-gray-400">Ni rezultatov</p>
+              <Building2 className="w-10 h-10 text-gray-200 mb-3" strokeWidth={1.5} />
+              <p className="text-sm text-[#6b6b6b]">Ni rezultatov</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm font-[450] min-w-[640px]">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 whitespace-nowrap">Podjetje</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 whitespace-nowrap">Registrirano</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 whitespace-nowrap">Uporabniki</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-500 whitespace-nowrap">Status</th>
-                    <th className="px-4 py-3 w-12" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {paged.map(c => (
-                    <tr key={c.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-gray-900">{c.name}</span>
+            <>
+            <div className="sm:hidden divide-y divide-gray-200">
+              {filtered.map(c => {
+                const w = companyWarning(c)
+                return (
+                  <div key={c.id} className="px-4 py-3">
+                    <div className="flex items-start gap-2">
+                      <Link to={`/super-admin/companies/${c.id}`} className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm text-gray-900 truncate">{c.name}</span>
+                          {c.published && <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] shrink-0" />}
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-gray-600 whitespace-nowrap">{fmt(c.created_at)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-gray-600 whitespace-nowrap">{pluralUsers(c.user_count ?? 0)}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap"
-                          style={c.is_active
-                            ? { backgroundColor: '#dbfce7', color: '#267a47' }
-                            : { backgroundColor: '#eeeff1', color: '#52525b' }}>
-                          {c.is_active ? 'Aktivno' : 'Deaktivirano'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button onClick={() => toggle(c)} disabled={toggling === c.id}
-                          title={c.is_active ? 'Deaktiviraj' : 'Aktiviraj'}
-                          className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg disabled:opacity-40 transition-colors">
-                          {c.is_active ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
-                        </button>
-                      </td>
-                    </tr>
+                        <div className="text-xs text-[#6b6b6b] truncate mt-0.5">{c.email || 'brez e-pošte'}</div>
+                      </Link>
+                      <button onClick={() => enterCompany(c.id)} aria-label="Odpri podjetje"
+                        className="p-1.5 -mr-1.5 text-gray-400 hover:text-gray-900 rounded-lg transition-colors shrink-0"><Eye className="w-4 h-4" /></button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      <PlanBadge plan={c.plan} status={c.plan_status} />
+                      {w && <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={WARNING_STYLE[w.kind]}>{w.label}</span>}
+                      <span className="ml-auto text-xs text-[#6b6b6b] tabular-nums whitespace-nowrap">
+                        {c.users} up. · {c.quotes} pon. · {money(c.quote_value)}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-sm font-medium min-w-[1040px]">
+                <thead className="bg-gray-50 border-b border-gray-200"><tr>
+                  {['Podjetje', 'Naročnina', 'Uporabniki', 'Ponudbe', 'Vrednost', 'Zadnja aktivnost', 'Opozorilo', ''].map((h, i) => (
+                    <th key={h || i} className={`px-4 py-3 text-xs font-medium text-[#6b6b6b] whitespace-nowrap ${[2, 3, 4].includes(i) ? 'text-right' : 'text-left'}`}>{h}</th>
                   ))}
+                </tr></thead>
+                <tbody className="divide-y divide-gray-200">
+                  {paged.map(c => {
+                    const w = companyWarning(c)
+                    return (
+                      <tr key={c.id} className="hover:bg-[#fafafa] transition-colors cursor-pointer" onClick={() => navigate(`/super-admin/companies/${c.id}`)}>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-gray-900">{c.name}</span>
+                            {c.published && <span title="Konfigurator je objavljen" className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />}
+                          </div>
+                          <div className="text-xs text-[#6b6b6b] mt-0.5">{c.email || 'brez e-pošte'} · od {day(c.created_at)}</div>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <PlanBadge plan={c.plan} status={c.plan_status} />
+                          <div className="text-xs text-[#6b6b6b] mt-0.5">
+                            {c.plan_price != null
+                              ? `${money(c.plan_price)} ${c.plan_period === 'yearly' ? 'letno' : 'mesečno'}`
+                              : 'brez cene'}
+                            {c.plan_until ? ` · do ${day(c.plan_until)}` : ''}
+                          </div>
+                          {c.overdue > 0 && <div className="text-xs text-[#9e3f00] mt-0.5">{c.overdue} zapadlih računov</div>}
+                        </td>
+                        <td className="px-4 py-3 text-right text-[#5e5e5e] tabular-nums whitespace-nowrap">{c.users}</td>
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                          <div className="text-gray-900">{c.quotes}</div>
+                          {c.web_quotes > 0 && <div className="text-xs text-[#6b6b6b]">{c.web_quotes} s spleta</div>}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(c.quote_value)}</td>
+                        <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">
+                          {day(c.last_activity)}
+                          <div className="text-xs text-[#6b6b6b] mt-0.5">{c.last_sign_in ? `prijava ${day(c.last_sign_in)}` : 'brez prijave'}</div>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {w
+                            ? <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={WARNING_STYLE[w.kind]}>{w.label}</span>
+                            : <span className="text-xs text-[#9a9a9a]">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
+                          <button onClick={() => enterCompany(c.id)} title="Odpri podjetje (samo za ogled)"
+                            className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"><Eye className="w-4 h-4" /></button>
+                          <button onClick={() => toggle(c)} disabled={busy === c.id} title={c.is_active ? 'Deaktiviraj' : 'Aktiviraj'}
+                            className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-lg disabled:opacity-40 transition-colors">
+                            {c.is_active ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <Pagination total={filtered.length} page={page} pageSize={pageSize} onChange={setPage} onPageSizeChange={setPageSize} />
         </div>

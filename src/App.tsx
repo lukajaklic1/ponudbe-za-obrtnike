@@ -20,6 +20,7 @@ import ConfiguratorPage from './pages/ConfiguratorPage'
 import QuotesPage from './pages/QuotesPage'
 import QuoteFormPage from './pages/QuoteFormPage'
 import SettingsPage from './pages/SettingsPage'
+import TranslationsPage from './pages/TranslationsPage'
 import UsersPage from './pages/UsersPage'
 import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
@@ -29,6 +30,9 @@ import ResetPasswordPage from './pages/ResetPasswordPage'
 import AcceptInvitePage from './pages/AcceptInvitePage'
 import SuperAdminDashboardPage from './pages/SuperAdminDashboardPage'
 import SuperAdminCompaniesPage from './pages/SuperAdminCompaniesPage'
+import SuperAdminCompanyPage from './pages/SuperAdminCompanyPage'
+import SuperAdminLogPage from './pages/SuperAdminLogPage'
+import SuperAdminBillingPage from './pages/SuperAdminBillingPage'
 import SuperAdminUsersPage from './pages/SuperAdminUsersPage'
 
 const queryClient = new QueryClient()
@@ -67,7 +71,10 @@ export default function Root() {
             {/* Super admin — own layout, no company sidebar */}
             <Route path="/super-admin"           element={<SA><SuperAdminDashboardPage /></SA>} />
             <Route path="/super-admin/companies" element={<SA><SuperAdminCompaniesPage /></SA>} />
+            <Route path="/super-admin/companies/:id" element={<SA><SuperAdminCompanyPage /></SA>} />
             <Route path="/super-admin/users"     element={<SA><SuperAdminUsersPage /></SA>} />
+            <Route path="/super-admin/billing"   element={<SA><SuperAdminBillingPage /></SA>} />
+            <Route path="/super-admin/log"       element={<SA><SuperAdminLogPage /></SA>} />
 
             {/* Protected company app */}
             <Route path="/home"                  element={<App><HomePage /></App>} />
@@ -88,6 +95,7 @@ export default function Root() {
               <Route key={p} path={p} element={<Navigate to="/quotes" replace />} />)}
             <Route path="/users"                 element={<App><UsersPage /></App>} />
             <Route path="/settings"             element={<App><SettingsPage /></App>} />
+            <Route path="/settings/translations" element={<App><TranslationsPage /></App>} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

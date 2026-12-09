@@ -99,7 +99,7 @@ export const EXTRA_UNITS: ExtraUnit[] = ['piece', 'sash', 'window_m2', 'glass_m2
 export type ExtraGroup = 'glass' | 'sill' | 'shading' | 'other'
 export const EXTRA_GROUP_KEYS: ExtraGroup[] = ['glass', 'sill', 'shading', 'other']
 /** A yes / no extra (e.g. inner sill per metre of width): purchase price per unit; the margin goes on the whole window. */
-export interface ExtraItem { id: string; name: string; description?: string; group: ExtraGroup; unit: ExtraUnit; cost: number }
+export interface ExtraItem { id: string; name: string; name_en?: string; description?: string; description_en?: string; group: ExtraGroup; unit: ExtraUnit; cost: number }
 
 export function sampleExtras(): ExtraItem[] {
   return [
@@ -117,10 +117,10 @@ export function sampleExtras(): ExtraItem[] {
 }
 
 /** A glass package (e.g. double glazing Ug 1,1): cost per m² of glass; the margin is added on the whole window. */
-export interface GlassType { id: string; name: string; description?: string; ug?: number | null; layers?: number; cost_m2: number }
+export interface GlassType { id: string; name: string; name_en?: string; description?: string; description_en?: string; ug?: number | null; layers?: number; cost_m2: number }
 /** A handle: look as in lib/colors (#hex …), cost per handle; lockable = with a key. */
 export interface HandleType {
-  id: string; name: string; look?: string; cost: number; lockable?: boolean
+  id: string; name: string; name_en?: string; look?: string; cost: number; lockable?: boolean
   /** shape of the lever and rosette: square-edged (default) or round */
   shape?: 'square' | 'round'
   /** RAL code of the colour (e.g. "RAL 9016"), photo of the handle (public URL; missing = drawn handle) */
@@ -166,7 +166,7 @@ export function sampleHandles(): HandleType[] {
 /** A window sill: inside (notranja) or outside (zunanja). Purchase price per metre (at the standard width)
  *  or per m²; the sill is as long as the window is wide plus the overhang on both sides. */
 export interface SillType {
-  id: string; side: 'inner' | 'outer'; name: string; description?: string; cost_m: number
+  id: string; side: 'inner' | 'outer'; name: string; name_en?: string; description?: string; description_en?: string; cost_m: number
   /** how it is priced: per metre of length (default) or per m² (length × width) */
   unit?: 'm' | 'm2'; cost_m2?: number
   /** standard width (how far the sill reaches from the wall, mm) and thickness (mm, for the customer) */
@@ -208,7 +208,7 @@ export const newSillId = () => rid()
 export type ShadingUnit = 'm2' | 'sash' | 'piece' // 'piece' only in old price lists (shown as per window)
 export type ShadingIconKind = 'blinds' | 'roller' | 'pleated' | 'screen' | 'screen_roll' | 'screen_pleated' | 'none'
 export interface ShadingType {
-  id: string; kind: 'shade' | 'screen'; name: string; description?: string
+  id: string; kind: 'shade' | 'screen'; name: string; name_en?: string; description?: string; description_en?: string
   unit: ShadingUnit; cost: number
   /** fixed amount per piece (drive, end parts; only with 'm2'; purchase price) and the lowest SALE price of the item */
   fixed?: number; min?: number
@@ -253,9 +253,9 @@ export const shadeBoxH = (sh?: Pick<ShadingType, 'box' | 'box_h'> | null) => sh?
 
 /** A spacer between the panes of the glass unit: purchase price per metre of pane edge.
  *  A double-glazed unit has one spacer, a triple-glazed unit two. */
-export interface SpacerType { id: string; name: string; color?: string; description?: string; cost_m: number }
+export interface SpacerType { id: string; name: string; name_en?: string; color?: string; color_en?: string; description?: string; description_en?: string; cost_m: number }
 /** A finishing strip on the edge of the window frame: sizes in mm, purchase price per metre of the window perimeter. */
-export interface TrimType { id: string; name: string; width_mm?: number | null; thickness_mm?: number | null; color?: string; description?: string; cost_m: number }
+export interface TrimType { id: string; name: string; name_en?: string; width_mm?: number | null; thickness_mm?: number | null; color?: string; color_en?: string; description?: string; description_en?: string; cost_m: number }
 export function sampleSpacers(): SpacerType[] {
   return [
     { id: rid(), name: 'TGI', color: 'črna', description: 'Topli rob iz umetne mase, manj toplotnih izgub ob robu stekla.', cost_m: 1.2 },
@@ -294,7 +294,7 @@ export const handleOf = (s: Pick<PricingSettings, 'handles'>, id?: string | null
 
 /** A colour of the profiles: look as in lib/colors (#hex, #hex|struct, #hex|metal, wood:key), surcharge in %
  *  on the profile price when only one side is coloured and when both sides are. */
-export interface ProfileColor { id: string; name: string; code?: string; look: string; one: number; both: number }
+export interface ProfileColor { id: string; name: string; name_en?: string; code?: string; look: string; one: number; both: number }
 export type ColorCatalog = Record<string, ProfileColor[]>
 /** Starting colours of a material (the supplier changes or removes them). */
 export function sampleColors(): ProfileColor[] {
@@ -316,13 +316,13 @@ export function colorPctOf(list: ProfileColor[] | undefined, outId?: string | nu
 export type RoofOpening = 'center' | 'top'
 export interface RoofSize { id: string; w: number; h: number; price: number }
 /** Material / colour of a roof window model (e.g. natural wood, white PVC): surcharge in % on the size price */
-export interface RoofVariant { id: string; name: string; pct: number }
+export interface RoofVariant { id: string; name: string; name_en?: string; pct: number }
 export interface RoofModel {
-  id: string; name: string; opening: RoofOpening; sizes: RoofSize[]
+  id: string; name: string; name_en?: string; opening: RoofOpening; sizes: RoofSize[]
   /** manufacturer, e.g. Velux, Fakro, Roto */
   brand?: string
   /** short technical description shown to the customer (glazing, Uw, material …) */
-  description?: string
+  description?: string; description_en?: string
   image_url?: string | null
   /** link to the manufacturer's technical sheet (PDF) */
   datasheet_url?: string
@@ -332,7 +332,7 @@ export interface RoofModel {
 export function roofUnitPrice(sizePrice: number, variantPct: number, flashingPrice: number): number {
   return Math.round((sizePrice * (1 + (variantPct || 0) / 100) + (flashingPrice || 0)) * 100) / 100
 }
-export interface RoofFlashing { id: string; name: string; price: number }
+export interface RoofFlashing { id: string; name: string; name_en?: string; price: number }
 export interface RoofCatalog { models: RoofModel[]; flashings: RoofFlashing[] }
 
 const rid = () => Math.random().toString(36).slice(2, 9)
@@ -450,9 +450,13 @@ const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
  * @param glassId / handleId chosen glass package and handle (missing = the first one = standard)
  */
 export function costWindow(layout: Layout, W: number, Htot: number, p: ProfilePrices, s: PricingSettings,
-  opts: { colorPct?: number; bothSides?: boolean; glassExtraM2?: number; glassId?: string | null; handleId?: string | null; spacerId?: string | null; trimId?: string | null; extraIds?: string[] | null; sillIn?: string | null; sillOut?: string | null; sillInDepth?: number | null; sillOutDepth?: number | null; shadeId?: string | null; screenId?: string | null; shadeBox?: 'square' | 'bevel' | null; vent?: boolean; labels?: Partial<Record<string, string>> } = {}): Costing {
+  opts: { colorPct?: number; bothSides?: boolean; glassExtraM2?: number; glassId?: string | null; handleId?: string | null; spacerId?: string | null; trimId?: string | null; extraIds?: string[] | null; sillIn?: string | null; sillOut?: string | null; sillInDepth?: number | null; sillOutDepth?: number | null; shadeId?: string | null; screenId?: string | null; shadeBox?: 'square' | 'bevel' | null; vent?: boolean; labels?: Partial<Record<string, string>>; lang?: 'sl' | 'en' } = {}): Costing {
   const fw = p.frame_w ?? 70, sw = p.sash_w ?? 78, mw = p.mullion_w ?? 82
   const L = (k: string, d: string) => opts.labels?.[k] ?? d
+  // names the supplier typed in (glass, handle, sills …) follow the language of the quote
+  const LG = opts.lang ?? 'sl'
+  const N = (x: { name: string; name_en?: string } | null | undefined) => (x ? ((LG === 'en' && (x.name_en || '').trim()) || x.name) : '')
+  const C = (x: { color?: string; color_en?: string } | null | undefined) => (x ? ((LG === 'en' && (x.color_en || '').trim()) || x.color || '') : '')
   // a roller shutter with a box: the customer gives the whole opening, the box sits on top of it
   // and the window below is lower by the box (an adapter profile as high as the box fills the gap)
   const shade = shadingOf(s, 'shade', opts.shadeId)
@@ -589,21 +593,21 @@ export function costWindow(layout: Layout, W: number, Htot: number, p: ProfilePr
   add('bead', L('bead', 'Pritrdilne letvice'), m(beadLen), 'm', p.bead_m * colorF, wasteTxt(beadLen, d.bead.join(' + ') || '0'))
   const profileCost = lines.reduce((a, l) => a + l.total, 0)
   const gl = glassOf(s, opts.glassId), hd = handleOf(s, opts.handleId)
-  add('glass', gl ? `${L('glass', 'Steklo')}: ${gl.name}` : L('glass', 'Steklo'), glassBill, 'm²', (gl ? gl.cost_m2 : s.glass_m2) + (opts.glassExtraM2 ?? 0),
+  add('glass', gl ? `${L('glass', 'Steklo')}: ${N(gl)}` : L('glass', 'Steklo'), glassBill, 'm²', (gl ? gl.cost_m2 : s.glass_m2) + (opts.glassExtraM2 ?? 0),
     `${d.glass.join(' + ') || '0'} mm = ${n3(glassArea)} m²${reb ? ` · ${L('rebate', 'steklo sega ${reb} mm v utor na vsaki strani').replace('${reb}', String(reb))}` : ''}${glassBill > glassArea ? ` · ${L('glassMin', 'najmanjša obračunana šipa')} ${n3(s.glass_min_m2 ?? 0)} m² → ${n3(glassBill)} m²` : ''}`)
   for (const [k, v] of Object.entries(hw)) add('hw_' + k, L('hw_' + k, 'Okovje ' + k), v.n, 'kos', v.total / v.n,
     `${v.n}× (${n2(s.hw[k as keyof PricingSettings['hw']] ?? 0)} € + ${n2(s.hw_m?.[k as keyof PricingSettings['hw']] ?? 0)} €/m × ${n3(v.mLen / v.n)} m ${L('perSash', 'obseg krila')}) = ${n2(v.total)} €`)
-  if (hd) add('handle', `${L('handle', 'Kljuke')}: ${hd.name}`, handles, 'kos', hd.cost, `${handles}× ${L('perHandle', 'kljuka na odpirajoče krilo')}`)
+  if (hd) add('handle', `${L('handle', 'Kljuke')}: ${N(hd)}`, handles, 'kos', hd.cost, `${handles}× ${L('perHandle', 'kljuka na odpirajoče krilo')}`)
   // spacer: round the edge of every pane, once per gap between two panes (double glazing 1, triple 2)
   const sp = spacerOf(s, opts.spacerId)
   if (sp && sp.cost_m > 0 && paneEdge > 0) {
     const gaps = Math.max(1, (gl?.layers ?? 2) - 1)
-    add('spacer', `${L('spacer', 'Distančnik')}: ${sp.name}${sp.color ? ` (${sp.color})` : ''}`, gaps * paneEdge / 1000, 'm', sp.cost_m,
+    add('spacer', `${L('spacer', 'Distančnik')}: ${N(sp)}${C(sp) ? ` (${C(sp)})` : ''}`, gaps * paneEdge / 1000, 'm', sp.cost_m,
       `${gaps > 1 ? `${gaps}× ` : ''}${L('paneEdge', 'obseg stekel')} ${d.glass.map(g => { const [a, b] = g.split('×'); return `2×(${a}+${b})` }).join(' + ')} = ${n3(paneEdge / 1000)} m${gaps > 1 ? ` · ${L('spacerGaps', 'troslojno steklo ima dva distančnika')}` : ''}`)
   }
   // finishing strip: round the whole window
   const tr = trimOf(s, opts.trimId)
-  if (tr) add('trim', `${L('trim', 'Zaključna letvica')}: ${tr.name}`, 2 * (W + Htot) / 1000, 'm', tr.cost_m,
+  if (tr) add('trim', `${L('trim', 'Zaključna letvica')}: ${N(tr)}`, 2 * (W + Htot) / 1000, 'm', tr.cost_m,
     `2×(${mmTxt(W)}+${mmTxt(Htot)}) = ${n3(2 * (W + Htot) / 1000)} m ${L('windowPerimeter', 'obseg okna')}`)
   // micro-ventilation: a catch on the sash that holds it a crack open, on every sash that tilts
   if (opts.vent) add('vent', L('vent', 'Mikroprezračevanje'), tiltSashes, 'kos', s.vent_sash ?? 0,
@@ -613,7 +617,7 @@ export function costWindow(layout: Layout, W: number, Htot: number, p: ProfilePr
     if (!sl) continue
     const sc = sillCost(s, sl, W, sl.side === 'inner' ? opts.sillInDepth : opts.sillOutDepth)
     const lenTxt = sc.overhang ? `${mmTxt(W)} + 2 × ${mmTxt(sc.overhang)} = ${mmTxt(sc.len)} mm` : `${L('sillWidth', 'širina okna')} ${mmTxt(W)} mm`
-    const label = `${L('sill_' + sl.side, sl.side === 'inner' ? 'Notranja polica' : 'Zunanja polica')}: ${sl.name}`
+    const label = `${L('sill_' + sl.side, sl.side === 'inner' ? 'Notranja polica' : 'Zunanja polica')}: ${N(sl)}`
     if (sl.unit === 'm2') add('sill_' + sl.side, label, sc.len * sc.depth / 1e6, 'm²', sl.cost_m2 ?? 0, `${lenTxt} × ${mmTxt(sc.depth)} mm ${L('sillDepth', 'širine')}`)
     else add('sill_' + sl.side, label, sc.len / 1000, 'm', sc.perM, `${lenTxt}${sl.depth_mm && sc.depth !== sl.depth_mm ? `, ${L('sillDepth', 'širina')} ${mmTxt(sc.depth)} mm` : ''}`)
   }
@@ -621,7 +625,7 @@ export function costWindow(layout: Layout, W: number, Htot: number, p: ProfilePr
   // and guides only counts its own parts (integrated prices, no lowest price)
   const screenRaw = shadingOf(s, 'screen', opts.screenId)
   const screen = screenRaw && shade?.allows_screen && screenRaw.can_integrate && screenRaw.integrated
-    ? { ...screenRaw, unit: 'm2' as const, fixed: screenRaw.integrated.fixed ?? 0, per_w: screenRaw.integrated.per_w ?? 0, per_h: screenRaw.integrated.per_h ?? 0, cost: screenRaw.integrated.cost ?? 0, min: 0, name: `${screenRaw.name} (${L('integrated', 'vgrajen')})` }
+    ? { ...screenRaw, unit: 'm2' as const, fixed: screenRaw.integrated.fixed ?? 0, per_w: screenRaw.integrated.per_w ?? 0, per_h: screenRaw.integrated.per_h ?? 0, cost: screenRaw.integrated.cost ?? 0, min: 0, name: `${N(screenRaw)} (${L('integrated', 'vgrajen')})` }
     : screenRaw
   for (const sh of [shade, screen]) {
     if (!sh) continue
@@ -638,7 +642,7 @@ export function costWindow(layout: Layout, W: number, Htot: number, p: ProfilePr
       (sh.per_h ?? 0) ? `${n2(sh.per_h ?? 0)} €/m × ${n3(h)} m` : '',
       sh.cost ? `${n2(sh.cost)} €/m² × ${n3(a)} m²` : '',
     ].filter(Boolean).join(' + ')
-    add('shade_' + sh.kind, `${L('shade_' + sh.kind, sh.kind === 'shade' ? 'Senčilo' : 'Komarnik')}: ${sh.name}`, 1, 'kos', amount,
+    add('shade_' + sh.kind, `${L('shade_' + sh.kind, sh.kind === 'shade' ? 'Senčilo' : 'Komarnik')}: ${N(sh)}`, 1, 'kos', amount,
       `${bits || '0'} = ${n2(sum)} €${amount > sum ? ` · ${L('shadeMin', 'velja najnižja cena')} ${n2(sh.min ?? 0)} € (${n2(minCost)} € ${L('asCost', 'nabavno')})` : ''}`)
   }
   // the shape of the shutter box: a bevelled one is cut to the shape of the lintel and costs a little more
@@ -652,7 +656,7 @@ export function costWindow(layout: Layout, W: number, Htot: number, p: ProfilePr
     const [qty, unit]: [number, CutLine['unit']] =
       x.unit === 'sash' ? [sashes, 'kos'] : x.unit === 'window_m2' ? [W * H / 1e6, 'm²'] : x.unit === 'glass_m2' ? [glassArea, 'm²']
       : x.unit === 'width' ? [W / 1000, 'm'] : x.unit === 'perimeter' ? [2 * (W + H) / 1000, 'm'] : [1, 'kos']
-    add('x_' + x.id, x.name, qty, unit, x.cost,
+    add('x_' + x.id, N(x), qty, unit, x.cost,
       x.unit === 'sash' ? `${sashes}× ${L('perSashShort', 'na odpirajoče krilo')}`
       : x.unit === 'window_m2' ? `${mmTxt(W)}×${mmTxt(H)} mm = ${n3(W * H / 1e6)} m²`
       : x.unit === 'glass_m2' ? `${L('glassArea', 'površina stekla')} ${n3(glassArea)} m²`
@@ -682,6 +686,11 @@ export function costWindow(layout: Layout, W: number, Htot: number, p: ProfilePr
     frameLen, sashLen, mullionLen, beadLen, glassArea: r2(glassArea), sashes, dims,
   }
 }
+
+/** Sale price of the taller profile under the shutter box (the adapter). It is part of the window frame,
+ *  so when the shading is shown as a line of its own, this amount stays with the window. */
+export const adapterSale = (c: { lines: CutLine[] } | null | undefined, s: Pick<PricingSettings, 'margin_pct'>) =>
+  (c?.lines.find(l => l.key === 'adapter')?.total ?? 0) * (1 + (s.margin_pct ?? 0) / 100)
 
 /** Fill missing values (older companies / partial settings). */
 export function pricingFrom(raw: unknown): PricingSettings {

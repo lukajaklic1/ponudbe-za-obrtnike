@@ -1,18 +1,25 @@
 import { useState, useEffect } from 'react'
-import { NavLink, Navigate } from 'react-router-dom'
-import { LayoutDashboard, Building2, Users, LogOut } from 'lucide-react'
+import { NavLink, Navigate, useLocation } from 'react-router-dom'
+import { LayoutDashboard, Building2, Users, Receipt, ScrollText, LogOut, Menu, X } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import AppLogo from '../ui/AppLogo'
+import CompanyPicker from './CompanyPicker'
 
 const NAV = [
   { to: '/super-admin', icon: LayoutDashboard, label: 'Nadzorna plošča', end: true },
   { to: '/super-admin/companies', icon: Building2, label: 'Podjetja' },
   { to: '/super-admin/users', icon: Users, label: 'Uporabniki' },
+  { to: '/super-admin/billing', icon: Receipt, label: 'Računi' },
+  { to: '/super-admin/log', icon: ScrollText, label: 'Dnevnik' },
 ]
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
   const { session, loading, signOut } = useAuth()
+  // on a phone the menu slides over the page instead of taking a quarter of it
+  const [open, setOpen] = useState(false)
+  const path = useLocation().pathname
+  useEffect(() => { setOpen(false) }, [path])
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -36,12 +43,17 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="flex h-screen bg-gray-50 overflow-hidden">
-      <aside className="w-56 shrink-0 flex flex-col bg-white border-r border-gray-200">
-        <div className="px-5 py-5 border-b border-gray-200">
-          <AppLogo size="sm" />
-          <span className="mt-2 inline-flex px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap bg-[#e5eeff] text-[#215bcf]">
-            Super Admin
-          </span>
+      {open && <div className="lg:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setOpen(false)} />}
+      <aside className={`w-56 shrink-0 flex flex-col bg-white border-r border-gray-200 fixed inset-y-0 left-0 z-50 lg:static lg:z-auto transform transition-transform duration-200 ${open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+        <div className="px-5 py-5 border-b border-gray-200 flex items-start justify-between gap-2">
+          <div>
+            <AppLogo size="sm" />
+            <span className="mt-2 inline-flex px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap bg-[#e5eeff] text-[#215bcf]">
+              Super Admin
+            </span>
+          </div>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Zapri meni"
+            className="lg:hidden p-1.5 -mr-1.5 text-gray-400 hover:text-gray-900 rounded-lg transition-colors"><X className="w-4 h-4" /></button>
         </div>
 
         <nav className="flex-1 px-3 py-4 flex flex-col gap-0.5">
@@ -53,8 +65,8 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               className={({ isActive }) =>
                 `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-[#f4f4f5] hover:text-gray-900'
+                    ? 'bg-[#f1f1f1] text-gray-900'
+                    : 'text-gray-600 hover:bg-[#f6f6f6] hover:text-gray-900'
                 }`
               }
             >
@@ -62,6 +74,8 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               {label}
             </NavLink>
           ))}
+
+          <div className="mt-3"><CompanyPicker /></div>
         </nav>
 
         <div className="px-3 py-4 border-t border-gray-200">
@@ -75,9 +89,16 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto">
-        {children}
-      </main>
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <header className="lg:hidden flex items-center gap-3 px-4 py-3 bg-white border-b border-gray-200 shrink-0">
+          <button type="button" onClick={() => setOpen(true)} aria-label="Meni"
+            className="p-2 -ml-2 rounded-lg text-gray-500 hover:bg-[#f4f4f5] transition-colors"><Menu className="w-5 h-5" /></button>
+          <AppLogo size="sm" />
+        </header>
+        <main className="flex-1 overflow-y-auto">
+          {children}
+        </main>
+      </div>
     </div>
   )
 }

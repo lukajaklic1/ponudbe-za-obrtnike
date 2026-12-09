@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { House, Plus, UserPlus, Inbox, FileText, FileCheck, Send, Ruler, ArrowRight, Check } from 'lucide-react'
+import { House, Plus, UserPlus, Inbox, Send, ArrowRight, Check } from 'lucide-react'
+import { format } from 'date-fns'
+import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
+import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
+import type { QuoteStatus } from '../types/database'
 import { onboardingOf, cfgPriceListDone, cfgPublished, cfgEverPublished } from './OnboardingPage'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
@@ -10,9 +14,12 @@ import Button from '../components/ui/Button'
 
 interface Row { assignee_id: string | null; id: string; quote_number: string; status: string; total_net: number | null; created_at: string; updated_at: string; sent_at: string | null; site_address: string | null; customers: { name: string; address: string | null } | null }
 
-const DAY = 86400000
 
-/** Where a user lands after signing in: four numbers that say what needs doing, each opens its list. */
+/**
+ * Where a user lands after signing in. Two lists, not a wall of counters: what came in and still has to be
+ * turned into an offer, and what is already out with customers. A number alone says nothing you can act on -
+ * the row says which customer, how much and how long it has been waiting, and opens the quote.
+ */
 export default function HomePage() {
   const { company, profile, hasPerm } = useCompany()
   const { t, lang } = useLanguage()
@@ -32,13 +39,7 @@ export default function HomePage() {
   function chooseMine(v: boolean) { setMine(v); try { localStorage.setItem('obrtdesk-home-mine', v ? '1' : '0') } catch { /* ignore */ } }
   const list = (rows ?? []).filter(q => !mine || !profile?.id || q.assignee_id === profile.id)
   const qs = mine && profile?.id ? `&assignee=${profile.id}` : ''
-  const count = (st: string) => list.filter(q => q.status === st).length
-  const sent = list.filter(q => q.status === 'sent')
-  const stale = sent.filter(q => Date.now() - Date.parse(q.sent_at ?? q.updated_at) > 7 * DAY).length
-
   const newest = (items: Row[], key: (q: Row) => string) => [...items].sort((a, b) => Date.parse(key(b)) - Date.parse(key(a)))
-  // open offers: made and out with the customer, waiting for an answer; measurement is a stage of its own, so the cards add up
-  const openOffers = newest(list.filter(q => q.status === 'sent' || q.status === 'downloaded'), q => q.sent_at ?? q.updated_at)
 
   const hello = sl ? 'Pozdravljeni' : 'Hello'
 
@@ -54,18 +55,68 @@ export default function HomePage() {
   const setupDone = setup.filter(x => x.done).length
   const showSetup = setup.length > 0 && rows !== null && setupDone < setup.length
 
-  const cards = [
-    { icon: Inbox, bg: '#feeee1', fg: '#9e3f00', status: 'enquiry', label: sl ? 'Odprta povpraševanja' : 'Open enquiries', value: count('enquiry'), sub: '' },
-    { icon: FileText, bg: '#eeeff1', fg: '#52525b', status: 'draft', label: sl ? 'Osnutki ponudb' : 'Draft offers', value: count('draft'), sub: '' },
-    { icon: FileCheck, bg: '#f0eafd', fg: '#6b3fc4', status: 'issued', label: sl ? 'Izdane ponudbe, ki čakajo na pošiljanje' : 'Issued offers waiting to be sent', value: count('issued'), sub: '' },
-    { icon: Send, bg: '#fef3cd', fg: '#8a6100', status: 'out', label: sl ? 'Odprte ponudbe pri strankah' : 'Open offers with customers', value: openOffers.length, sub: stale ? (sl ? `${stale} starejših od 7 dni` : `${stale} older than 7 days`) : '' },
-    { icon: Ruler, bg: '#dcf5f4', fg: '#0c6b6b', status: 'measure', label: sl ? 'Vaše izmere v teku' : 'Your measurements in progress', value: count('measure'), sub: '' },
-  ]
+  // the two lists, each in the order that matters: the oldest enquiry first (it has waited longest),
+  // the most recently sent offer first (that is the one you are still following)
+  const incoming = [...list.filter(q => isDraftLike(q.status))].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+  const outgoing = newest(list.filter(q => q.status === 'issued' || isOpenOffer(q.status)), q => q.sent_at ?? q.updated_at)
+  const money = (n: number | null) => (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: company?.currency ?? 'EUR' })
+  const day = (d: string) => format(new Date(d), 'd. M. yyyy')
+
+  // six rows is what a glance holds; the rest is one click away in the full list, so Domov never paginates
+  const LIMIT = 6
+  const quoteHref = (q: Row) => (hasPerm('quotes', 'create') && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)
+  const table = (filter: 'prep' | 'out', title: string, items: Row[], empty: string, Icon: typeof Inbox, dateLabel: string, dateOf: (q: Row) => string) => (
+    <section className="h-full flex flex-col min-w-0">
+      {/* the heading stands above its table, not inside the box: the box holds the rows and nothing else */}
+      <h3 className="flex items-center gap-2 mb-3 px-0.5 text-[15px] font-semibold text-gray-900">
+        {title}
+        {rows !== null && <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md bg-[#f1f1f1] text-xs font-semibold text-[#5e5e5e] tabular-nums">{items.length}</span>}
+        {items.length > 0 && <Link to={`/quotes?status=${filter}${qs}`}
+          className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-[#f6f6f6] transition-colors">
+          {sl ? 'Prikaži vse' : 'Show all'}
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>}
+      </h3>
+      {/* both boxes are the same height, so the two columns end on the same line whatever is in them */}
+      <div className="flex-1 flex flex-col min-h-[332px] rounded-xl border border-[#e4e4e7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-hidden">
+        {rows === null ? (
+          <div className="flex-1 flex items-center justify-center"><div className="animate-spin rounded-full h-7 w-7 border-b-2 border-gray-900" /></div>
+        ) : items.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center px-5">
+            <Icon className="w-8 h-8 text-gray-200 mb-2.5" strokeWidth={1.5} />
+            <p className="text-sm text-[#6b6b6b]">{empty}</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
+            <thead className="bg-gray-50 border-b border-gray-200"><tr>
+              <th className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#6b6b6b]">{sl ? 'Stranka' : 'Customer'}</th>
+              <th className="px-2 py-2.5 text-left text-xs font-medium text-[#6b6b6b] whitespace-nowrap">{t.common.status}</th>
+              <th className="px-4 py-2.5 text-right text-xs font-medium text-[#6b6b6b] whitespace-nowrap">{t.od.totalNet}</th>
+            </tr></thead>
+            <tbody className="divide-y divide-gray-200">
+              {items.slice(0, LIMIT).map(q => (
+                <tr key={q.id} className="hover:bg-[#fafafa] transition-colors cursor-pointer" onClick={() => navigate(quoteHref(q))}>
+                  {/* the number and the date belong on the customer's line, not in columns of their own:
+                      two tables side by side have no room for five, and something was always cut off */}
+                  <td className="w-full max-w-0 px-4 py-3">
+                    <div className="text-gray-900 truncate">{q.customers?.name ?? '—'}</div>
+                    <div className="text-xs text-[#6b6b6b] truncate mt-0.5">{q.quote_number} · {dateLabel.toLowerCase()} {day(dateOf(q))}</div>
+                  </td>
+                  <td className="px-2 py-3 whitespace-nowrap"><QuoteStatusBadge status={q.status as QuoteStatus} label={t.qp.status[q.status as QuoteStatus]} /></td>
+                  <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(q.total_net)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        )}
+      </div>
+    </section>
+  )
 
   return (
     <div className="min-h-full bg-white">
       <PageHeader title={t.nav.home} icon={House} />
-      <div className="px-6 py-10 max-w-[1500px] mx-auto space-y-10">
+      <div className="px-4 sm:px-6 py-6 sm:py-10 max-w-[1500px] mx-auto space-y-6 sm:space-y-10">
         <div className="text-center pt-2 pb-2">
 <h1 className="text-3xl leading-[1.25] font-bold tracking-[-0.02em] text-gray-900">            {hello}{profile?.first_name ? `, ${profile.first_name}` : ''}!<br />{sl ? 'Kaj želite urediti danes?' : 'What would you like to do today?'}          </h1>
           {hasPerm('quotes', 'create') && <div className="flex flex-wrap justify-center gap-2 mt-5">
@@ -86,7 +137,7 @@ export default function HomePage() {
           <div className="border-t border-gray-200">
             {setup.map((x, i) => {
               const next = !x.done && setup.findIndex(y => !y.done) === i
-              return <Link key={x.label} to={x.to} className="group flex items-center gap-3 px-6 py-3.5 border-b border-gray-200 last:border-b-0 hover:bg-[#fafafa] transition-colors">
+              return <Link key={x.label} to={x.to} className="group flex items-center gap-3 px-4 sm:px-6 py-3.5 border-b border-gray-200 last:border-b-0 hover:bg-[#fafafa] transition-colors">
                 <span className={x.done ? 'w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center shrink-0' : 'w-5 h-5 rounded-full border-[1.5px] border-gray-300 shrink-0'}>{x.done && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                 <span className="flex-1 min-w-0">
                   <span className={x.done ? 'block text-sm font-medium text-[#6b6b6b] line-through' : 'block text-sm font-semibold text-gray-900'}>{x.label}</span>
@@ -101,21 +152,16 @@ export default function HomePage() {
 
         {canQuotes && <div>
           <h2 className="text-lg font-semibold text-gray-900 mb-3 text-center">{mine ? (sl ? 'Poglejte vaše odprte naloge' : 'Your open tasks') : (sl ? 'Poglejte odprte naloge celotnega podjetja' : 'See the open tasks of the whole company')}</h2>
-          <div className="flex justify-center mb-5"><div className="inline-flex p-[3px] rounded-[11px] bg-[#f1f1f1]">
+          <div className="flex justify-center mb-9 sm:mb-12"><div className="inline-flex p-[3px] rounded-[11px] bg-[#f1f1f1]">
             {([[true, sl ? 'Vaše' : 'Yours'], [false, sl ? 'Vse' : 'Everyone']] as const).map(([v, label]) => <button key={label} type="button" onClick={() => chooseMine(v)} className={`h-8 px-4 rounded-lg text-sm font-semibold transition-colors ${mine === v ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{label}</button>)}
           </div></div>
-          <div className="flex flex-wrap justify-center gap-3 sm:gap-4 max-w-[980px] mx-auto">
-          {cards.map(x => (
-            <div key={x.status} onClick={() => navigate(`/quotes?status=${x.status}${qs}`)}
-              className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5 flex flex-col cursor-pointer hover:border-gray-400 hover:shadow-[0_2px_6px_rgba(16,24,40,0.08)] transition-all w-full sm:w-[300px]">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: x.bg }}><x.icon className="w-4 h-4" style={{ color: x.fg }} /></div>
-              <div className="text-sm font-medium text-gray-900 mt-3 min-h-[40px]">{x.label}</div>
-              <div className="text-3xl font-bold tracking-[-0.03em] text-gray-900 tabular-nums mt-1">{rows === null ? '–' : x.value}</div>
-              <div className="text-xs font-medium text-[#6b6b6b] mt-1 mb-4 min-h-[16px]">{x.sub}</div>
-              <Link to={`/quotes?status=${x.status}${qs}`} onClick={e => e.stopPropagation()}
-                className="mt-auto self-start inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 transition-colors">{sl ? 'Prikaži vse' : 'Show all'}<ArrowRight className="w-3.5 h-3.5" /></Link>
-            </div>
-          ))}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:gap-14 xl:grid-cols-2 items-stretch">
+            {table('out', sl ? 'Odprte ponudbe' : 'Open offers', outgoing,
+              sl ? 'Nobena ponudba ni pri strankah.' : 'No offers are with customers.', Send,
+              sl ? 'Spremenjeno' : 'Updated', q => q.sent_at ?? q.updated_at)}
+            {table('prep', sl ? 'Odprta povpraševanja' : 'Open enquiries', incoming,
+              sl ? 'Ni odprtih povpraševanj.' : 'No open enquiries.', Inbox,
+              sl ? 'Prejeto' : 'Received', q => q.created_at)}
           </div>
         </div>}
       </div>

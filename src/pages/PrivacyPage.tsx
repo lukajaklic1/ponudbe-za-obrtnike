@@ -405,9 +405,9 @@ export default function PrivacyPage() {
             <p className="mb-4">{t.s7intro}</p>
             <div className="space-y-3">
               {t.s7items.map(([right, desc], i) => (
-                <div key={i} className="flex gap-2">
-                  <span className="font-medium text-gray-800 shrink-0">{right} —</span>
-                  <span>{desc}</span>
+                <div key={i} className="flex flex-col sm:flex-row gap-0.5 sm:gap-2">
+                  <span className="font-medium text-gray-800 sm:shrink-0">{right}<span className="hidden sm:inline"> —</span></span>
+                  <span className="min-w-0">{desc}</span>
                 </div>
               ))}
             </div>

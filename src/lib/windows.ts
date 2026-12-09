@@ -17,8 +17,8 @@ export type Hinge = 'left' | 'right'
 export interface PriceMatrix { widths: number[]; heights: number[]; prices: (number | null)[][] }
 
 export interface WindowSystem {
-  id: string; company_id?: string; name: string; material: WindowMaterial
-  description: string | null; sort_order?: number; is_active?: boolean
+  id: string; company_id?: string; name: string; name_en?: string | null; material: WindowMaterial
+  description: string | null; description_en?: string | null; sort_order?: number; is_active?: boolean
   /** guided price list: price per m² of this material and minimum price per window */
   price_per_m2?: number; min_price?: number
   /** photo or cross-section of the profile (public URL) */
@@ -32,7 +32,7 @@ export interface WindowSystem {
   applies_to?: string[] | null
 }
 export interface WindowType {
-  id: string; company_id?: string; name: string; template: WindowTemplate
+  id: string; company_id?: string; name: string; name_en?: string | null; template: WindowTemplate
   min_width: number; max_width: number; min_height: number; max_height: number
   sort_order?: number; is_active?: boolean
   /** guided price list: % on top of the material price for this shape */
@@ -43,7 +43,7 @@ export interface WindowPrice {
   matrix: PriceMatrix; price_per_m2: number; min_price: number
 }
 export interface WindowOption {
-  id: string; company_id?: string; group_key: OptionGroup; name: string; description: string | null
+  id: string; company_id?: string; group_key: OptionGroup; name: string; name_en?: string | null; description: string | null; description_en?: string | null
   pricing: OptionPricing; price: number | null; is_default: boolean; sort_order?: number; is_active?: boolean
   /** amount per window added on top of price (installation, removal) */
   price_piece?: number | null

@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer'
+import { Fragment } from 'react'
 import { parseTerms, type TermsInline } from '../lib/richTerms'
 import type { OfferSnapshot, OfferSnapshotLine } from '../types/database'
 import FontRegular from '../assets/Arial.ttf?url'
@@ -18,96 +19,72 @@ const c = {
   muted: '#101112',
   faint: '#101112',
   border: '#e3e5e8',
-  soft: '#f6f7f8',
   white: '#ffffff',
 }
 
 const s = StyleSheet.create({
-  page: { fontFamily: 'Roboto', fontSize: 9, color: c.text, paddingHorizontal: 42, paddingTop: 38, paddingBottom: 86, backgroundColor: c.white, lineHeight: 1.35 },
+  page: { fontFamily: 'Roboto', fontSize: 9, color: c.text, paddingHorizontal: 42, paddingTop: 32, paddingBottom: 80, backgroundColor: c.white, lineHeight: 1.35 },
 
   // ── header: logo, customer | supplier + salesperson, then the document ──
-  logo: { maxWidth: 170, maxHeight: 54, objectFit: 'contain', marginBottom: 22 },
-  parties: { flexDirection: 'row', marginBottom: 22 },
+  logo: { maxWidth: 160, maxHeight: 44, objectFit: 'contain', marginBottom: 14 },
+  parties: { flexDirection: 'row', marginBottom: 14 },
   partyLeft: { flex: 1.1, paddingRight: 24 },
   partyRight: { flex: 1 },
-  custName: { fontSize: 12.5, fontWeight: 700, lineHeight: 1.3 },
-  custAddr: { fontSize: 12.5, fontWeight: 700, lineHeight: 1.3 },
+  custName: { fontSize: 11.5, fontWeight: 700, lineHeight: 1.25 },
+  custAddr: { fontSize: 11.5, fontWeight: 700, lineHeight: 1.25 },
   compName: { fontSize: 10.5, fontWeight: 700, marginBottom: 1 },
-  partyLabel: { fontSize: 8.5, fontWeight: 700, marginBottom: 4 },
+  partyLabel: { fontSize: 8, fontWeight: 700, marginBottom: 3 },
   k: { fontWeight: 700 },
-  kv: { fontSize: 8.5, lineHeight: 1.45 },
-  docRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 8, marginBottom: 14, borderBottomWidth: 1.2, borderBottomColor: c.text },
-  docTitle: { fontSize: 20, fontWeight: 700, letterSpacing: 0.5 },
+  kv: { fontSize: 8, lineHeight: 1.35 },
+  docRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 6, marginBottom: 10, borderBottomWidth: 1.2, borderBottomColor: c.text },
+  docTitle: { fontSize: 17, fontWeight: 700, letterSpacing: 0.5 },
   docNumber: { fontWeight: 400 },
   docDate: { fontSize: 10 },
-  docDateValue: { fontSize: 13 },
+  docDateValue: { fontSize: 12 },
   label: { fontSize: 7, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 5 },
 
-  // validity, execution time and payment terms: three boxes in one frame, the label above, the value under it
-  terms: { flexDirection: 'row', borderWidth: 0.5, borderColor: c.text, borderRadius: 6, marginTop: 10, marginBottom: 22 },
-  term: { flex: 1, paddingVertical: 9, paddingHorizontal: 12 },
-  termSep: { borderLeftWidth: 0.5, borderLeftColor: c.text },
-  termLabel: { fontSize: 7.5, marginBottom: 3 },
-  termValue: { fontSize: 10, fontWeight: 700, lineHeight: 1.35 },
+  // validity, execution time and payment terms: a quiet strip of label over value between two hairlines.
+  // a framed row of rounded boxes reads as a web app; a document carries its terms as type, not as furniture
+  terms: { flexDirection: 'row', borderTopWidth: 0.5, borderTopColor: c.border, borderBottomWidth: 0.5, borderBottomColor: c.border, paddingVertical: 7, marginTop: 2, marginBottom: 16 },
+  term: { flex: 1, paddingRight: 16 },
+  termLabel: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 2.5 },
+  termValue: { fontSize: 8.5, fontWeight: 700, lineHeight: 1.3 },
 
   // ── a section: windows, services, other items ──
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 6, marginBottom: 10, borderBottomWidth: 1.2, borderBottomColor: c.text },
-  sectionName: { fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 },
-  sectionSum: { fontSize: 10, fontWeight: 700 },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 4, marginBottom: 6, borderBottomWidth: 0.5, borderBottomColor: c.text },
+  sectionName: { fontSize: 7.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.2 },
+  sectionSum: { fontSize: 7.5, fontWeight: 700, letterSpacing: 0.3 },
 
-  // ── a window: a block of its own that never breaks over two pages ──
-  // the window is drawn as one card, made of parts that each stay on one page: the top (head, drawing, choices), every extra, the total
-  winTop: { borderWidth: 1, borderColor: c.border, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
-  winAlone: { borderBottomLeftRadius: 8, borderBottomRightRadius: 8, marginBottom: 12 },
-  winHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 14, backgroundColor: c.soft, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomWidth: 1, borderBottomColor: c.border },
-  winPosBadge: { backgroundColor: c.text, color: c.white, fontSize: 9, fontWeight: 700, width: 22, height: 22, borderRadius: 5, textAlign: 'center', paddingTop: 5.5, marginRight: 10 },
-  winPos: { fontSize: 7, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 1.5 },
-  winTitle: { fontSize: 11, fontWeight: 700 },
-  winRoom: { fontSize: 8, color: c.muted, marginTop: 1 },
-  winBody: { flexDirection: 'row', paddingVertical: 9, paddingHorizontal: 14 },
-  winPicBox: { width: 150, marginRight: 18, alignItems: 'center', justifyContent: 'flex-start' },
-  winPic: { width: 150, height: 150, objectFit: 'contain' },
-  specs: { flex: 1 },
-  specRow: { flexDirection: 'row', paddingVertical: 2.4, borderBottomWidth: 0.5, borderBottomColor: c.border },
-  specLabel: { width: 98, fontSize: 8, color: c.muted },
+  winPos: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 },
+  winTitle: { fontSize: 10.5, fontWeight: 700 },
+  specRow: { flexDirection: 'row', paddingVertical: 2.6, borderBottomWidth: 0.5, borderBottomColor: c.border },
+  specLabel: { width: 96, fontSize: 8, color: c.muted },
   specValue: { flex: 1, fontSize: 8.5 },
 
-  // the extras of a window: a small table of their own, every one a position with its code, picture and price
-  subHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 14, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: c.border, backgroundColor: c.soft },
-  subHeadText: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.7 },
-  sub: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 14, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 0.5, borderColor: c.border },
-  subCode: { width: 34, fontSize: 8, fontWeight: 700, color: c.muted },
-  subPic: { width: 32, height: 32, objectFit: 'contain', marginRight: 10, borderRadius: 4 },
-  subPicEmpty: { width: 32, height: 32, marginRight: 10 },
-  subKind: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1.5 },
-  subName: { fontSize: 9, fontWeight: 700 },
   subDetail: { fontSize: 7.5, color: c.muted, marginTop: 1.5, lineHeight: 1.4 },
-  subQty: { width: 40, fontSize: 8.5, textAlign: 'right' },
-  subPrice: { width: 64, fontSize: 8.5, textAlign: 'right', color: c.muted },
-  subTotal: { width: 70, fontSize: 9, fontWeight: 700, textAlign: 'right' },
 
-  winFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 14, backgroundColor: c.soft, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: c.border, marginBottom: 12 },
-  winFootLabel: { fontSize: 8.5, color: c.muted },
-  winFootValue: { fontSize: 10.5, fontWeight: 700 },
+  winFootLabel: { fontSize: 7, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginRight: 12 },
 
-  // ── a window as a card, like on the configurator ──
-  card: { borderWidth: 1, borderColor: c.border, borderRadius: 10, marginBottom: 12 },
-  cardTop: { flexDirection: 'row', padding: 14 },
-  cardPicBox: { width: 138, height: 138, marginRight: 16, backgroundColor: c.soft, borderRadius: 8, alignItems: 'center', justifyContent: 'center', padding: 6 },
-  cardPic: { width: 126, height: 126, objectFit: 'contain' },
-  cardPrice: { fontSize: 11, fontWeight: 700 },
-  extras: { marginHorizontal: 14, borderTopWidth: 1, borderTopColor: c.border },
-  extra: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: 0.5, borderTopColor: c.border },
-  extraPicBox: { width: 30, height: 30, marginRight: 10, backgroundColor: c.soft, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
-  extraPic: { width: 28, height: 28, objectFit: 'contain' },
-  extraName: { fontSize: 9, fontWeight: 700 },
-  extraPrice: { fontSize: 9, fontWeight: 700 },
-  cardFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 14, paddingVertical: 9, borderTopWidth: 1, borderTopColor: c.border },
-  cardTotal: { fontSize: 13, fontWeight: 700 },
+  // the position is drawn in pieces, so it can go on over a page break; the pieces are held together
+  // by one money column on the right and by the rule under the position total, not by a box around them
+  segTop: { paddingTop: 10 },
+  segMid: {},
+  segFoot: { marginBottom: 16 },
+  cardTop: { flexDirection: 'row', paddingBottom: 2 },
+  cardPicBox: { width: 116, height: 116, marginRight: 18, alignItems: 'center', justifyContent: 'center' },
+  cardPic: { width: 116, height: 116, objectFit: 'contain' },
+  cardPrice: { fontSize: 10, fontWeight: 700 },
+  extrasLabel: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginTop: 9, marginBottom: 1 },
+  extra: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5, borderTopWidth: 0.5, borderTopColor: c.border },
+  extraPicBox: { width: 26, height: 26, marginRight: 10, alignItems: 'center', justifyContent: 'center' },
+  extraPic: { width: 26, height: 26, objectFit: 'contain' },
+  extraName: { fontSize: 8.5, fontWeight: 700 },
+  extraPrice: { fontSize: 8.5, fontWeight: 700 },
+  // the money column: every amount on the page ends at the same right margin
+  money: { width: 96, alignItems: 'flex-end' },
+  cardFoot: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'baseline', paddingTop: 6, marginTop: 3, borderTopWidth: 0.5, borderTopColor: c.text },
+  cardTotal: { fontSize: 11, fontWeight: 700, width: 96, textAlign: 'right' },
 
-  // amounts on the right of a window, a sub-position or a row
-  amount: { width: 120, alignItems: 'flex-end' },
-  amountMain: { fontSize: 9, fontWeight: 700 },
   amountSub: { fontSize: 7.5, color: c.muted, marginTop: 1 },
 
   // ── table for services and other items ──
@@ -125,8 +102,8 @@ const s = StyleSheet.create({
   cell: { fontSize: 8.5 },
   itemName: { fontSize: 8.5 },
   itemDesc: { fontSize: 7.5, color: c.muted, marginTop: 1.5, lineHeight: 1.4 },
-  groupHead: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, paddingHorizontal: 6, marginTop: 6, backgroundColor: c.soft, borderRadius: 4 },
-  groupName: { fontSize: 8, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 },
+  groupHead: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, paddingHorizontal: 6, marginTop: 6, borderBottomWidth: 0.5, borderBottomColor: c.border },
+  groupName: { fontSize: 7.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 },
 
   // ── totals ──
   totals: { marginTop: 18, alignSelf: 'flex-end', width: 260 },
@@ -137,7 +114,7 @@ const s = StyleSheet.create({
   grandLabel: { fontSize: 9.5, fontWeight: 700, letterSpacing: 0.4 },
   grandValue: { fontSize: 16, fontWeight: 700 },
 
-  notesBox: { marginTop: 22, backgroundColor: c.soft, borderRadius: 6, padding: 12 },
+  notesBox: { marginTop: 20, borderTopWidth: 0.5, borderTopColor: c.border, paddingTop: 10 },
   notesText: { fontSize: 8.5, lineHeight: 1.6 },
   termsBox: { marginTop: 18 },
   termsText: { fontSize: 7.5, color: c.muted, lineHeight: 1.55 },
@@ -157,12 +134,14 @@ function fmtNum(n: number, decimals = 2) {
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.')
   return (neg ? '−' : '') + (decimals > 0 ? parts[0] + ',' + parts[1] : parts[0])
 }
-const eur = (n: number) => fmtNum(n, 2) + ' €'
-const pct = (n: number) => fmtNum(n, n % 1 ? 1 : 0) + ' %'
-const qtyTxt = (n: number) => fmtNum(n, n % 1 ? 2 : 0)
-function fmtDate(d: string | null | undefined) {
+// numbers follow the language of the quote: 1.234,56 € in Slovenian, 1,234.56 € in English
+function fmtNumIn(n: number, decimals: number, lang: 'sl' | 'en') {
+  const s = fmtNum(n, decimals)
+  return lang === 'sl' ? s : s.replace(/[.,]/g, c => (c === '.' ? ',' : '.'))
+}
+function fmtDate(d: string | null | undefined, lang: 'sl' | 'en' = 'sl') {
   if (!d) return '—'
-  try { return new Date(d).toLocaleDateString('sl-SI') } catch { return String(d) }
+  try { return new Date(d).toLocaleDateString(lang === 'sl' ? 'sl-SI' : 'en-GB') } catch { return String(d) }
 }
 
 const UNIT = {
@@ -191,8 +170,8 @@ const L = {
   },
 }
 
-type WinCfg = { kind: 'window'; uid?: string; title?: string; rows?: [string, string][] }
-type SubCfg = { kind: 'sub'; parent: string; code: string; rows?: [string, string][]; color?: string | null }
+type WinCfg = { kind: 'window'; uid?: string; title?: string; rows?: [string, string][]; title_en?: string; rows_en?: [string, string][] }
+type SubCfg = { kind: 'sub'; parent: string; code: string; title?: string; rows?: [string, string][]; title_en?: string; rows_en?: [string, string][]; color?: string | null }
 const kindOf = (l: OfferSnapshotLine) => ((l.config as { kind?: string } | null | undefined)?.kind ?? null)
 
 export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: OfferSnapshot; lang?: 'sl' | 'en'; drawings?: Record<number, string> }) {
@@ -210,6 +189,16 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
   }
   const T = L[lang]
   const U = UNIT[lang]
+  // money, percentages, quantities and dates all follow the language of the quote
+  const eur = (n: number) => fmtNumIn(n, 2, lang) + ' €'
+  const pct = (n: number) => fmtNumIn(n, n % 1 ? 1 : 0, lang) + ' %'
+  const qtyTxt = (n: number) => fmtNumIn(n, n % 1 ? 2 : 0, lang)
+  const dt = (d: string | null | undefined) => fmtDate(d, lang)
+  // every line was written out in both languages when the quote was made: pick the one being issued
+  const nm = (l: OfferSnapshotLine) => (lang === 'en' ? l.name_en || l.name : l.name)
+  const dsc = (l: OfferSnapshotLine) => (lang === 'en' ? l.description_en || l.description : l.description)
+  const cTitle = (c: { title?: string; title_en?: string }) => (lang === 'en' ? c.title_en || c.title : c.title)
+  const cRows = (c: { rows?: [string, string][]; rows_en?: [string, string][] }) => ((lang === 'en' ? c.rows_en ?? c.rows : c.rows) ?? [])
   const hasDisc = lines.some(l => l.discount_pct > 0)
 
   const winLines = lines.filter(l => kindOf(l) === 'window')
@@ -248,8 +237,8 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
     <View key={key} style={s.row} wrap={false}>
       <Text style={[s.cell, s.colPos, { color: c.muted }]}>{posTxt}</Text>
       <View style={s.colName}>
-        <Text style={s.itemName}>{l.name}</Text>
-        {l.description ? <Text style={s.itemDesc}>{l.description}</Text> : null}
+        <Text style={s.itemName}>{nm(l)}</Text>
+        {dsc(l) ? <Text style={s.itemDesc}>{dsc(l)}</Text> : null}
       </View>
       <Text style={[s.cell, s.colQty]}>{qtyTxt(l.quantity)}</Text>
       <Text style={[s.cell, s.colUnit, { color: c.muted }]}>{U[l.unit] ?? l.unit}</Text>
@@ -271,7 +260,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
     company.share_capital != null && `${T.shareCapital}: ${eur(company.share_capital)}` + (company.unpaid_capital ? ` (${T.unpaid}: ${eur(company.unpaid_capital)})` : ''),
   ].filter(Boolean).join(' · ') : ''
   const terms = lang === 'en' ? company.quote_terms_en : company.quote_terms
-  const termCells = ([[T.validity, fmtDate(offer.valid_until)], [T.execution, offer.lead_time || '—'], [T.paymentTerms, offer.payment_terms || '—'], ...(offer.parity ? [[T.parity, offer.parity]] : [])] as [string, string][])
+  const termCells = ([[T.validity, dt(offer.valid_until)], [T.execution, offer.lead_time || '—'], [T.paymentTerms, offer.payment_terms || '—'], ...(offer.parity ? [[T.parity, offer.parity]] : [])] as [string, string][])
   let pos = 0
 
   return (
@@ -284,14 +273,14 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
             <Text style={s.partyLabel}>{T.customerLabel}:</Text>
             <Text style={s.custName}>{customer.name}</Text>
             {addressLines(customer.address, true).map((x, i) => <Text key={i} style={s.custAddr}>{x}</Text>)}
-            <View style={{ marginTop: 8 }}>
+            <View style={{ marginTop: 5 }}>
               {customer.vat_number ? <Text style={s.kv}><Text style={s.k}>{T.vatId}: </Text>{customer.vat_number}</Text> : null}
               {customer.contact_person && customer.contact_person !== customer.name ? <Text style={s.kv}><Text style={s.k}>{T.contact}: </Text>{customer.contact_person}</Text> : null}
               {customer.contact_phone ? <Text style={s.kv}><Text style={s.k}>{T.phone}: </Text>{customer.contact_phone}</Text> : null}
               {customer.contact_email ? <Text style={s.kv}><Text style={s.k}>{T.email}: </Text>{customer.contact_email}</Text> : null}
             </View>
             {/* where the windows go: the customer's address unless another one is set on the quote */}
-            {addressLines(offer.site_address || customer.address, true).length ? <View style={{ marginTop: 12 }}>
+            {addressLines(offer.site_address || customer.address, true).length ? <View style={{ marginTop: 8 }}>
               <Text style={[s.kv, s.k]}>{T.site}:</Text>
               {addressLines(offer.site_address || customer.address, true).map((x, i) => <Text key={i} style={s.kv}>{x}</Text>)}
             </View> : null}
@@ -300,13 +289,13 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
             <Text style={s.partyLabel}>{T.supplierLabel}:</Text>
             <Text style={s.compName}>{company.name}</Text>
             {addressLines(company.address, false).map((x, i) => <Text key={i} style={s.kv}>{x}</Text>)}
-            <View style={{ marginTop: 6 }}>
+            <View style={{ marginTop: 4 }}>
               {company.email ? <Text style={s.kv}><Text style={s.k}>{T.email}: </Text>{company.email}</Text> : null}
               {company.website ? <Text style={s.kv}><Text style={s.k}>{T.web}: </Text>{company.website}</Text> : null}
               {company.phone ? <Text style={s.kv}><Text style={s.k}>{T.phone}: </Text>{company.phone}</Text> : null}
               {company.tax_id ? <Text style={s.kv}><Text style={s.k}>{taxLabel}: </Text>{company.tax_id}</Text> : null}
             </View>
-            {seller ? <View style={{ marginTop: 8 }}>
+            {seller ? <View style={{ marginTop: 6 }}>
               <Text style={s.k}>{T.seller}:</Text>
               <Text style={s.kv}>{seller.name}</Text>
               {seller.phone ? <Text style={s.kv}><Text style={s.k}>{T.phone}: </Text>{seller.phone}</Text> : null}
@@ -318,13 +307,13 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
         {/* ── the document: number on the left, date on the right ── */}
         <View style={s.docRow}>
           <Text style={s.docTitle}>{T.title} <Text style={s.docNumber}>{offer.number}</Text></Text>
-          <Text style={s.docDate}>{T.offerDate}: <Text style={s.docDateValue}>{fmtDate(offer.issued_at)}</Text></Text>
+          <Text style={s.docDate}>{T.offerDate}: <Text style={s.docDateValue}>{dt(offer.issued_at)}</Text></Text>
         </View>
         {offer.title ? <Text style={[s.kv, { marginBottom: 10 }]}>{offer.title}</Text> : null}
 
         <View style={s.terms}>
-          {termCells.map(([lbl, val], i) => (
-            <View key={lbl} style={[s.term, i > 0 ? s.termSep : {}, { flex: lbl === T.paymentTerms ? 1.7 : 1 }]}>
+          {termCells.map(([lbl, val]) => (
+            <View key={lbl} style={[s.term, { flex: lbl === T.paymentTerms ? 1.7 : 1 }]}>
               <Text style={s.termLabel}>{lbl}</Text>
               <Text style={s.termValue}>{val}</Text>
             </View>
@@ -339,24 +328,35 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
             const subs = subsOf(w)
             const posTotal = l.total + subs.reduce((a, x) => a + x.total, 0)
             // what has a line of its own below (sill, shading, insect screen, the colour of the shading) is not repeated here
-            const kinds = new Set(subs.map(x => ((x.config as unknown as SubCfg).rows ?? []).find(([k]) => /^(vrsta|kind|type)$/i.test(k))?.[1]).filter(Boolean))
+            const kinds = new Set(subs.map(x => cRows(x.config as unknown as SubCfg).find(([k]) => /^(vrsta|kind|type)$/i.test(k))?.[1]).filter(Boolean))
             const shadeColour = subs.some(x => (x.config as unknown as SubCfg).color)
-            const rows = (w.rows ?? []).filter(([k]) => !/^(oznaka|label)$/i.test(k) && !kinds.has(k) && !(shadeColour && /^(barva senčila|colour of the shading)/i.test(k)))
+            const rows = cRows(w).filter(([k]) => !/^(oznaka|label)$/i.test(k) && !kinds.has(k) && !(shadeColour && /^(barva senčila|colour of the shading)/i.test(k)))
             // like the window card of the configurator: drawing, every choice, then the extras with their pictures, then the price of the position.
-            // the whole position stays on one page
+            // the price of the position never stands alone at the top of a page: it goes with the last extra
+            const foot = (
+              <View style={s.segFoot}>
+                <View style={s.cardFoot}>
+                  <Text style={s.winFootLabel}>{T.positionTotal}</Text>
+                  <Text style={s.cardTotal}>{eur(posTotal)}</Text>
+                </View>
+              </View>
+            )
+            // a position may continue on the next page, but its top, every extra and the total each stay whole
             return (
-              <View key={i} wrap={false}>
+              <Fragment key={i}>
                 {i === 0 && section(T.windows, [...winLines, ...subLines].reduce((a, l) => a + l.total, 0))}
-                <View style={s.card}>
+                <>
+                  <View wrap={false}>
+                  <View style={s.segTop}>
                   <View style={s.cardTop}>
                     {pic ? <View style={s.cardPicBox}><Image src={pic} style={s.cardPic} /></View> : null}
                     <View style={{ flex: 1 }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
                         <View style={{ flex: 1, paddingRight: 10 }}>
                           <Text style={s.winPos}>{T.position} {i + 1}{l.room ? ` · ${l.room}` : ''}</Text>
-                          <Text style={s.winTitle}>{l.name}</Text>
+                          <Text style={s.winTitle}>{cTitle(w) || nm(l)}</Text>
                         </View>
-                        <View style={{ alignItems: 'flex-end' }}>
+                        <View style={s.money}>
                           <Text style={s.cardPrice}>{eur(l.total)}</Text>
                           {(l.quantity !== 1 || l.discount_pct) ? <Text style={s.amountSub}>{qtyTxt(l.quantity)} {U[l.unit] ?? l.unit} × {eur(l.unit_price)}{l.discount_pct ? ` · ${T.discountShort} ${pct(l.discount_pct)}` : ''}</Text> : null}
                         </View>
@@ -368,39 +368,45 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
                       ))}
                     </View>
                   </View>
+                  </View>
+                  {subs.length === 0 && foot}
+                  </View>
                   {/* sills, shading and the insect screen: each a line of its own with its picture and price */}
-                  {subs.length > 0 && <View style={s.extras}>
+                  {subs.length > 0 && <>
                     {subs.map((x, j) => {
                       const sc = x.config as unknown as SubCfg
                       const img = drawings[lines.indexOf(x)]
-                      const kind = (sc.rows ?? []).find(([k]) => /^(vrsta|kind|type)$/i.test(k))?.[1]
-                      const detail = (sc.rows ?? []).filter(([k]) => !/^(vrsta|kind|type)$/i.test(k) && !(sc.color && /barva|colour/i.test(k)))
-                      const colour = (sc.rows ?? []).find(([k]) => /barva|colour/i.test(k))?.[1]
+                      const scRows = cRows(sc)
+                      const kind = scRows.find(([k]) => /^(vrsta|kind|type)$/i.test(k))?.[1]
+                      const detail = scRows.filter(([k]) => !/^(vrsta|kind|type)$/i.test(k) && !(sc.color && /barva|colour/i.test(k)))
+                      const colour = scRows.find(([k]) => /barva|colour/i.test(k))?.[1]
                       return (
-                        <View key={j} style={[s.extra, j === 0 ? { borderTopWidth: 0 } : {}]}>
+                        <View key={j} wrap={false}>
+                        <View style={s.segMid}>
+                        {j === 0 && <Text style={s.extrasLabel}>{T.extras}</Text>}
+                        <View style={s.extra}>
                           <View style={s.extraPicBox}>{img ? <Image src={img} style={s.extraPic} /> : null}</View>
                           <View style={{ flex: 1, paddingRight: 10 }}>
-                            <Text style={s.extraName}>{kind ? `${kind}: ` : ''}{x.name}</Text>
+                            <Text style={s.extraName}>{kind ? `${kind}: ` : ''}{cTitle(sc) || nm(x)}</Text>
                             {sc.color ? <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
                               <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: sc.color, borderWidth: 0.5, borderColor: c.faint, marginRight: 4 }} />
                               <Text style={[s.subDetail, { marginTop: 0 }]}>{colour}</Text>
                             </View> : null}
                             {detail.length ? <Text style={s.subDetail}>{detail.map(([k, v]) => `${k}: ${v}`).join(' · ')}</Text> : null}
                           </View>
-                          <View style={{ alignItems: 'flex-end' }}>
+                          <View style={s.money}>
                             <Text style={s.extraPrice}>+ {eur(x.total)}</Text>
                             {(x.quantity !== 1 || x.discount_pct) ? <Text style={s.amountSub}>{qtyTxt(x.quantity)} × {eur(x.unit_price)}{x.discount_pct ? ` · ${T.discountShort} ${pct(x.discount_pct)}` : ''}</Text> : null}
                           </View>
                         </View>
+                        </View>
+                        {j === subs.length - 1 && foot}
+                        </View>
                       )
                     })}
-                  </View>}
-                  <View style={s.cardFoot}>
-                    <Text style={s.winFootLabel}>{T.positionTotal}</Text>
-                    <Text style={s.cardTotal}>{eur(posTotal)}</Text>
-                  </View>
-                </View>
-              </View>
+                  </>}
+                </>
+              </Fragment>
             )
           })}
         </View>}
@@ -449,14 +455,14 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
               <Text style={[s.totValue, { fontWeight: 700 }]}>{eur(snap.advance_total_gross)}</Text>
             </View>
           )}
-          {company.vat_exempt_note ? <Text style={[s.totLabel, { marginTop: 6, textAlign: 'right' }]}>{company.vat_exempt_note}</Text> : null}
+          {company.vat_exempt_note ? <Text style={[s.totLabel, { marginTop: 6, textAlign: 'right' }]}>{(lang === 'en' ? company.vat_exempt_note_en : null) || company.vat_exempt_note}</Text> : null}
           {offer.reverse_charge ? <Text style={[s.totLabel, { marginTop: 6, textAlign: 'right' }]}>{T.reverseNote}</Text> : null}
         </View>
 
         {offer.notes && (
           <View style={s.notesBox} wrap={false}>
             <Text style={s.label}>{T.notes}</Text>
-            <Text style={s.notesText}>{offer.notes}</Text>
+            <Text style={s.notesText}>{(lang === 'en' ? offer.notes_en : null) || offer.notes}</Text>
           </View>
         )}
 

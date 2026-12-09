@@ -3,6 +3,8 @@ interface AppLogoProps {
   showName?: boolean
   dark?: boolean
   mono?: boolean
+  /** a company that has uploaded no logo gets the mark with its own name set the same way */
+  name?: string
 }
 
 /**
@@ -25,7 +27,19 @@ export function FenestioMark({ size = 28, color = '#101112' }: { size?: number; 
   )
 }
 
-export default function AppLogo({ size = 'md', showName = true, dark = false }: AppLogoProps) {
+/**
+ * A logo carries the name people say out loud, not the one on the invoice: "Obrtnik", not "Obrtnik, d.o.o.".
+ * The legal form stays everywhere it matters — on the quote, in the footer, in the company details.
+ */
+export function brandName(name: string): string {
+  return name
+    .replace(/[\s,]+(d\.?\s?o\.?\s?o\.?|d\.?\s?d\.?|d\.?\s?n\.?\s?o\.?|k\.?\s?d\.?|s\.?\s?p\.?|gmbh|ltd\.?|llc|s\.?r\.?l\.?|a\.?s\.?|oy|ab)\.?$/i, '')
+    .trim()
+    .replace(/[,\s]+$/, '') || name
+}
+
+export default function AppLogo({ size = 'md', showName = true, dark = false, name }: AppLogoProps) {
+  const label = name ? brandName(name) : null
   const dim = size === 'sm' ? 22 : size === 'md' ? 28 : 36
   const fontSize = size === 'sm' ? 'text-[19px]' : size === 'md' ? 'text-2xl' : 'text-[32px]'
   const textColor = dark ? 'text-white' : 'text-[#101112]'
@@ -34,8 +48,8 @@ export default function AppLogo({ size = 'md', showName = true, dark = false }: 
     <div className="flex items-center gap-2">
       <span className="-translate-y-[2px]"><FenestioMark size={dim} color={dark ? '#ffffff' : '#101112'} /></span>
       {showName && (
-        <span className={`font-medium tracking-[-0.035em] leading-none ${fontSize} ${textColor}`}>
-          fenestio
+        <span className={`font-medium tracking-[-0.035em] leading-none ${fontSize} ${textColor}${label ? ' truncate max-w-[220px] sm:max-w-[420px]' : ''}`}>
+          {label ?? 'fenestio'}
         </span>
       )}
     </div>

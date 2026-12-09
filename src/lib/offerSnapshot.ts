@@ -12,7 +12,7 @@ function composeAddress(c: { address_street?: string | null; address_postal_code
 type LineIn = Omit<OfferSnapshotLine, 'total'>
 
 // Frozen copy of the offer at issue time — the PDF only ever reads this.
-export function buildSnapshot(quote: Quote, customer: Customer | null, company: Company | null, lines: LineIn[], seller?: OfferSnapshot['seller']): OfferSnapshot {
+export function buildSnapshot(quote: Quote, customer: Customer | null, company: Company | null, lines: LineIn[], seller?: OfferSnapshot['seller'], notesEn?: string | null): OfferSnapshot {
   const snapLines: OfferSnapshotLine[] = lines.map(l => ({ ...l, total: lineTotal(l) }))
   const tot = quoteTotals(snapLines, quote.discount_pct ?? 0)
 
@@ -26,6 +26,7 @@ export function buildSnapshot(quote: Quote, customer: Customer | null, company: 
       payment_terms: quote.payment_terms,
       parity: quote.parity ?? null,
       notes: quote.notes,
+      notes_en: notesEn ?? null,
       currency: company?.currency || 'EUR',
       site_address: quote.site_address,
       discount_pct: quote.discount_pct ?? 0,
@@ -60,6 +61,7 @@ export function buildSnapshot(quote: Quote, customer: Customer | null, company: 
       bank_bic: company?.bank_bic ?? null,
       vat_payer: company?.vat_payer !== false,
       vat_exempt_note: company?.vat_payer === false ? (company?.vat_exempt_note || 'DDV ni obračunan na podlagi 1. odstavka 94. člena ZDDV-1.') : null,
+      vat_exempt_note_en: company?.vat_payer === false ? (company?.vat_exempt_note_en || company?.vat_exempt_note || 'VAT is not charged under Article 94(1) of the Slovenian VAT Act (ZDDV-1).') : null,
     },
     seller: seller ?? null,
     lines: snapLines,

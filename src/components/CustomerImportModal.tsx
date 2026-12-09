@@ -114,7 +114,7 @@ export default function CustomerImportModal({ open, onClose, companyId, lang, ty
           <div>
             <p className="field-label text-xs mb-2">{T.preview}</p>
             <div className="border border-gray-200 rounded-[10px] overflow-hidden">
-              <div className="max-h-64 overflow-y-auto">
+              <div className="max-h-64 overflow-auto">
                 <table className="w-full text-sm">
                   <tbody className="divide-y divide-gray-100">
                     {rows.slice(0, 50).map(r => (

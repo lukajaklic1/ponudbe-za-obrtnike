@@ -131,7 +131,7 @@ export default function LandingPage() {
         <section className={`relative ${WRAP} min-h-[92vh] flex items-center pt-10 sm:pt-14 pb-[112px] sm:pb-[132px]`}>
           <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
             <div>
-              <span className="inline-flex items-center h-[42px] px-7 rounded-full text-[17px] font-medium"
+              <span className="inline-flex items-center px-5 sm:px-7 py-2 sm:py-2.5 rounded-full text-[15px] sm:text-[17px] leading-6 font-medium"
                 style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: 'rgba(255,255,255,0.90)' }}>
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
               </span>
@@ -204,7 +204,7 @@ export default function LandingPage() {
         </p>
         </div>
 
-        <div className="mt-6 sm:mt-10 px-2 sm:px-6 grid gap-12 md:grid-cols-3 md:gap-20 lg:gap-28">
+        <div className="mt-8 sm:mt-10 px-0 sm:px-6 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-3 md:gap-20 lg:gap-28">
           {([
             { h: sl ? 'Spletni konfigurator' : 'Online configurator',
               p: sl ? 'Strankam omogočite, da samostojno konfigurirajo okna in pridobijo informativno ponudbo neposredno na vaši spletni strani. Konfigurator prilagodite svoji blagovni znamki, ponudbi izdelkov in ceniku.'
@@ -216,9 +216,12 @@ export default function LandingPage() {
               p: sl ? 'Upravljajte nabavne cene, prodajne marže, materiale, dodatke in storitve na enem mestu. Avtomatizirajte izračun prodajnih cen in ohranite popoln pregled nad kalkulacijami.'
                     : 'Keep your purchase prices, margins, materials, extras and services in one place. The sale prices are worked out for you, and every calculation stays open to look at.' },
           ] as const).map(x => (
-            <Reveal key={x.h}>
-              <h3 className="text-[24px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{x.h}</h3>
-              <p className="mt-5 text-[17px] leading-[1.6] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{x.p}</p>
+            <Reveal key={x.h} className="min-w-0">
+              {/* a card only while the three sit one under the other; from md on it is plain text again */}
+              <div className="rounded-[24px] p-8 sm:p-10 bg-[#eef4fd] md:p-0 md:rounded-none md:bg-transparent">
+                <h3 className="text-[26px] leading-9 sm:text-[30px] sm:leading-10 tracking-[-0.022em]">{x.h}</h3>
+                <p className="mt-5 md:mt-5 text-[16px] leading-[1.65] sm:text-[18px]" style={{ color: INK, fontWeight: 450 }}>{x.p}</p>
+              </div>
             </Reveal>
           ))}
           </div>
@@ -238,7 +241,7 @@ export default function LandingPage() {
       {/* ══ four blue cards, each with a small piece of the programme ══ */}
       <section className={`${WRAP} ${SECTION}`}>
         <h2 className="mx-auto text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em] mb-16 sm:mb-20" style={{ color: INK }}>
-          {sl ? <>Od prvega obiska stranke na vaši spletni strani<br />do realizirane prodaje</> : <>From a customer’s first visit to your website<br />to the realised sale</>}
+          <span className="text-balance">{sl ? <>Od prvega obiska stranke na vaši spletni strani{' '}<span className="hidden sm:inline"><br /></span>do realizirane prodaje</> : <>From a customer’s first visit to your website{' '}<span className="hidden sm:inline"><br /></span>to the realised sale</>}</span>
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
 
@@ -259,8 +262,8 @@ export default function LandingPage() {
                     <WindowDrawing template="double" width={1800} height={1400} size={132} frameColor="#3b3f44" showDims />
                   </div>
                   <div className="mt-4 pt-3 flex items-center justify-between" style={{ borderTop: `1px solid ${HAIR}` }}>
-                    <span className="text-[12px]" style={{ color: 'rgba(4,24,24,0.66)' }}>{sl ? 'Dvokrilno · 1800 × 1400 mm' : 'Double · 1800 × 1400 mm'}</span>
-                    <span className="text-[14px] font-medium tabular-nums" style={{ color: INK }}>615,16 €</span>
+                    <span className="text-[12px] min-w-0" style={{ color: 'rgba(4,24,24,0.66)' }}>{sl ? 'Dvokrilno · 1800 × 1400 mm' : 'Double · 1800 × 1400 mm'}</span>
+                    <span className="text-[14px] font-medium tabular-nums whitespace-nowrap shrink-0 pl-3" style={{ color: INK }}>615,16 €</span>
                   </div>
                 </div>
               </div>
@@ -363,9 +366,9 @@ export default function LandingPage() {
             { n: sl ? '5 minut' : '5 minutes', l: sl ? 'od obiska stranke na vaši spletni strani do ponudbe' : 'from a customer landing on your website to the offer' },
             { n: '1', l: sl ? 'platforma za celoten prodajni proces' : 'platform for the whole sales process' },
           ] as const).map((x, i) => (
-            <Reveal key={x.n} delay={i * 90} className={i > 0 ? 'sm:pl-12 sm:border-l sm:border-[rgba(4,24,24,0.10)]' : ''}>
+            <Reveal key={x.n} delay={i * 90} className={`text-center sm:text-left ${i > 0 ? 'sm:pl-12 sm:border-l sm:border-[rgba(4,24,24,0.10)]' : ''}`}>
               <p className="text-[52px] leading-none tracking-[-0.04em] whitespace-nowrap" style={{ color: INK, fontWeight: 400 }}>{x.n}</p>
-              <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch]" style={{ color: MUTED }}>{x.l}</p>
+              <p className="mt-4 text-[16px] leading-[1.5] max-w-[26ch] mx-auto sm:mx-0" style={{ color: MUTED }}>{x.l}</p>
             </Reveal>
           ))}
         </div>
@@ -455,7 +458,7 @@ export default function LandingPage() {
                         </div>
                         {[['PON-2026-041', '1.240 €', sl ? 'Potrjeno' : 'Confirmed', '#267a47'], ['PON-2026-042', '2.105 €', sl ? 'Poslano' : 'Sent', '#266df0'], ['PON-2026-043', '890 €', sl ? 'Osnutek' : 'Draft', '#8a9099']].map(([no, val, st, c]) => (
                           <div key={no} className="grid grid-cols-[1.2fr_1fr_0.8fr] items-center gap-x-3 py-3.5 text-[14px]" style={{ color: INK, borderBottom: `1px solid ${HAIR}` }}>
-                            <span className="tabular-nums">{no}</span>
+                            <span className="tabular-nums whitespace-nowrap">{no}</span>
                             <span className="tabular-nums">{val}</span>
                             <span className="flex items-center justify-end gap-2 text-[13px]"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: c }} />{st}</span>
                           </div>
@@ -508,7 +511,7 @@ export default function LandingPage() {
               {sl ? 'Začnite v štirih preprostih korakih' : 'Get started in four simple steps'}
             </h2>
           </Reveal>
-          <div className="mt-14 sm:mt-16 grid gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          <div className="mt-14 sm:mt-16 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             {steps.map(([, title, text], i) => (
               <Reveal key={title} delay={i * 90} className="h-full">
                 <div className="h-full rounded-[24px] p-8 sm:p-10 lg:p-8 flex flex-col" style={{ backgroundColor: GREY_BAND }}>
