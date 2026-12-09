@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Building2, ArrowLeft, Eye, Save, Download, ExternalLink, Receipt } from 'lucide-react'
+import { Building2, ArrowLeft, Eye, Save, Download, ExternalLink, Receipt, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { toast } from '../components/ui/Toast'
 import { enterCompany } from '../lib/adminView'
 import Button from '../components/ui/Button'
-import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 import { PLANS, PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE, quotaOf, usersQuotaOf, usedThisMonth, usedPrevMonth } from '../lib/plans'
 import type { AuditRow, Invoice } from '../lib/superAdmin'
 import { AUDIT_ACTIONS, INVOICE_STATUS, invoiceState, money, day, dayTime } from '../lib/superAdmin'
-import type { QuoteStatus } from '../types/database'
 
 interface Company {
   id: string; name: string; created_at: string; is_active: boolean
@@ -25,10 +24,6 @@ interface U { id: string; first_name: string; last_name: string; email: string; 
 interface Q { id: string; quote_number: string; status: string; total_net: number | null; created_at: string; source: string | null }
 
 const field = 'h-9 px-3 rounded-lg border border-gray-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]'
-const STATUS_SL: Record<string, string> = {
-  enquiry: 'Povpraševanje', draft: 'Osnutek', issued: 'Izdano', sent: 'Poslano',
-  downloaded: 'Stranka prenesla', measure: 'Izmera', won: 'Dobljeno', lost: 'Izgubljeno',
-}
 
 /** One company: what they pay, who works there, what they have made, and who from Fenestio has looked in. */
 export default function SuperAdminCompanyPage() {
@@ -39,6 +34,9 @@ export default function SuperAdminCompanyPage() {
   const [audit, setAudit] = useState<AuditRow[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [editPlan, setEditPlan] = useState(false)
+  const [askActive, setAskActive] = useState(false)
+  const [togglingActive, setTogglingActive] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [plan, setPlan] = useState('trial')
   const [status, setStatus] = useState('trial')
@@ -77,6 +75,16 @@ export default function SuperAdminCompanyPage() {
     })
   }, [id])
 
+  async function setActive(next: boolean) {
+    setTogglingActive(true)
+    const { error } = await supabase.rpc('admin_set_company_active', { p_company: id, p_active: next })
+    setTogglingActive(false)
+    setAskActive(false)
+    if (error) { toast('Stanja ni bilo mogoče spremeniti', 'error'); return }
+    toast(next ? 'Podjetje aktivirano' : 'Podjetje deaktivirano', 'success')
+    setCompany(c => (c ? { ...c, is_active: next } : c))
+  }
+
   async function savePlan() {
     setSaving(true)
     const { error } = await supabase.rpc('admin_set_plan', {
@@ -88,6 +96,7 @@ export default function SuperAdminCompanyPage() {
     setSaving(false)
     if (error) { toast('Naročnine ni bilo mogoče shraniti', 'error'); return }
     toast('Naročnina shranjena', 'success')
+    setEditPlan(false)
     setCompany(c => (c ? { ...c, plan, plan_status: status, plan_until: until || null, plan_note: note, plan_price: price === '' ? null : Number(price.replace(',', '.')), plan_period: period } : c))
   }
 
@@ -120,7 +129,6 @@ export default function SuperAdminCompanyPage() {
 
   const value = quotes.reduce((a, q) => a + (Number(q.total_net) || 0), 0)
   const web = quotes.filter(q => q.source === 'configurator').length
-  const won = quotes.filter(q => q.status === 'won')
   const lastQuote = quotes[0]?.created_at ?? null
   const warn = companyWarning({
     plan_status: company.plan_status, plan_until: company.plan_until, is_active: company.is_active,
@@ -137,13 +145,9 @@ export default function SuperAdminCompanyPage() {
   const overUsers = activeUsers > userQuota
   const stats: [string, string][] = [
     ['Uporabniki', `${activeUsers} / ${userQuota}`],
+    ['Ponudbe ta mesec', `${month} / ${quota}`],
     ['Ponudbe skupaj', String(quotes.length)],
-    ['Ta mesec', `${month} / ${quota}`],
-    ['Pretekli mesec', String(prevMonth)],
     ['Vrednost ponudb', money(value)],
-    ['Dobljeno', `${won.length} · ${money(won.reduce((a, q) => a + (Number(q.total_net) || 0), 0))}`],
-    ['Prek konfiguratorja', String(web)],
-    ['Zadnja ponudba', day(lastQuote)],
   ]
   const cfgUrl = company.configurator_slug ? `${window.location.origin}/k/${company.configurator_slug}` : null
 
@@ -169,7 +173,76 @@ export default function SuperAdminCompanyPage() {
           <span className="text-sm text-[#5e5e5e]">Registrirano {day(company.created_at)}{cfgUrl ? '' : ' · konfigurator še ni objavljen'}</span>
         </div>}
 
-        <div className="bg-white rounded-xl border border-[#e4e4e7] grid grid-cols-2 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
+        {/* the subscription: what it is, with the fields only while it is being changed */}
+        <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-gray-900">Naročnina</h2>
+            <PlanBadge plan={company.plan} status={company.plan_status} />
+            <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold"
+              style={company.is_active ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#f4f4f5', color: '#52525b' }}>
+              {company.is_active ? 'Dejavno' : 'Deaktivirano'}
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <Button variant="secondary" onClick={() => setAskActive(true)}>{company.is_active ? 'Deaktiviraj' : 'Aktiviraj'}</Button>
+              {!editPlan && <Button variant="secondary" onClick={() => setEditPlan(true)} className="gap-1.5"><Pencil className="w-4 h-4" />Uredi</Button>}
+            </div>
+          </div>
+
+          {!editPlan ? (
+            <>
+              <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4">
+                {([
+                  ['Paket', PLANS[company.plan ?? 'trial']?.label ?? company.plan],
+                  ['Cena', company.plan_price != null ? `${money(company.plan_price)} ${company.plan_period === 'yearly' ? 'letno' : 'mesečno'}` : 'ni določena'],
+                  ['Velja do', company.plan_until ? day(company.plan_until) : 'brez datuma'],
+                  ['Stanje', PLAN_STATUS[company.plan_status ?? 'trial']?.label ?? company.plan_status],
+                ] as [string, string][]).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-xs font-medium text-[#6b6b6b]">{k}</dt>
+                    <dd className="text-sm font-semibold text-gray-900 mt-0.5">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {company.plan_note && <p className="text-xs text-[#6b6b6b] mt-4">{company.plan_note}</p>}
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-[#6b6b6b] mt-0.5">Preklicana naročnina zapre aplikacijo, ko mine datum. Zapadlo plačilo samo opozori.</p>
+              <div className="flex flex-wrap items-end gap-3 mt-4">
+                <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Paket</span>
+                  <select value={plan} onChange={e => setPlan(e.target.value)} className={field}>
+                    {Object.entries(PLANS).map(([v, p]) => <option key={v} value={v}>{p.label}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Stanje</span>
+                  <select value={status} onChange={e => setStatus(e.target.value)} className={field}>
+                    {Object.entries(PLAN_STATUS).map(([v, p]) => <option key={v} value={v}>{p.label}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Velja do</span>
+                  <input type="date" value={until} onChange={e => setUntil(e.target.value)} className={field} />
+                </label>
+                <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Cena (€ brez DDV)</span>
+                  <input value={price} onChange={e => setPrice(e.target.value)} inputMode="decimal" placeholder="npr. 79" className={`${field} w-28`} />
+                </label>
+                <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Obračun</span>
+                  <select value={period} onChange={e => setPeriod(e.target.value)} className={field}>
+                    <option value="monthly">Mesečno</option>
+                    <option value="yearly">Letno</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 flex-1 min-w-[200px]"><span className="text-xs font-medium text-[#5e5e5e]">Opomba</span>
+                  <input value={note} onChange={e => setNote(e.target.value)} placeholder="Dogovor, cena, kontakt …" className={`${field} w-full`} />
+                </label>
+                <Button onClick={savePlan} disabled={saving} className="gap-1.5"><Save className="w-4 h-4" />Shrani</Button>
+                <Button variant="secondary" onClick={() => setEditPlan(false)}>Prekliči</Button>
+              </div>
+              <p className="text-xs text-[#6b6b6b] mt-3">{PLANS[plan]?.hint}</p>
+            </>
+          )}
+        </section>
+
+        <div className="bg-white rounded-xl border border-[#e4e4e7] grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
           {stats.map(([label, v]) => (
             <div key={label} className="px-4 py-3.5 min-w-0">
               <p className="text-xs font-medium text-[#6b6b6b] leading-4 min-h-8">{label}</p>
@@ -177,41 +250,6 @@ export default function SuperAdminCompanyPage() {
             </div>
           ))}
         </div>
-
-        {/* the subscription: set by hand until payments are automatic */}
-        <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
-          <h2 className="text-sm font-semibold text-gray-900">Naročnina</h2>
-          <p className="text-xs text-[#6b6b6b] mt-0.5">Preklicana naročnina zapre aplikacijo, ko mine datum. Zapadlo plačilo samo opozori.</p>
-          <div className="flex flex-wrap items-end gap-3 mt-4">
-            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Načrt</span>
-              <select value={plan} onChange={e => setPlan(e.target.value)} className={field}>
-                {Object.entries(PLANS).map(([v, p]) => <option key={v} value={v}>{p.label}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Stanje</span>
-              <select value={status} onChange={e => setStatus(e.target.value)} className={field}>
-                {Object.entries(PLAN_STATUS).map(([v, p]) => <option key={v} value={v}>{p.label}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Velja do</span>
-              <input type="date" value={until} onChange={e => setUntil(e.target.value)} className={field} />
-            </label>
-            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Cena (€ brez DDV)</span>
-              <input value={price} onChange={e => setPrice(e.target.value)} inputMode="decimal" placeholder="npr. 79" className={`${field} w-28`} />
-            </label>
-            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Obračun</span>
-              <select value={period} onChange={e => setPeriod(e.target.value)} className={field}>
-                <option value="monthly">Mesečno</option>
-                <option value="yearly">Letno</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 flex-1 min-w-[200px]"><span className="text-xs font-medium text-[#5e5e5e]">Opomba</span>
-              <input value={note} onChange={e => setNote(e.target.value)} placeholder="Dogovor, cena, kontakt …" className={`${field} w-full`} />
-            </label>
-            <Button onClick={savePlan} disabled={saving} className="gap-1.5"><Save className="w-4 h-4" />Shrani</Button>
-          </div>
-          <p className="text-xs text-[#6b6b6b] mt-3">{PLANS[plan]?.hint}</p>
-        </section>
 
         {/* the limits: the plan's own numbers unless this company was given its own */}
         <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
@@ -255,25 +293,15 @@ export default function SuperAdminCompanyPage() {
             </table></div>
           </Card>
 
-          <Card title="Zadnje ponudbe" count={quotes.length}>
-            <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
-              <tbody className="divide-y divide-gray-200">
-                {quotes.slice(0, 10).map(q => (
-                  <tr key={q.id}>
-                    <td className="px-5 py-3 text-gray-900 whitespace-nowrap">{q.quote_number}</td>
-                    <td className="px-2 py-3"><QuoteStatusBadge status={q.status as QuoteStatus} label={STATUS_SL[q.status] ?? q.status} /></td>
-                    <td className="px-2 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(Number(q.total_net) || 0)}</td>
-                    <td className="px-5 py-3 text-right text-xs text-[#6b6b6b] whitespace-nowrap">{day(q.created_at)}</td>
-                  </tr>
-                ))}
-                {quotes.length === 0 && <tr><td className="px-5 py-8 text-center text-sm text-[#6b6b6b]">Brez ponudb</td></tr>}
-              </tbody>
-            </table></div>
-          </Card>
-
           <Card title="Konfigurator" count={web}>
             <div className="px-5 py-4 space-y-2 text-sm">
-              <Row label="Stanje" value={company.configurator_enabled ? 'Objavljen' : company.configurator_slug ? 'Skrit' : 'Še ni objavljen'} />
+              <Row label="Stanje" value={
+                <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold"
+                  style={company.configurator_enabled ? { backgroundColor: '#dbfce7', color: '#267a47' }
+                    : company.configurator_slug ? { backgroundColor: '#fef3cd', color: '#8a6100' }
+                    : { backgroundColor: '#f4f4f5', color: '#52525b' }}>
+                  {company.configurator_enabled ? 'Objavljen' : company.configurator_slug ? 'Skrit' : 'Še ni objavljen'}
+                </span>} />
               <Row label="Povezava" value={cfgUrl
                 ? <a href={cfgUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#215bcf] hover:underline break-all">{cfgUrl}<ExternalLink className="w-3.5 h-3.5 shrink-0" /></a>
                 : '—'} />
@@ -322,6 +350,18 @@ export default function SuperAdminCompanyPage() {
           </Card>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={askActive}
+        title={company.is_active ? 'Deaktiviraj podjetje' : 'Aktiviraj podjetje'}
+        message={company.is_active
+          ? `Podjetje "${company.name}" se deaktivira. Njegovi uporabniki se ne bodo mogli več prijaviti, konfigurator pa ne bo dosegljiv. Podatki ostanejo.`
+          : `Podjetje "${company.name}" bo spet dejavno in njegovi uporabniki se bodo lahko prijavili.`}
+        confirmLabel={company.is_active ? 'Deaktiviraj' : 'Aktiviraj'}
+        danger={company.is_active}
+        loading={togglingActive}
+        onClose={() => setAskActive(false)}
+        onConfirm={() => void setActive(!company.is_active)} />
     </div>
   )
 }
