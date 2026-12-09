@@ -93,6 +93,9 @@ export interface User {
   is_active: boolean
   department_id: string | null
   job_title: string | null
+  /** when the person ticked the box at registration, and which version of the terms they got */
+  terms_accepted_at?: string | null
+  terms_version?: string | null
   created_at: string
   updated_at: string
 }

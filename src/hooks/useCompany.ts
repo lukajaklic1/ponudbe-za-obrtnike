@@ -18,6 +18,14 @@ interface CompanyState {
   refetch: () => void
 }
 
+/**
+ * Every screen keeps its own copy of the company, so a change saved on one of them (publishing the
+ * configurator, the logo, the settings) has to reach the others at once — the sidebar reads the publish
+ * state from it. A refetch is therefore broadcast: every useCompany in the window reloads the company.
+ */
+export const COMPANY_CHANGED = 'fenestio-company-changed'
+export const notifyCompanyChanged = () => window.dispatchEvent(new Event(COMPANY_CHANGED))
+
 export function useCompany(): CompanyState {
   const { session } = useAuth()
   const [company, setCompany] = useState<Company | null>(null)
@@ -26,6 +34,12 @@ export function useCompany(): CompanyState {
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
   const [readOnly, setReadOnly] = useState(false)
+
+  useEffect(() => {
+    const on = () => setTick(t => t + 1)
+    window.addEventListener(COMPANY_CHANGED, on)
+    return () => window.removeEventListener(COMPANY_CHANGED, on)
+  }, [])
 
   useEffect(() => {
     if (!session) { setLoading(false); return }
@@ -81,5 +95,5 @@ export function useCompany(): CompanyState {
 
   // while looking into a company, count as its admin so every screen opens; the actions are taken away
   // one by one (readOnly below, and hasPerm above), and the database refuses a write in any case
-  return { company, profile, loading, isAdmin: isAdmin || readOnly, readOnly, hasPerm, refetch: () => setTick(t => t + 1) }
+  return { company, profile, loading, isAdmin: isAdmin || readOnly, readOnly, hasPerm, refetch: notifyCompanyChanged }
 }

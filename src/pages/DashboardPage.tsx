@@ -84,7 +84,7 @@ function BreakdownCard({ title, hint, empty, children, legend }: {
           <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
           <p className="text-xs text-[#6b6b6b] mt-1">{hint}</p>
         </div>
-        {legend && <div className="flex items-center gap-3 shrink-0 pt-0.5">
+        {legend && children && <div className="flex items-center gap-3 shrink-0 pt-0.5">
           {legend.map(l => <span key={l.name} className="flex items-center gap-1.5 text-xs text-[#5e5e5e]">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: l.color }} />{l.name}</span>)}
         </div>}
@@ -350,14 +350,9 @@ export default function DashboardPage() {
   const dense = months.length > 12
   const hasValues = months.some(t => t.sent_value > 0 || t.won_value > 0)
   const hasCounts = months.some(t => t.sent_count > 0 || t.won_count > 0)
-  const GHOST = [0.45, 0.7, 0.55, 0.85, 0.6, 0.75, 0.5, 0.9, 0.65, 0.8, 0.4, 0.7]
-  const ghostMonths = months.map((m, i) => ({ ...m, sent_value: GHOST[i % 12] * 3000, won_value: GHOST[(i + 5) % 12] * 1600, sent_count: GHOST[i % 12] * 3, won_count: GHOST[(i + 5) % 12] * 1.6 }))
-  const GREY = { light: '#eeeff1', dark: '#d4d4d8' }
-  // Same look as the other empty states in the app: light icon + short grey sentence
-  const emptyOverlay = (
-    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-      <span className="text-sm font-medium text-gray-400">{sl ? 'Ni podatkov' : 'No data'}</span>
-    </div>
+  // Same look as the other empty states in the app: one short grey sentence, nothing else
+  const emptyBox = (
+    <div className="h-[300px] flex items-center justify-center text-sm font-medium text-gray-400">{sl ? 'Ni podatkov' : 'No data'}</div>
   )
 
   if (loading || !stats) return (
@@ -504,23 +499,24 @@ export default function DashboardPage() {
             const has = isValue ? hasValues : hasCounts
             const tone = isValue ? BLUE : GREEN
             const fmt = (v: number) => (isValue ? moneyK(v) : String(v))
+            if (!has) return emptyBox
             return <div className="relative"><ResponsiveContainer width="100%" height={300}>
-              <BarChart data={has ? months : ghostMonths} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barGap={4} barCategoryGap="24%">
+              <BarChart data={months} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barGap={4} barCategoryGap="24%">
                 <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
                 <XAxis dataKey="period" tickFormatter={formatPeriod} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, (m: number) => m || (isValue ? 4000 : 4)]} allowDecimals={isValue} tickFormatter={fmt} width={isValue ? 64 : 36}
-                  tick={has ? { fontSize: 12, fill: '#5e5e5e' } : false} axisLine={false} tickLine={false} />
-                {has && <Tooltip cursor={{ fill: '#f4f4f5' }} formatter={(v) => (isValue ? money(v as number) : String(v))} labelFormatter={l => formatPeriod(String(l))}
-                  contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />}
+                  tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: '#f4f4f5' }} formatter={(v) => (isValue ? money(v as number) : String(v))} labelFormatter={l => formatPeriod(String(l))}
+                  contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
                 <Legend iconType="square" iconSize={8} itemSorter={(it: any) => LEGEND_ORDER.indexOf(it.dataKey)} wrapperStyle={{ fontSize: 12, color: '#5e5e5e', paddingTop: 8 }} />
-                <Bar isAnimationActive={false} dataKey={isValue ? 'sent_value' : 'sent_count'} name={sl ? 'Poslano' : 'Sent'} fill={has ? tone.light : GREY.light} radius={[6, 6, 0, 0]} maxBarSize={40}>
-                  {has && !dense && <LabelList position="top" formatter={(v: unknown) => (Number(v) ? (isValue ? kShort(Number(v)) : String(v)) : '')} style={{ fontSize: 11, fontWeight: 400, fill: '#5e5e5e' }} />}
+                <Bar isAnimationActive={false} dataKey={isValue ? 'sent_value' : 'sent_count'} name={sl ? 'Poslano' : 'Sent'} fill={tone.light} radius={[6, 6, 0, 0]} maxBarSize={40}>
+                  {!dense && <LabelList position="top" formatter={(v: unknown) => (Number(v) ? (isValue ? kShort(Number(v)) : String(v)) : '')} style={{ fontSize: 11, fontWeight: 400, fill: '#5e5e5e' }} />}
                 </Bar>
-                <Bar isAnimationActive={false} dataKey={isValue ? 'won_value' : 'won_count'} name={sl ? 'Dobljeno' : 'Won'} fill={has ? tone.dark : GREY.dark} radius={[6, 6, 0, 0]} maxBarSize={40}>
-                  {has && !dense && <LabelList position="top" formatter={(v: unknown) => (Number(v) ? (isValue ? kShort(Number(v)) : String(v)) : '')} style={{ fontSize: 11, fontWeight: 400, fill: '#5e5e5e' }} />}
+                <Bar isAnimationActive={false} dataKey={isValue ? 'won_value' : 'won_count'} name={sl ? 'Dobljeno' : 'Won'} fill={tone.dark} radius={[6, 6, 0, 0]} maxBarSize={40}>
+                  {!dense && <LabelList position="top" formatter={(v: unknown) => (Number(v) ? (isValue ? kShort(Number(v)) : String(v)) : '')} style={{ fontSize: 11, fontWeight: 400, fill: '#5e5e5e' }} />}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>{!has && emptyOverlay}</div>
+            </ResponsiveContainer></div>
           })()}
         </div>
 

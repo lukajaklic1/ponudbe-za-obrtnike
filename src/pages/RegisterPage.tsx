@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
+import { Check } from 'lucide-react'
+import { termsConsent } from '../lib/terms'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -13,15 +15,19 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
+  const [agreed, setAgreed] = useState(false)
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (password !== confirm) { setError(lang === 'sl' ? 'Gesli se ne ujemata' : 'Passwords do not match'); return }
     if (password.length < 8) { setError(lang === 'sl' ? 'Geslo mora imeti vsaj 8 znakov' : 'Password must be at least 8 characters'); return }
+    if (!agreed) { setError(lang === 'sl' ? 'Za nadaljevanje morate sprejeti pogoje uporabe in politiko zasebnosti' : 'You have to accept the terms of service and the privacy policy to continue'); return }
     setError('')
     setLoading(true)
-    const { error } = await supabase.auth.signUp({ email, password })
+    // what was accepted travels with the account from the first moment; it is written to the person's
+    // own row as soon as that row exists (the first step of the onboarding)
+    const { error } = await supabase.auth.signUp({ email, password, options: { data: termsConsent() } })
     if (error) { setError(error.message); setLoading(false); return }
     navigate('/onboarding')
   }
@@ -69,9 +75,22 @@ export default function RegisterPage() {
               />
             </div>
 
+            {/* the agreement is given here, with a tick, not by reading a line under the button */}
+            <label className="flex items-start gap-2.5 cursor-pointer select-none group mt-1">
+              <input type="checkbox" checked={agreed} onChange={e => { setAgreed(e.target.checked); if (e.target.checked) setError('') }} className="sr-only peer" />
+              <span className={`mt-[1px] flex items-center justify-center w-[18px] h-[18px] rounded-[5px] border shrink-0 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-gray-400 peer-focus-visible:ring-offset-1 ${agreed ? 'bg-[#101112] border-[#101112]' : 'bg-white border-gray-300 group-hover:border-gray-400'}`}>
+                {agreed && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+              </span>
+              <span className="text-[13px] leading-5 text-[#3f3f46]">
+                {lang === 'sl'
+                  ? <>Sprejemam <Link to="/terms" target="_blank" className="underline hover:text-gray-900">pogoje uporabe</Link> in <Link to="/privacy" target="_blank" className="underline hover:text-gray-900">politiko zasebnosti</Link>.</>
+                  : <>I accept the <Link to="/terms" target="_blank" className="underline hover:text-gray-900">terms of service</Link> and the <Link to="/privacy" target="_blank" className="underline hover:text-gray-900">privacy policy</Link>.</>}
+              </span>
+            </label>
+
             {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>}
 
-            <button type="submit" disabled={loading}
+            <button type="submit" disabled={loading || !agreed}
               className="w-full bg-[#101112] text-white rounded-lg py-2.5 text-sm font-medium hover:bg-[#2c2d30] disabled:opacity-60 disabled:cursor-not-allowed transition-colors mt-1">
               {loading ? a.creatingAccount : a.createAccount}
             </button>
@@ -86,11 +105,6 @@ export default function RegisterPage() {
 
       {/* Footer */}
       <div className="flex flex-col items-center gap-3 px-8 py-5">
-        <p className="text-xs text-gray-400 text-center max-w-sm">
-          {lang === 'sl'
-            ? <>Z ustvarjanjem računa se strinjate z našimi <Link to="/terms" className="underline hover:text-gray-600">pogoji uporabe</Link> in <Link to="/privacy" className="underline hover:text-gray-600">politiko zasebnosti</Link>.</>
-            : <>By creating an account you agree to our <Link to="/terms" className="underline hover:text-gray-600">Terms of Service</Link> and <Link to="/privacy" className="underline hover:text-gray-600">Privacy Policy</Link>.</>}
-        </p>
         <div className="flex items-center gap-4">
           <p className="text-xs text-gray-400">© {new Date().getFullYear()} Fenestio</p>
           <div className="flex gap-1">

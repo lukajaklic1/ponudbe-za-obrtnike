@@ -269,6 +269,17 @@ export function Segmented<V extends string | boolean>({ value, options, onChange
   </div>
 }
 
+/**
+ * The agreement given at registration is kept with the account from the first moment (in the sign-up
+ * metadata), because the person has no row in users yet. This copies it over as soon as that row exists.
+ */
+async function writeTermsConsent() {
+  const { data } = await supabase.auth.getUser()
+  const md = data.user?.user_metadata as { terms_version?: string; terms_accepted_at?: string } | undefined
+  if (!data.user || !md?.terms_accepted_at) return
+  await supabase.from('users').update({ terms_accepted_at: md.terms_accepted_at, terms_version: md.terms_version ?? null } as never).eq('id', data.user.id)
+}
+
 // ─── 1. you and your company ─────────────────────────────────────
 function AccountStep({ T, company, profile, saveRef }: { T: TT; company: Company | null; profile: { first_name: string; last_name: string; id: string } | null; saveRef: SaveRef }) {
   const [f, setF] = useState({ company: company?.name ?? '', first: profile?.first_name ?? '', last: profile?.last_name ?? '' })
@@ -279,6 +290,8 @@ function AccountStep({ T, company, profile, saveRef }: { T: TT; company: Company
     if (!company) {
       const { error } = await (supabase as any).rpc('handle_onboarding', { p_company_name: f.company.trim(), p_first_name: f.first.trim(), p_last_name: f.last.trim() })
       if (error) { toast.error(error.message); return false }
+      // the row exists only now, so this is the first moment the accepted terms can be written to it
+      await writeTermsConsent()
       return true
     }
     const [a, b] = await Promise.all([

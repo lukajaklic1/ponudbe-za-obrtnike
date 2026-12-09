@@ -50,7 +50,6 @@ export default function HomePage() {
     { done: true, to: '/settings', label: sl ? 'Podatki podjetja' : 'Company details', hint: sl ? 'Podjetje, naslov, ponudbe, bančni račun in pogoji.' : 'Company, address, quotes, bank account and terms.' },
     { done: priceDone, to: priceDone ? '/configurator' : '/setup/configurator', label: sl ? 'Izdelki in cene' : 'Products and prices', hint: sl ? 'Kaj prodajate, profili, barve, steklo, oprema in montaža.' : 'What you sell, profiles, colours, glass, extras and installation.' },
     { done: published, to: published ? '/publish' : priceDone ? '/setup/configurator?publish=1' : '/setup/configurator', label: sl ? 'Objava konfiguratorja' : 'Publishing the configurator', hint: sl ? 'Kako konfigurator deluje za stranke in kje je dostopen.' : 'How the configurator works for customers and where it is.' },
-    { done: (rows?.length ?? 0) > 0, to: '/quotes/new', label: sl ? 'Prva ponudba' : 'Your first quote', hint: sl ? 'Pripravite ponudbo sami ali počakajte na prvo povpraševanje.' : 'Make a quote yourself or wait for the first enquiry.' },
   ] : []
   const setupDone = setup.filter(x => x.done).length
   const showSetup = setup.length > 0 && rows !== null && setupDone < setup.length
@@ -157,7 +156,7 @@ export default function HomePage() {
           </div></div>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:gap-14 xl:grid-cols-2 items-stretch">
             {table('out', sl ? 'Odprte ponudbe' : 'Open offers', outgoing,
-              sl ? 'Nobena ponudba ni pri strankah.' : 'No offers are with customers.', Send,
+              sl ? 'Ni odprtih ponudb.' : 'No open quotes.', Send,
               sl ? 'Spremenjeno' : 'Updated', q => q.sent_at ?? q.updated_at)}
             {table('prep', sl ? 'Odprta povpraševanja' : 'Open enquiries', incoming,
               sl ? 'Ni odprtih povpraševanj.' : 'No open enquiries.', Inbox,

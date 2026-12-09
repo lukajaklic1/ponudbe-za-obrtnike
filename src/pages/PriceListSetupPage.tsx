@@ -2210,16 +2210,44 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint: st
       {children}
     </section>
   )
-  return (
+  if (shown) return (
     <section className="bg-white rounded-xl border border-gray-200 p-5">
       <div className="flex items-start gap-3 mb-4">
-        {!shown && <span className="w-6 h-6 rounded-full bg-gray-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">{n}</span>}
         <div>
           <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
           <p className="text-xs font-medium text-[#6b6b6b] mt-1 max-w-3xl">{hint}</p>
         </div>
       </div>
       {children}
+    </section>
+  )
+  return <CollapsibleStep n={n} title={title} hint={hint}>{children}</CollapsibleStep>
+}
+
+/**
+ * On the whole page the fourteen sections would drop hundreds of fields on the user at once, so each one
+ * starts closed: the card shows its number, title and what it covers, and opens on "Uredi".
+ */
+function CollapsibleStep({ n, title, hint, children }: { n: number; title: string; hint: string; children: React.ReactNode }) {
+  const { lang } = useLanguage()
+  const sl = lang === 'sl'
+  const [open, setOpen] = useState(false)
+  return (
+    <section className={cn('bg-white rounded-xl border transition-colors', open ? 'border-gray-300' : 'border-gray-200')}>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        className="w-full flex items-start gap-3 p-5 text-left">
+        <span className="w-6 h-6 rounded-full bg-gray-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">{n}</span>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+          <p className="text-xs font-medium text-[#6b6b6b] mt-1 max-w-3xl">{hint}</p>
+        </div>
+        <span className={cn('shrink-0 inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border text-sm font-medium transition-colors',
+          open ? 'border-[#101112] bg-[#101112] text-white' : 'border-gray-300 bg-white text-gray-900 hover:border-gray-400')}>
+          {open ? (sl ? 'Skrij' : 'Hide') : <><Pencil className="w-3.5 h-3.5" />{sl ? 'Uredi' : 'Edit'}</>}
+          <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', open && 'rotate-180')} />
+        </span>
+      </button>
+      {open && <div className="px-5 pb-5 border-t border-gray-100 pt-5">{children}</div>}
     </section>
   )
 }
