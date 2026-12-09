@@ -322,7 +322,7 @@ function monthsBack(n: number) {
 /** blue and green only, as everywhere else in the app */
 const CHART = ['#3b82f6', '#bfdbfe', '#00d17e', '#bbf7d0']
 /** the pies are one colour in four strengths, so a slice is read by how dark it is */
-const PIE = ['#1e40af', '#3b82f6', '#93c5fd', '#dbeafe']
+const PIE = ['#3b82f6', '#93c5fd', '#bfdbfe', '#e5eeff']
 const MONTHS_SL = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
 const monthLabel = (m: string) => {
   const [y, mm] = m.split('-')
