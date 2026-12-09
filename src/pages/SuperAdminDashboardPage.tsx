@@ -159,11 +159,14 @@ export default function SuperAdminDashboardPage() {
                 total={money(rows.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0))}
                 slices={planSlices(monthlyPrice, c => c.plan_status === 'active', PIE_GREEN)} />
               <PiePanel title="Podjetja po stanju naročnine" unit="podjetij" total={rows.length}
-                slices={Object.keys(PLAN_STATUS).map((st, i) => ({
-                  name: PLAN_STATUS[st]?.label ?? st,
-                  value: rows.filter(c => c.plan_status === st).length,
-                  fill: PIE[i % PIE.length],
-                }))} />
+                slices={[
+                  // a trial that has run out is not the same as one still running: those are the ones that tried and did not take it
+                  { name: 'Preizkus teče', value: rows.filter(c => c.plan_status === 'trial' && !expired(c)).length, fill: PIE[0] },
+                  { name: 'Potekel preizkus', value: rows.filter(c => c.plan_status === 'trial' && expired(c)).length, fill: PIE[1] },
+                  { name: PLAN_STATUS.active.label, value: rows.filter(c => c.plan_status === 'active').length, fill: PIE[2] },
+                  { name: PLAN_STATUS.past_due.label, value: rows.filter(c => c.plan_status === 'past_due').length, fill: PIE[3] },
+                  { name: PLAN_STATUS.cancelled.label, value: rows.filter(c => c.plan_status === 'cancelled').length, fill: PIE[4] },
+                ]} />
             </div>
 
             {bill && (bill.months ?? []).some(m => m.invoiced > 0 || m.paid > 0) && (
@@ -311,6 +314,9 @@ function Empty({ text }: { text: string }) {
 }
 
 
+/** a subscription whose date has passed */
+const expired = (c: { plan_until: string | null }) => !!c.plan_until && Date.parse(c.plan_until) < Date.now()
+
 /** the first day of the month n months ago, as the database wants it */
 function monthsBack(n: number) {
   const d = new Date()
@@ -322,8 +328,8 @@ function monthsBack(n: number) {
 /** blue and green only, as everywhere else in the app */
 const CHART = ['#3b82f6', '#bfdbfe', '#00d17e', '#bbf7d0']
 /** a pie is one colour in four strengths, so a slice is read by how dark it is; the pies alternate */
-const PIE = ['#3b82f6', '#93c5fd', '#bfdbfe', '#e5eeff']
-const PIE_GREEN = ['#00d17e', '#7ee7b8', '#bbf7d0', '#dbfce7']
+const PIE = ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#e5eeff']
+const PIE_GREEN = ['#00d17e', '#4dd99f', '#7ee7b8', '#bbf7d0', '#dbfce7']
 const MONTHS_SL = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
 const monthLabel = (m: string) => {
   const [y, mm] = m.split('-')
