@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, Users, FileText, Activity, TrendingUp, TrendingDown, AlertTriangle, ArrowRight, Receipt } from 'lucide-react'
+import { Building2, Users, FileText, Activity, TrendingUp, AlertTriangle, ArrowRight, Receipt } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Warning } from '../lib/plans'
 import { PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
 import type { AdminCompany, Overview, Billing, Invoice } from '../lib/superAdmin'
 import { PERIODS, num, money, day, delta, invoiceState } from '../lib/superAdmin'
+import { FilterSelect } from '../components/ui/FilterSelect'
 
 /** The platform at a glance: what came in during the period, how it compares, and what needs looking at. */
 export default function SuperAdminDashboardPage() {
@@ -48,12 +49,12 @@ export default function SuperAdminDashboardPage() {
   const overdue = invoices.filter(i => invoiceState(i) === 'overdue')
     .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at))
 
+  // the whole platform in four numbers, whatever period is chosen below
   const kpis = over ? [
-    { icon: Building2, tone: 'blue', label: `Nova podjetja (${days} dni)`, value: num(over.new_companies), d: delta(over.new_companies, over.prev_companies), sub: `prejšnjih ${days} dni: ${num(over.prev_companies)}` },
-    { icon: Users, tone: 'green', label: `Novi uporabniki (${days} dni)`, value: num(over.new_users), d: delta(over.new_users, over.prev_users), sub: `prejšnjih ${days} dni: ${num(over.prev_users)}` },
-    { icon: FileText, tone: 'blue', label: `Nove ponudbe (${days} dni)`, value: num(over.new_quotes), d: delta(over.new_quotes, over.prev_quotes), sub: `${money(over.new_quote_value)} · prejšnjih ${days} dni: ${num(over.prev_quotes)}` },
-    // "dejavno" means a company that made or changed a quote in the period, which is not the same as a company that is switched on
-    { icon: Activity, tone: 'green', label: `Podjetja s ponudbami (${days} dni)`, value: num(over.active_companies), d: delta(over.active_companies, over.prev_active_companies), sub: `od ${num(over.companies_active)} vklopljenih · prejšnjih ${days} dni: ${num(over.prev_active_companies)}` },
+    { icon: Building2, tone: 'blue', label: 'Število podjetij', value: num(over.companies) },
+    { icon: Users, tone: 'green', label: 'Število uporabnikov', value: num(over.users) },
+    { icon: FileText, tone: 'blue', label: 'Število ponudb', value: num(over.quotes) },
+    { icon: Activity, tone: 'green', label: 'Skupna vrednost ponudb', value: money(over.quote_value) },
   ] as const : []
 
   return (
@@ -66,12 +67,12 @@ export default function SuperAdminDashboardPage() {
           <h1 className="text-base font-semibold text-gray-900 leading-tight">Nadzorna plošča</h1>
           <p className="text-xs text-[#6b6b6b]">Pregled platforme</p>
         </div>
-        <div className="ml-auto inline-flex rounded-[10px] border border-gray-200 p-0.5 bg-white">
-          {PERIODS.map(([d, label]) => (
-            <button key={d} type="button" onClick={() => chooseDays(d)}
-              className={`h-7 px-3 rounded-lg text-xs font-medium transition-colors ${days === d ? 'bg-gray-900 text-white' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{label}</button>
-          ))}
-        </div>
+      </div>
+
+      <div className="px-4 lg:px-6 pt-5 flex flex-wrap items-center gap-2">
+        <FilterSelect compact label="Obdobje" value={String(days)} allLabel="30 dni"
+          options={PERIODS.map(([d, label]) => ({ value: String(d), label }))}
+          onChange={(v: string) => chooseDays(Number(v) || 30)} />
       </div>
 
       <div className="p-4 lg:p-6 space-y-5">
@@ -91,11 +92,8 @@ export default function SuperAdminDashboardPage() {
                   <p className="text-xs font-medium text-[#6b6b6b]">{k.label}</p>
                   <div className="flex items-baseline gap-2 mt-0.5">
                     <p className="text-2xl font-semibold text-gray-900 tracking-[-0.02em] tabular-nums">{k.value}</p>
-                    {k.d && <span className={`inline-flex items-center gap-0.5 text-xs font-semibold ${k.d.up ? 'text-[#267a47]' : 'text-[#9e3f00]'}`}>
-                      {k.d.up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}{k.d.pct} %
-                    </span>}
                   </div>
-                  <p className="text-xs font-medium text-[#6b6b6b] mt-1 min-h-4 leading-4">{'sub' in k ? k.sub : ''}</p>
+
                 </div>
               ))}
             </div>
@@ -103,12 +101,12 @@ export default function SuperAdminDashboardPage() {
             {/* the platform as a whole, whatever period is chosen */}
             <div className="bg-white rounded-xl border border-[#e4e4e7] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
               {([
-                ['Podjetja', num(over.companies), `${num(over.companies_active)} aktivnih`],
                 ['Plačniki', num(over.companies_paying), `${num(over.companies_trial)} na preizkusu`],
                 ['Zapadlo / preklicano', `${num(over.companies_past_due)} / ${num(over.companies_cancelled)}`, ''],
-                ['Uporabniki', num(over.users), ''],
+                ['Aktivna podjetja', num(over.companies_active), `od ${num(over.companies)}`],
                 ['Objavljeni konfiguratorji', num(over.published), `${num(over.web_quotes)} ponudb s spleta`],
-                ['Vrednost vseh ponudb', money(over.quote_value), `${num(over.quotes)} ponudb`],
+                [`Nove ponudbe (${days} dni)`, num(over.new_quotes), money(over.new_quote_value)],
+                [`Nova podjetja (${days} dni)`, num(over.new_companies), `${num(over.new_users)} novih uporabnikov`],
               ] as [string, string, string][]).map(([label, value, sub]) => (
                 <div key={label} className="px-4 py-3.5 min-w-0">
                   <p className="text-xs font-medium text-[#6b6b6b] leading-4 min-h-8">{label}</p>

@@ -141,4 +141,19 @@ export function delta(now: number, before: number): { pct: number; up: boolean }
   return { pct: Math.abs(pct), up: pct > 0 }
 }
 
+/**
+ * The window a date must fall in: the preset, or the two dates if either is filled in, which win.
+ * `to` counts the whole day. Everything is in the browser's own time, as the tables show it.
+ */
+export function dateWindow(since: string, from: string, to: string): { a: number; b: number } {
+  const a = from ? Date.parse(from) : since ? Date.now() - Number(since) * 86400000 : -Infinity
+  const b = to ? Date.parse(to) + 86400000 : Infinity
+  return { a: Number.isNaN(a) ? -Infinity : a, b: Number.isNaN(b) ? Infinity : b }
+}
+export const inWindow = (iso: string | null, w: { a: number; b: number }) => {
+  if (w.a === -Infinity && w.b === Infinity) return true
+  const t = iso ? Date.parse(iso) : NaN
+  return !Number.isNaN(t) && t >= w.a && t < w.b
+}
+
 export const PERIODS: [number, string][] = [[7, '7 dni'], [30, '30 dni'], [90, '90 dni'], [365, 'leto']]

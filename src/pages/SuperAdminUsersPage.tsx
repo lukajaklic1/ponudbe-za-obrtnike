@@ -6,6 +6,8 @@ import Pagination, { usePageSize } from '../components/ui/Pagination'
 import { PageHeader } from '../components/ui/PageHeader'
 import { FilterSelect } from '../components/ui/FilterSelect'
 import { PersonBadge } from '../components/ui/PersonBadge'
+import { dateWindow, inWindow } from '../lib/superAdmin'
+import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 
 interface UserRow {
   id: string
@@ -29,6 +31,9 @@ export default function SuperAdminUsersPage() {
   const [companyFilter, setCompanyFilter] = useState('all')
   const [roleFilter, setRoleFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  // when they joined; empty means every user, which is how the page opens
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = usePageSize('sa-users')
 
@@ -64,6 +69,7 @@ export default function SuperAdminUsersPage() {
   ).sort((a, b) => a[1].localeCompare(b[1]))
 
   const q = search.toLowerCase()
+  const w = dateWindow('', from, to)
   const filtered = users.filter(u => {
     const nameMatch = !search || `${u.first_name} ${u.last_name}`.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
     const companyMatch = companyFilter === 'all' || u.company_id === companyFilter
@@ -74,8 +80,13 @@ export default function SuperAdminUsersPage() {
     const statusMatch = !statusFilter ||
       (statusFilter === 'active' && u.is_active) ||
       (statusFilter === 'inactive' && !u.is_active)
-    return nameMatch && companyMatch && roleMatch && statusMatch
+    return nameMatch && companyMatch && roleMatch && statusMatch && inWindow(u.created_at, w)
   })
+  const filtersOn = !!(search || companyFilter !== 'all' || roleFilter || statusFilter || from || to)
+  function clearFilters() {
+    setSearch(''); setCompanyFilter('all'); setRoleFilter(''); setStatusFilter('')
+    setFrom(''); setTo(''); setPage(1)
+  }
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize)
   const fmt = (s: string) => new Date(s).toLocaleDateString('sl-SI')
   function resetPage() { setPage(1) }
@@ -100,6 +111,13 @@ export default function SuperAdminUsersPage() {
           <FilterSelect label="Status" value={statusFilter} allLabel="Vsi"
             options={[{ value: 'active', label: 'Aktivni' }, { value: 'inactive', label: 'Deaktivirani' }]}
             onChange={v => { setStatusFilter(v); resetPage() }} />
+          <DateRangeFilter label="Registriran" allLabel="Vsi" from={from} to={to}
+            onChange={(f, t) => { setFrom(f); setTo(t); resetPage() }} />
+          {filtersOn && <button type="button" onClick={clearFilters}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium text-[#5e5e5e] hover:text-gray-900 hover:bg-gray-100 transition-colors">
+            <X className="w-4 h-4" />Počisti
+          </button>}
+          <span className="text-xs font-medium text-[#6b6b6b] tabular-nums">{filtered.length} od {users.length}</span>
         </div>
 
         {/* Table */}

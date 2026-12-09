@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { NavLink, Navigate, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Building2, Users, Receipt, ScrollText, LogOut, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Building2, Users, Receipt, LogOut, Menu, X } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import AppLogo from '../ui/AppLogo'
@@ -11,7 +11,6 @@ const NAV = [
   { to: '/super-admin/companies', icon: Building2, label: 'Podjetja' },
   { to: '/super-admin/users', icon: Users, label: 'Uporabniki' },
   { to: '/super-admin/billing', icon: Receipt, label: 'Računi' },
-  { to: '/super-admin/log', icon: ScrollText, label: 'Dnevnik' },
 ]
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {

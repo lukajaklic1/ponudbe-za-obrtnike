@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { QUOTES_CHANGED, NEW_ENQUIRY_STATUSES, markEnquiriesSeen } from '../../lib/newEnquiry'
 import {
   LayoutDashboard, House, ChartColumn, FileText, Users, UserCog, Settings, LogOut, X, Grid2x2, Globe, Building2, PanelLeft, ChevronDown,
-  Receipt, ScrollText,
+  Receipt,
 } from 'lucide-react'
 import { useSidebarCollapse } from './AppLayout'
 import { useAuth } from '../../hooks/useAuth'
@@ -27,7 +27,6 @@ const SA_NAV = [
   { to: '/super-admin/companies', icon: Building2, label: 'Podjetja' },
   { to: '/super-admin/users', icon: Users, label: 'Uporabniki' },
   { to: '/super-admin/billing', icon: Receipt, label: 'Računi' },
-  { to: '/super-admin/log', icon: ScrollText, label: 'Dnevnik' },
 ]
 
 type NavKey = 'home' | 'dashboard' | 'windows' | 'configurator' | 'quotes' | 'customers'

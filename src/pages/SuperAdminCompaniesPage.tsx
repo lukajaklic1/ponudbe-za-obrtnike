@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Power, PowerOff, Search, Building2, Eye, Download } from 'lucide-react'
+import { Power, PowerOff, Search, Building2, Eye, Download, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { toast } from '../components/ui/Toast'
 import Pagination, { usePageSize } from '../components/ui/Pagination'
@@ -9,7 +9,8 @@ import { FilterSelect } from '../components/ui/FilterSelect'
 import { enterCompany } from '../lib/adminView'
 import { PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
 import type { AdminCompany } from '../lib/superAdmin'
-import { money, day } from '../lib/superAdmin'
+import { money, day, dateWindow, inWindow } from '../lib/superAdmin'
+import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 
 /** whatever the billing period, what the company is worth in a month */
 const monthly = (c: AdminCompany) => (c.plan_price == null ? 0 : c.plan_period === 'yearly' ? c.plan_price / 12 : c.plan_price)
@@ -20,6 +21,8 @@ const SORTS: [string, string, (a: AdminCompany, b: AdminCompany) => number][] = 
   ['signin', 'Zadnja prijava', (a, b) => Date.parse(b.last_sign_in ?? '0') - Date.parse(a.last_sign_in ?? '0')],
   ['price', 'Vrednost naročnine', (a, b) => monthly(b) - monthly(a)],
   ['quotes', 'Največ ponudb', (a, b) => b.quotes - a.quotes],
+  ['month', 'Največ ta mesec', (a, b) => b.quotes_month - a.quotes_month],
+  ['users', 'Največ uporabnikov', (a, b) => b.users - a.users],
   ['value', 'Največja vrednost', (a, b) => b.quote_value - a.quote_value],
   ['name', 'Ime', (a, b) => a.name.localeCompare(b.name, 'sl')],
 ]
@@ -33,6 +36,11 @@ export default function SuperAdminCompaniesPage() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [planFilter, setPlanFilter] = useState('')
+  // when they registered; empty means every company, which is how the page opens
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [cfgFilter, setCfgFilter] = useState('')
+  const [useFilter, setUseFilter] = useState('')
   const [sort, setSort] = useState('new')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = usePageSize('sa-companies')
@@ -58,13 +66,27 @@ export default function SuperAdminCompaniesPage() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
+    const w = dateWindow('', from, to)
     const list = companies.filter(c =>
       (!search || c.name.toLowerCase().includes(q) || (c.email ?? '').toLowerCase().includes(q)) &&
       (!statusFilter || (statusFilter === 'active' ? c.is_active : !c.is_active)) &&
-      (!planFilter || c.plan_status === planFilter))
+      (!planFilter || c.plan_status === planFilter) &&
+      inWindow(c.created_at, w) &&
+      (!cfgFilter || (cfgFilter === 'published' ? c.published : !c.published)) &&
+      (!useFilter
+        || (useFilter === 'over' && c.over_quota)
+        || (useFilter === 'month' && c.quotes_month > 0)
+        || (useFilter === 'quiet' && c.quotes_month === 0)
+        || (useFilter === 'none' && c.quotes === 0)))
     const cmp = SORTS.find(([k]) => k === sort)?.[2]
     return cmp ? [...list].sort(cmp) : list
-  }, [companies, search, statusFilter, planFilter, sort])
+  }, [companies, search, statusFilter, planFilter, from, to, cfgFilter, useFilter, sort])
+
+  const filtersOn = !!(search || statusFilter || planFilter || from || to || cfgFilter || useFilter)
+  function clearFilters() {
+    setSearch(''); setStatusFilter(''); setPlanFilter(''); setFrom(''); setTo('')
+    setCfgFilter(''); setUseFilter(''); setPage(1)
+  }
 
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize)
 
@@ -98,9 +120,22 @@ export default function SuperAdminCompaniesPage() {
           <FilterSelect label="Naročnina" value={planFilter} allLabel="Vse"
             options={Object.entries(PLAN_STATUS).map(([value, x]) => ({ value, label: x.label }))}
             onChange={v => { setPlanFilter(v); setPage(1) }} />
+          <DateRangeFilter label="Registrirano" allLabel="Vse" from={from} to={to}
+            onChange={(f, t) => { setFrom(f); setTo(t); setPage(1) }} />
+          <FilterSelect label="Konfigurator" value={cfgFilter} allLabel="Vsi"
+            options={[{ value: 'published', label: 'Objavljen' }, { value: 'draft', label: 'Ni objavljen' }]}
+            onChange={v => { setCfgFilter(v); setPage(1) }} />
+          <FilterSelect label="Uporaba" value={useFilter} allLabel="Vsa"
+            options={[{ value: 'over', label: 'Presegajo mejo' }, { value: 'month', label: 'Delajo ta mesec' }, { value: 'quiet', label: 'Ta mesec brez ponudb' }, { value: 'none', label: 'Brez ponudb' }]}
+            onChange={v => { setUseFilter(v); setPage(1) }} />
           <FilterSelect label="Razvrsti" value={sort} allLabel="Najnovejša"
             options={SORTS.map(([value, label]) => ({ value, label }))}
             onChange={v => setSort(v || 'new')} />
+          {filtersOn && <button type="button" onClick={clearFilters}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium text-[#5e5e5e] hover:text-gray-900 hover:bg-gray-100 transition-colors">
+            <X className="w-4 h-4" />Počisti
+          </button>}
+          <span className="text-xs font-medium text-[#6b6b6b] tabular-nums">{filtered.length} od {companies.length}</span>
           <button type="button" onClick={exportCsv} disabled={!filtered.length}
             className="ml-auto inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 disabled:opacity-40 transition-colors">
             <Download className="w-4 h-4" />Izvozi CSV

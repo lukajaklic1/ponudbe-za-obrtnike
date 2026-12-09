@@ -31,7 +31,6 @@ import AcceptInvitePage from './pages/AcceptInvitePage'
 import SuperAdminDashboardPage from './pages/SuperAdminDashboardPage'
 import SuperAdminCompaniesPage from './pages/SuperAdminCompaniesPage'
 import SuperAdminCompanyPage from './pages/SuperAdminCompanyPage'
-import SuperAdminLogPage from './pages/SuperAdminLogPage'
 import SuperAdminBillingPage from './pages/SuperAdminBillingPage'
 import SuperAdminUsersPage from './pages/SuperAdminUsersPage'
 
@@ -74,7 +73,6 @@ export default function Root() {
             <Route path="/super-admin/companies/:id" element={<SA><SuperAdminCompanyPage /></SA>} />
             <Route path="/super-admin/users"     element={<SA><SuperAdminUsersPage /></SA>} />
             <Route path="/super-admin/billing"   element={<SA><SuperAdminBillingPage /></SA>} />
-            <Route path="/super-admin/log"       element={<SA><SuperAdminLogPage /></SA>} />
 
             {/* Protected company app */}
             <Route path="/home"                  element={<App><HomePage /></App>} />
