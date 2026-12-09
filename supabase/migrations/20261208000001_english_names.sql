@@ -21,17 +21,23 @@ ALTER TABLE companies ADD COLUMN IF NOT EXISTS vat_exempt_note_en text;
 -- name fields are patched into those definitions in place. Re-runnable.
 DO $patch$
 DECLARE
-  fn   text;
+  f    record;
   def  text;
   a_sys text := '''id'', s.id, ''name'', s.name, ''material'', s.material, ''description'', s.description';
   a_typ text := '''id'', t.id, ''name'', t.name, ''template'', t.template';
   a_opt text := '''id'', o.id, ''group_key'', o.group_key, ''name'', o.name, ''description'', o.description';
 BEGIN
-  FOREACH fn IN ARRAY ARRAY['get_configurator(text)', 'get_configurator_internal()'] LOOP
-    def := pg_get_functiondef(fn::regprocedure);
+  -- whatever signatures these two have on this database, and only the ones that are actually there:
+  -- the internal one took no arguments until the super admin could look into another company
+  FOR f IN
+    SELECT p.oid FROM pg_proc p JOIN pg_namespace ns ON ns.oid = p.pronamespace
+     WHERE ns.nspname = 'public'
+       AND p.proname IN ('get_configurator', 'get_configurator_internal')
+  LOOP
+    def := pg_get_functiondef(f.oid);
     IF position('name_en' IN def) > 0 THEN CONTINUE; END IF;
     IF position(a_sys IN def) = 0 OR position(a_typ IN def) = 0 OR position(a_opt IN def) = 0 THEN
-      RAISE EXCEPTION '% does not look as expected; add name_en by hand', fn;
+      RAISE EXCEPTION '% does not look as expected; add name_en by hand', f.oid::regprocedure;
     END IF;
     def := replace(def, a_sys, a_sys || ', ''name_en'', s.name_en, ''description_en'', s.description_en');
     def := replace(def, a_typ, a_typ || ', ''name_en'', t.name_en');

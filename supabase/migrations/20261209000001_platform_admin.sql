@@ -51,6 +51,9 @@ $$;
 GRANT EXECUTE ON FUNCTION admin_set_plan(uuid, text, text, timestamptz, text) TO authenticated;
 
 -- ── one row per company for the admin list: who they are and how much they use ─
+-- dropped first: later migrations give this function more columns, and a plain replace
+-- cannot change what a function returns
+DROP FUNCTION IF EXISTS get_platform_companies();
 CREATE OR REPLACE FUNCTION get_platform_companies()
 RETURNS TABLE (
   id uuid, name text, created_at timestamptz, is_active boolean,
