@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, Users, FileText, Activity, TrendingUp, AlertTriangle, ArrowRight, Receipt } from 'lucide-react'
+import { Building2, Users, FileText, Activity, TrendingUp, ArrowRight, Receipt } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import type { Warning } from '../lib/plans'
-import { PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
+
 import type { AdminCompany, Overview, Billing, Invoice, MonthRow } from '../lib/superAdmin'
-import { PERIODS, num, money, day, delta, invoiceState, monthlyPrice, dateWindow, inWindow } from '../lib/superAdmin'
+import { PERIODS, num, money, delta, invoiceState, monthlyPrice, dateWindow, inWindow } from '../lib/superAdmin'
+import { byPlanPerMonth } from '../lib/superAdmin'
 import { ComboFilter } from '../components/ui/ComboFilter'
 import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 import { FilterSelect } from '../components/ui/FilterSelect'
@@ -54,11 +54,21 @@ export default function SuperAdminDashboardPage() {
   const [pick, setPick] = useState('all')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [state, setState] = useState('')
+  const [work, setWork] = useState('')
+  const [revenue, setRevenue] = useState<'invoiced' | 'paid'>('invoiced')
 
   function chooseDays(d: number) { setDays(d); try { localStorage.setItem('sa-days', String(d)) } catch { /* ignore */ } }
 
   const win = dateWindow('', from, to)
-  const rows = companies.filter(c => (pick === 'all' || c.id === pick) && inWindow(c.created_at, win))
+  const rows = companies.filter(c =>
+    (pick === 'all' || c.id === pick)
+    && inWindow(c.created_at, win)
+    && (!state
+      || (state === 'trial' ? c.plan_status === 'trial' && !expired(c)
+        : state === 'expired' ? c.plan_status === 'trial' && expired(c)
+        : c.plan_status === state))
+    && (!work || (work === 'yes' ? c.quotes_month > 0 : c.quotes_month === 0)))
   const sum = (f: (c: AdminCompany) => number) => rows.reduce((a, c) => a + f(c), 0)
   const planSlices = (f: (c: AdminCompany) => number, only?: (c: AdminCompany) => boolean, palette: string[] = PIE) =>
     Object.keys(PLANS).map((p, i) => ({
@@ -67,11 +77,6 @@ export default function SuperAdminDashboardPage() {
       fill: palette[i % palette.length],
     }))
 
-  const attention = companies
-    .map(c => ({ c, w: companyWarning(c) }))
-    .filter((x): x is { c: AdminCompany; w: Warning } => !!x.w)
-    .sort((a, b) => ORDER.indexOf(a.w.kind) - ORDER.indexOf(b.w.kind))
-  const newest = [...companies].slice(0, 5)
   // unpaid and past its date: the one list that costs money to ignore
   const overdue = invoices.filter(i => invoiceState(i) === 'overdue')
     .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at))
@@ -82,6 +87,7 @@ export default function SuperAdminDashboardPage() {
     { icon: Users, tone: 'green', label: 'Število uporabnikov', value: num(over.users) },
     { icon: FileText, tone: 'blue', label: 'Število ponudb', value: num(over.quotes) },
     { icon: Activity, tone: 'green', label: 'Skupna vrednost ponudb', value: money(over.quote_value) },
+    { icon: Receipt, tone: 'green', label: 'Mesečne naročnine', value: money(companies.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0)) },
   ] as const : []
 
   return (
@@ -102,7 +108,20 @@ export default function SuperAdminDashboardPage() {
         <ComboFilter options={companies.map(c => [c.id, c.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1], 'sl'))}
           value={pick} onChange={setPick} placeholder="Podjetje" allLabel="Vsa podjetja" />
         <DateRangeFilter label="Registrirano" allLabel="Vse" from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
-        {(pick !== 'all' || from || to) && <button type="button" onClick={() => { setPick('all'); setFrom(''); setTo('') }}
+        <FilterSelect compact label="Stanje naročnine" value={state} allLabel="Vsa"
+          options={[
+            { value: 'trial', label: 'Preizkus teče' },
+            { value: 'expired', label: 'Potekel preizkus' },
+            { value: 'active', label: 'Plačuje' },
+            { value: 'past_due', label: 'Zapadlo' },
+            { value: 'cancelled', label: 'Preklicano' },
+            { value: 'deleted', label: 'Izbrisano' },
+          ]}
+          onChange={(v: string) => setState(v)} />
+        <FilterSelect compact label="Ponudbe ta mesec" value={work} allLabel="Vsa"
+          options={[{ value: 'yes', label: 'S ponudbo ta mesec' }, { value: 'no', label: 'Brez ponudbe ta mesec' }]}
+          onChange={(v: string) => setWork(v)} />
+        {(pick !== 'all' || from || to || state || work) && <button type="button" onClick={() => { setPick('all'); setFrom(''); setTo(''); setState(''); setWork('') }}
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium text-[#5e5e5e] hover:text-gray-900 hover:bg-gray-100 transition-colors">Počisti</button>}
       </div>
 
@@ -114,7 +133,7 @@ export default function SuperAdminDashboardPage() {
         ) : (
           <>
             {/* what happened in the period, against the period before it */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
               {kpis.map(k => (
                 <div key={k.label} className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${k.tone === 'blue' ? 'bg-[#e5eeff]' : 'bg-[#dbfce7]'}`}>
@@ -153,6 +172,11 @@ export default function SuperAdminDashboardPage() {
                 slices={[
                   { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: PIE_GREEN[0] },
                   { name: 'Ni objavljen', value: rows.filter(c => !c.published).length, fill: PIE_GREEN[2] },
+                ]} />
+              <PiePanel title="Podjetja s ponudbo v tem mesecu" total={rows.length} unit="podjetij"
+                slices={[
+                  { name: 'S ponudbo ta mesec', value: rows.filter(c => c.quotes_month > 0).length, fill: PIE_GREEN[0] },
+                  { name: 'Brez ponudbe', value: rows.filter(c => c.quotes_month === 0).length, fill: PIE_GREEN[2] },
                 ]} />
               <PiePanel title="Število ponudb glede na izvor" total={sum(c => c.quotes)} unit="ponudb"
                 slices={[
@@ -216,6 +240,110 @@ export default function SuperAdminDashboardPage() {
               </div>
             </section>}
 
+            {/* the platform's own money: what was invoiced and what came in, by the plan it was for */}
+            <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-gray-900">Prihodki po mesecih in paketih</h2>
+                <div className="inline-flex p-0.5 rounded-[10px] bg-[#f1f1f1]">
+                  {([['invoiced', 'Izdano'], ['paid', 'Plačano']] as ['invoiced' | 'paid', string][]).map(([v, label]) => (
+                    <button key={v} type="button" onClick={() => setRevenue(v)}
+                      className={`h-7 px-3 rounded-lg text-xs font-medium transition-colors ${revenue === v ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              {(() => {
+                const planOf = new Map(companies.map(c => [c.id, c.plan ?? 'trial']))
+                const data = byPlanPerMonth(invoices, planOf, Object.keys(PLANS), revenue)
+                const any = data.some(r => Object.keys(PLANS).some(p => Number(r[p] ?? 0) > 0))
+                if (!any) return <div className="h-[260px] flex items-center justify-center text-sm font-medium text-gray-400">Ni podatkov</div>
+                return <>
+                  <div className="mt-4"><ResponsiveContainer width="100%" height={280}>
+                    <BarChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barCategoryGap="28%">
+                      <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
+                      <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                      <YAxis width={64} tickFormatter={moneyShort} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                      <Tooltip cursor={{ fill: '#f4f4f5' }} labelFormatter={l => monthLabel(String(l))}
+                        formatter={((v: unknown, n: unknown) => [money(Number(v)), String(n)]) as never}
+                        contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
+                      {Object.keys(PLANS).map((p, i) => (
+                        <Bar key={p} isAnimationActive={false} stackId="rev" dataKey={p} name={PLANS[p]?.label ?? p}
+                          fill={PLAN_COLOURS[i % PLAN_COLOURS.length]} maxBarSize={44}
+                          radius={i === Object.keys(PLANS).length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer></div>
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+                    {Object.keys(PLANS).map((p, i) => (
+                      <span key={p} className="inline-flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: PLAN_COLOURS[i % PLAN_COLOURS.length] }} />
+                        <span className="text-[#5e5e5e]">{PLANS[p]?.label ?? p}</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* the same numbers, to read off rather than measure */}
+                  <div className="mt-5 overflow-x-auto">
+                    <table className="w-full text-sm font-medium min-w-[520px]">
+                      <thead className="bg-gray-50 border-y border-gray-200"><tr>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-[#6b6b6b]">Mesec</th>
+                        {Object.keys(PLANS).map(p => <th key={p} className="px-3 py-2 text-right text-xs font-medium text-[#6b6b6b] whitespace-nowrap">{PLANS[p]?.label ?? p}</th>)}
+                        <th className="px-3 py-2 text-right text-xs font-medium text-[#6b6b6b]">Skupaj</th>
+                      </tr></thead>
+                      <tbody className="divide-y divide-gray-200">
+                        {data.map(r => {
+                          const total = Object.keys(PLANS).reduce((a, p) => a + Number(r[p] ?? 0), 0)
+                          return (
+                            <tr key={r.month} className={total ? '' : 'text-[#9a9a9a]'}>
+                              <td className="px-3 py-2 whitespace-nowrap text-gray-900">{monthLabel(String(r.month))}</td>
+                              {Object.keys(PLANS).map(p => <td key={p} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{Number(r[p] ?? 0) ? money(Number(r[p])) : '—'}</td>)}
+                              <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">{total ? money(total) : '—'}</td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              })()}
+            </section>
+
+            {/* what is running today, plan by plan */}
+            <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+              <h2 className="text-sm font-semibold text-gray-900">Paketi v uporabi danes</h2>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-sm font-medium min-w-[480px]">
+                  <thead className="bg-gray-50 border-y border-gray-200"><tr>
+                    {['Paket', 'Podjetja', 'Plačniki', 'Na preizkusu', 'Mesečno'].map((h, i) => (
+                      <th key={h} className={`px-3 py-2 text-xs font-medium text-[#6b6b6b] whitespace-nowrap ${i ? 'text-right' : 'text-left'}`}>{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {Object.keys(PLANS).map(p => {
+                      const on = rows.filter(c => (c.plan ?? 'trial') === p && c.plan_status !== 'deleted')
+                      const paying = on.filter(c => c.plan_status === 'active')
+                      const trial = on.filter(c => c.plan_status === 'trial' && !expired(c))
+                      return (
+                        <tr key={p}>
+                          <td className="px-3 py-2 text-gray-900 whitespace-nowrap">{PLANS[p]?.label ?? p}</td>
+                          <td className="px-3 py-2 text-right tabular-nums">{on.length}</td>
+                          <td className="px-3 py-2 text-right tabular-nums">{paying.length}</td>
+                          <td className="px-3 py-2 text-right tabular-nums">{trial.length}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-gray-900">{money(paying.reduce((a, c) => a + monthlyPrice(c), 0))}</td>
+                        </tr>
+                      )
+                    })}
+                    <tr className="bg-gray-50">
+                      <td className="px-3 py-2 font-semibold text-gray-900">Skupaj</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-semibold">{rows.filter(c => c.plan_status !== 'deleted').length}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-semibold">{rows.filter(c => c.plan_status === 'active').length}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-semibold">{rows.filter(c => c.plan_status === 'trial' && !expired(c)).length}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-semibold text-gray-900">{money(rows.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0))}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
               {overdue.length > 0 && (
                 <Panel title="Zapadli računi" count={overdue.length} to="/super-admin/billing" linkLabel="Vsi računi">
@@ -238,45 +366,6 @@ export default function SuperAdminDashboardPage() {
                 </Panel>
               )}
 
-              {/* what to do something about */}
-              <Panel title="Potrebuje pozornost" count={attention.length} to="/super-admin/companies">
-                {attention.length === 0
-                  ? <Empty text="Nič ne čaka. Vsa podjetja so dejavna in plačana." />
-                  : <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
-                      <tbody className="divide-y divide-gray-200">
-                        {attention.slice(0, 8).map(({ c, w }) => (
-                          <tr key={c.id} className="hover:bg-[#fafafa] transition-colors">
-                            <td className="px-5 py-3">
-                              <Link to={`/super-admin/companies/${c.id}`} className="text-gray-900 hover:underline">{c.name}</Link>
-                              <div className="text-xs text-[#6b6b6b] mt-0.5">{c.users} uporabnikov · {c.quotes} ponudb</div>
-                            </td>
-                            <td className="px-5 py-3 text-right whitespace-nowrap">
-                              <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={WARNING_STYLE[w.kind]}>{w.label}</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table></div>}
-              </Panel>
-
-              {/* who signed up last */}
-              <Panel title="Zadnja podjetja" count={companies.length} to="/super-admin/companies">
-                {newest.length === 0
-                  ? <Empty text="Še ni nobenega podjetja." />
-                  : <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
-                      <tbody className="divide-y divide-gray-200">
-                        {newest.map(c => (
-                          <tr key={c.id} className="hover:bg-[#fafafa] transition-colors">
-                            <td className="px-5 py-3">
-                              <Link to={`/super-admin/companies/${c.id}`} className="text-gray-900 hover:underline">{c.name}</Link>
-                              <div className="text-xs text-[#6b6b6b] mt-0.5">{day(c.created_at)} · {c.users} uporabnikov</div>
-                            </td>
-                            <td className="px-5 py-3 text-right whitespace-nowrap"><PlanBadge plan={c.plan} status={c.plan_status} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table></div>}
-              </Panel>
             </div>
           </>
         )}
@@ -284,9 +373,6 @@ export default function SuperAdminDashboardPage() {
     </div>
   )
 }
-
-/** strongest first: money problems, then a trial running out, then companies that have gone quiet */
-const ORDER: Warning['kind'][] = ['past_due', 'invoice', 'cancelled', 'ending', 'off', 'idle', 'unpublished']
 
 function Panel({ title, count, to, linkLabel = 'Vsa podjetja', children }: { title: string; count: number; to: string; linkLabel?: string; children: React.ReactNode }) {
   return (
@@ -303,14 +389,6 @@ function Panel({ title, count, to, linkLabel = 'Vsa podjetja', children }: { tit
   )
 }
 
-function Empty({ text }: { text: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center h-40 text-center px-5">
-      <AlertTriangle className="w-8 h-8 text-gray-200 mb-2.5" strokeWidth={1.5} />
-      <p className="text-sm text-[#6b6b6b]">{text}</p>
-    </div>
-  )
-}
 
 
 /** a subscription whose date has passed */
@@ -434,3 +512,6 @@ function MonthChart({ title, rows, field, tone, money: isMoney = false }: {
     </section>
   )
 }
+
+/** one colour per plan, blue then green, so a stack can be read */
+const PLAN_COLOURS = ['#3b82f6', '#93c5fd', '#00d17e', '#7ee7b8']

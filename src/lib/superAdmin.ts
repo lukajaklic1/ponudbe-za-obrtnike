@@ -161,3 +161,43 @@ export const inWindow = (iso: string | null, w: { a: number; b: number }) => {
 }
 
 export const PERIODS: [number, string][] = [[7, '7 dni'], [30, '30 dni'], [90, '90 dni'], [365, 'leto']]
+
+/** the last n months, oldest first, as YYYY-MM */
+export function MONTH_KEYS(n = 12): string[] {
+  const out: string[] = []
+  const d = new Date()
+  d.setDate(1)
+  for (let i = n - 1; i >= 0; i--) {
+    const m = new Date(d.getFullYear(), d.getMonth() - i, 1)
+    out.push(`${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`)
+  }
+  return out
+}
+
+/**
+ * What each plan brought in, month by month: either what was invoiced (by the date of the invoice)
+ * or what came in (by the date it was paid). The plan is the one the company is on now — an invoice
+ * does not carry one — which is right while a company stays on its plan and worth knowing if it moves.
+ */
+export function byPlanPerMonth(
+  invoices: Invoice[],
+  planOf: Map<string, string>,
+  plans: string[],
+  mode: 'invoiced' | 'paid',
+  months = 12,
+): Record<string, string | number>[] {
+  const keys = MONTH_KEYS(months)
+  const rows = new Map(keys.map(k => [k, Object.fromEntries([['month', k], ...plans.map(p => [p, 0])]) as Record<string, string | number>]))
+  for (const i of invoices) {
+    const when = mode === 'paid' ? i.paid_at : i.issued_at
+    if (!when) continue
+    const key = when.slice(0, 7)
+    const row = rows.get(key)
+    if (!row) continue
+    const plan = planOf.get(i.company_id) ?? 'trial'
+    if (!plans.includes(plan)) continue
+    const amount = mode === 'paid' ? Number(i.paid_amount ?? i.amount_net) : Number(i.amount_net)
+    row[plan] = Number(row[plan] ?? 0) + (Number.isFinite(amount) ? amount : 0)
+  }
+  return keys.map(k => rows.get(k)!)
+}
