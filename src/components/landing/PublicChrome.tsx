@@ -134,8 +134,8 @@ export function PublicNav({ sl, setLang }: { sl: boolean; setLang: (l: 'sl' | 'e
   return (
     <header className="sticky top-0 z-40 transition-colors duration-300"
       style={scrolled
-        ? { backgroundColor: 'rgba(255,255,255,0.68)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)', borderBottom: '1px solid transparent' }
-        : { backgroundColor: 'transparent', borderBottom: '1px solid transparent' }}>
+        ? { backgroundColor: 'rgba(255,255,255,0.68)', backdropFilter: 'blur(18px) saturate(150%)', WebkitBackdropFilter: 'blur(18px) saturate(150%)' }
+        : { backgroundColor: 'transparent' }}>
       <div className={`${WRAP} h-16 sm:h-20 flex items-center justify-between gap-4`}>
         <div className="flex items-center gap-8 min-w-0">
           <Link to="/" className="shrink-0" onClick={e => {

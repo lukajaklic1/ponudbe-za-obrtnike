@@ -10,7 +10,7 @@ export default function BetaBar() {
   if (pathname.startsWith('/k/')) return null
   return (
     <div className="w-full bg-[#101112] text-white">
-      <p className="mx-auto max-w-[1400px] px-4 py-1.5 text-center text-[12.5px] leading-5 font-medium">
+      <p className="mx-auto max-w-[1400px] px-4 py-2.5 text-center text-[13.5px] leading-6 font-medium tracking-[-0.01em]">
         Beta različica · aplikacija je v testiranju
       </p>
     </div>
