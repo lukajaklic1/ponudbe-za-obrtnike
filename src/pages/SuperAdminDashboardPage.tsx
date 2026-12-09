@@ -92,7 +92,6 @@ export default function SuperAdminDashboardPage() {
         </div>
         <div className="min-w-0">
           <h1 className="text-base font-semibold text-gray-900 leading-tight">Nadzorna plošča</h1>
-          <p className="text-xs text-[#6b6b6b]">Pregled platforme</p>
         </div>
       </div>
 
