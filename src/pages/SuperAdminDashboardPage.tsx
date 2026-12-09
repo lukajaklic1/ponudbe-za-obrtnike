@@ -4,12 +4,12 @@ import { Building2, Users, FileText, Activity, TrendingUp, AlertTriangle, ArrowR
 import { supabase } from '../lib/supabase'
 import type { Warning } from '../lib/plans'
 import { PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
-import type { AdminCompany, Overview, Billing, Invoice } from '../lib/superAdmin'
+import type { AdminCompany, Overview, Billing, Invoice, MonthRow } from '../lib/superAdmin'
 import { PERIODS, num, money, day, delta, invoiceState, monthlyPrice, dateWindow, inWindow } from '../lib/superAdmin'
 import { ComboFilter } from '../components/ui/ComboFilter'
 import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 import { FilterSelect } from '../components/ui/FilterSelect'
-import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { PLANS, PLAN_STATUS } from '../lib/plans'
 
 /** The platform at a glance: what came in during the period, how it compares, and what needs looking at. */
@@ -31,9 +31,17 @@ export default function SuperAdminDashboardPage() {
       supabase.rpc('get_platform_companies'),
       supabase.rpc('get_billing_overview', { p_days: days }),
       supabase.rpc('get_platform_invoices'),
-    ]).then(([o, c, b, i]) => {
+      // the value of the quotes month by month: the overview counts them, so the sum is made here
+      supabase.from('quotes').select('created_at, total_net').gte('created_at', monthsBack(11)).limit(20000),
+    ]).then(([o, c, b, i, q]) => {
       if (!alive) return
-      setOver((o.data as Overview) ?? null)
+      const byMonth: Record<string, number> = {}
+      for (const r of (q.data as { created_at: string; total_net: number | null }[]) ?? []) {
+        const k = String(r.created_at).slice(0, 7)
+        byMonth[k] = (byMonth[k] ?? 0) + (Number(r.total_net) || 0)
+      }
+      const ov = (o.data as Overview) ?? null
+      setOver(ov ? { ...ov, months: (ov.months ?? []).map(m => ({ ...m, value: m.value ?? byMonth[m.month] ?? 0 })) } : null)
       setCompanies((c.data as AdminCompany[]) ?? [])
       setBill((b.data as Billing) ?? null)
       setInvoices((i.data as Invoice[]) ?? [])
@@ -42,15 +50,6 @@ export default function SuperAdminDashboardPage() {
     return () => { alive = false }
   }, [days])
 
-  // the four curves share one chart; the buttons pick which one is drawn
-  const SERIES = [
-    { key: 'companies', label: 'Podjetja' },
-    { key: 'users', label: 'Uporabniki' },
-    { key: 'quotes', label: 'Ponudbe' },
-    { key: 'value', label: 'Vrednost ponudb' },
-  ] as const
-
-  const [series, setSeries] = useState<'companies' | 'users' | 'quotes' | 'value'>('companies')
   // what the pies are drawn from: one company or all of them, and when they registered
   const [pick, setPick] = useState('all')
   const [from, setFrom] = useState('')
@@ -131,22 +130,12 @@ export default function SuperAdminDashboardPage() {
               ))}
             </div>
 
-            {/* the platform as a whole, whatever period is chosen */}
-            <div className="bg-white rounded-xl border border-[#e4e4e7] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
-              {([
-                ['Plačniki', num(over.companies_paying), `${num(over.companies_trial)} na preizkusu`],
-                ['Zapadlo / preklicano', `${num(over.companies_past_due)} / ${num(over.companies_cancelled)}`, ''],
-                ['Aktivna podjetja', num(over.companies_active), `od ${num(over.companies)}`],
-                ['Objavljeni konfiguratorji', num(over.published), `${num(over.web_quotes)} ponudb s spleta`],
-                [`Nove ponudbe (${days} dni)`, num(over.new_quotes), money(over.new_quote_value)],
-                [`Nova podjetja (${days} dni)`, num(over.new_companies), `${num(over.new_users)} novih uporabnikov`],
-              ] as [string, string, string][]).map(([label, value, sub]) => (
-                <div key={label} className="px-4 py-3.5 min-w-0">
-                  <p className="text-xs font-medium text-[#6b6b6b] leading-4 min-h-8">{label}</p>
-                  <p className="text-lg font-semibold mt-0.5 tabular-nums text-gray-900 truncate">{value}</p>
-                  <p className="text-xs text-[#6b6b6b] truncate min-h-4">{sub}</p>
-                </div>
-              ))}
+            {/* the twelve months behind us, each number its own chart, so a run of them can be read at a glance */}
+            <div className="grid gap-5 lg:grid-cols-2">
+              <MonthChart title="Število podjetij" rows={over.months} field="companies" tone="blue" />
+              <MonthChart title="Število uporabnikov" rows={over.months} field="users" tone="green" />
+              <MonthChart title="Število ponudb" rows={over.months} field="quotes" tone="blue" />
+              <MonthChart title="Vrednost ponudb" rows={over.months} field="value" tone="green" money />
             </div>
 
             {/* three pies: where the quotes come from, who is published, and what they pay for */}
@@ -164,36 +153,6 @@ export default function SuperAdminDashboardPage() {
               <PiePanel title="Podjetja po paketih" total={rows.length} unit="podjetij"
                 slices={planSlices(() => 1)} />
             </div>
-
-            {/* the twelve months behind us, one curve at a time */}
-            <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-gray-900">Skozi čas</h2>
-                <div className="inline-flex rounded-[10px] border border-gray-200 p-0.5 bg-white">
-                  {SERIES.map(s => (
-                    <button key={s.key} type="button" onClick={() => setSeries(s.key)}
-                      className={`h-7 px-3 rounded-lg text-xs font-medium transition-colors ${series === s.key ? 'bg-gray-900 text-white' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{s.label}</button>
-                  ))}
-                </div>
-              </div>
-              {(() => {
-                const isValue = series === 'value'
-                const rows = (over.months ?? []).map(m => ({ month: m.month, v: isValue ? Number(m.value ?? 0) : Number(m[series] ?? 0) }))
-                if (!rows.some(r => r.v > 0)) return <div className="h-[300px] flex items-center justify-center text-sm font-medium text-gray-400">Ni podatkov</div>
-                return <div className="mt-4"><ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={rows} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barCategoryGap="28%">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
-                    <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
-                    <YAxis allowDecimals={false} width={isValue ? 64 : 36} tickFormatter={(v: number) => (isValue ? moneyShort(v) : String(v))}
-                      tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
-                    <Tooltip cursor={{ fill: '#f4f4f5' }} labelFormatter={l => monthLabel(String(l))}
-                      formatter={((v: unknown) => [isValue ? money(Number(v)) : String(v), SERIES.find(x => x.key === series)?.label ?? '']) as never}
-                      contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
-                    <Bar isAnimationActive={false} dataKey="v" fill={isValue ? CHART[2] : CHART[0]} radius={[6, 6, 0, 0]} maxBarSize={44} />
-                  </BarChart>
-                </ResponsiveContainer></div>
-              })()}
-            </section>
 
             {/* what the companies are worth and who carries the users */}
             <div className="grid gap-5 lg:grid-cols-3">
@@ -411,6 +370,14 @@ function Chart<T extends { month: string }>({ title, rows, pick, color, fill, cu
 
 const SL_MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
 
+/** the first day of the month n months ago, as the database wants it */
+function monthsBack(n: number) {
+  const d = new Date()
+  d.setDate(1); d.setHours(0, 0, 0, 0)
+  d.setMonth(d.getMonth() - n)
+  return d.toISOString()
+}
+
 /** blue and green only, as everywhere else in the app */
 const CHART = ['#3b82f6', '#bfdbfe', '#00d17e', '#bbf7d0']
 const MONTHS_SL = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
@@ -456,6 +423,64 @@ function PiePanel({ title, slices, total, unit, fmt = (n: number) => String(n) }
             ))}
           </ul>
         </>
+      )}
+    </section>
+  )
+}
+
+/** One number across the last twelve months: a line with the colour washed out underneath it. */
+function MonthChart({ title, rows, field, tone, money: isMoney = false }: {
+  title: string
+  rows: MonthRow[] | undefined
+  field: 'companies' | 'users' | 'quotes' | 'value'
+  tone: 'blue' | 'green'
+  money?: boolean
+}) {
+  // month by month, or every month added to the ones before it
+  const [cum, setCum] = useState(true)
+  const line = tone === 'blue' ? CHART[0] : CHART[2]
+  const wash = tone === 'blue' ? CHART[1] : CHART[3]
+  const gid = `${field}-${tone}`
+  let run = 0
+  const data = (rows ?? []).map(m => {
+    const v = Number(m[field] ?? 0)
+    run += v
+    return { month: m.month, v: cum ? run : v }
+  })
+  const any = data.some(d => d.v > 0)
+  return (
+    <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+        <div className="inline-flex p-0.5 rounded-[10px] bg-[#f1f1f1]">
+          {([[true, 'Skupno'], [false, 'Po mesecih']] as [boolean, string][]).map(([v, label]) => (
+            <button key={label} type="button" onClick={() => setCum(v)}
+              className={`h-7 px-3 rounded-lg text-xs font-medium transition-colors ${cum === v ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {!any ? (
+        <div className="h-[220px] flex items-center justify-center text-sm font-medium text-gray-400">Ni podatkov</div>
+      ) : (
+        <div className="mt-4"><ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={wash} stopOpacity={0.9} />
+                <stop offset="100%" stopColor={wash} stopOpacity={0.15} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
+            <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+            <YAxis allowDecimals={false} width={isMoney ? 64 : 36} tickFormatter={(v: number) => (isMoney ? moneyShort(v) : String(v))}
+              tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+            <Tooltip cursor={{ stroke: '#d4d4d8' }} labelFormatter={l => monthLabel(String(l))}
+              formatter={((v: unknown) => [isMoney ? money(Number(v)) : String(v), title]) as never}
+              contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
+            <Area isAnimationActive={false} type="monotone" dataKey="v" stroke={line} strokeWidth={2.5}
+              fill={`url(#${gid})`} dot={{ r: 2.5, fill: line, strokeWidth: 0 }} activeDot={{ r: 4 }} />
+          </AreaChart>
+        </ResponsiveContainer></div>
       )}
     </section>
   )
