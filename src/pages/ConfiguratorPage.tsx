@@ -226,7 +226,7 @@ export default function ConfiguratorPage() {
       document.title = `${T.title} · ${data!.company.name}`
     })
   }, [slug])
-  if (state === 'loading') return <div className="min-h-screen flex items-center justify-center bg-white"><Loader2 className="w-6 h-6 animate-spin text-[#7f7f7f]" /></div>
+  if (state === 'loading') return <div className="min-h-screen flex items-center justify-center bg-white"><span className="opacity-0 animate-[fadeIn_.3s_.4s_ease_forwards]"><Loader2 className="w-6 h-6 animate-spin text-[#7f7f7f]" /></span></div>
   if (state === 'missing' || !data) return (
     <div className="min-h-screen flex items-center justify-center bg-white p-6 text-center">
       <div className="flex flex-col items-center max-w-sm">
@@ -1074,7 +1074,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   return (
     <div className={cn('cfg-scope', internal ? 'text-gray-900' : 'cfg-public min-h-screen bg-[#f5f5f6] text-gray-900')} style={internal ? undefined : themeVars(data.company.theme)}>
       {/* Header */}
-      {!internal && <header className="bg-white border-b border-gray-200 shadow-[0_1px_3px_rgba(16,24,40,0.06),0_1px_2px_rgba(16,24,40,0.03)] sticky top-0 z-30">
+      {!internal && <header className="fen-enter bg-white border-b border-gray-200 shadow-[0_1px_3px_rgba(16,24,40,0.06),0_1px_2px_rgba(16,24,40,0.03)] sticky top-0 z-30">
         <div className={cn('px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3', data.company.logo_size === 'l' ? 'h-[88px] sm:h-28' : data.company.logo_size === 's' ? 'h-12 sm:h-14' : 'h-16 sm:h-[72px]')}>
           <div className={cn('flex items-center gap-2.5 min-w-0', (stage === 'review' || stage === 'contact') && 'cursor-pointer')}
             onClick={() => { if (stage === 'review' || stage === 'contact') { setStage('config'); window.scrollTo({ top: 0 }) } }}>
@@ -1133,7 +1133,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
           </div>
         </div>
       ) : (
-        <div className={cn('w-full px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start', 'max-w-[1480px] mx-auto')}>
+        <div className={cn('w-full px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start', 'max-w-[1480px] mx-auto', !internal && 'fen-enter-late')}>
           {/* The order at a glance (wide screens): the windows, one line of services, the final price */}
 
           {/* Main column */}

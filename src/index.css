@@ -264,3 +264,10 @@ input:-webkit-autofill:focus {
     font-size: 16px;
   }
 }
+
+/* The public pages fade up as they come into view; the configurator does the same on arrival, so it
+   does not land on the visitor in one frame. The header leads, the content follows a touch later. */
+@keyframes fen-enter { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+.fen-enter      { animation: fen-enter .55s cubic-bezier(.22,.61,.36,1) both }
+.fen-enter-late { animation: fen-enter .55s cubic-bezier(.22,.61,.36,1) .09s both }
+@media (prefers-reduced-motion: reduce) { .fen-enter, .fen-enter-late { animation: none } }
