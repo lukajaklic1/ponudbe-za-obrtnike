@@ -78,8 +78,10 @@ export function useCompany(): CompanyState {
           }
           // a company switched off is still worth looking at from the admin panel; its own people are signed out
           if (comp && !comp.is_active && !viewing) {
+            // switched off while they were working: out, and the login page says what happened
             await supabase.auth.signOut()
             setLoading(false)
+            window.location.replace('/login?deactivated=1')
             return
           }
           setCompany(comp)

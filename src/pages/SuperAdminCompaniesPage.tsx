@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Power, PowerOff, Search, Building2, Eye, Download, X } from 'lucide-react'
+import { Search, Building2, Download, X, MoreVertical } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { toast } from '../components/ui/Toast'
 import Pagination, { usePageSize } from '../components/ui/Pagination'
 import { PageHeader } from '../components/ui/PageHeader'
 import { FilterSelect } from '../components/ui/FilterSelect'
 import { enterCompany } from '../lib/adminView'
-import { PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
+import { PLAN_STATUS, PlanBadge, daysOfPlanLeft } from '../lib/plans'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 import type { AdminCompany } from '../lib/superAdmin'
 import { money, day, dateWindow, inWindow } from '../lib/superAdmin'
 import { DateRangeFilter } from '../components/ui/DateRangeFilter'
@@ -33,6 +34,8 @@ export default function SuperAdminCompaniesPage() {
   const [companies, setCompanies] = useState<AdminCompany[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
+  // switching a company off locks its people out of the app, so it is asked first
+  const [toToggle, setToToggle] = useState<AdminCompany | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [planFilter, setPlanFilter] = useState('')
@@ -154,7 +157,7 @@ export default function SuperAdminCompaniesPage() {
             <>
             <div className="sm:hidden divide-y divide-gray-200">
               {filtered.map(c => {
-                const w = companyWarning(c)
+                const left = daysOfPlanLeft(c)
                 return (
                   <div key={c.id} className="px-4 py-3">
                     <div className="flex items-start gap-2">
@@ -165,12 +168,16 @@ export default function SuperAdminCompaniesPage() {
                         </div>
                         <div className="text-xs text-[#6b6b6b] truncate mt-0.5">{c.email || 'brez e-pošte'}</div>
                       </Link>
-                      <button onClick={() => enterCompany(c.id)} aria-label="Odpri podjetje"
-                        className="p-1.5 -mr-1.5 text-gray-400 hover:text-gray-900 rounded-lg transition-colors shrink-0"><Eye className="w-4 h-4" /></button>
+                      <RowMenu items={[
+                        { label: 'Poglej kot podjetje', onClick: () => enterCompany(c.id) },
+                        { label: c.is_active ? 'Deaktiviraj' : 'Aktiviraj', danger: c.is_active, onClick: () => setToToggle(c) },
+                      ]} />
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                      <PlanBadge plan={c.plan} status={c.plan_status} />
-                      {w && <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={WARNING_STYLE[w.kind]}>{w.label}</span>}
+                      {c.is_active
+                        ? <PlanBadge plan={c.plan} status={c.plan_status} />
+                        : <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={{ backgroundColor: '#f4f4f5', color: '#52525b' }}>Deaktivirano</span>}
+                      {c.is_active && c.plan_status === 'trial' && left != null && <span className="text-xs font-medium text-[#6b6b6b]">še {Math.max(left, 0)} dni</span>}
                       <span className="ml-auto text-xs text-[#6b6b6b] tabular-nums whitespace-nowrap">
                         {c.users} up. · {c.quotes} pon. · {money(c.quote_value)}
                       </span>
@@ -182,13 +189,13 @@ export default function SuperAdminCompaniesPage() {
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-sm font-medium min-w-[1040px]">
                 <thead className="bg-gray-50 border-b border-gray-200"><tr>
-                  {['Podjetje', 'Naročnina', 'Uporabniki', 'Ponudbe', 'Vrednost', 'Zadnja aktivnost', 'Opozorilo', ''].map((h, i) => (
-                    <th key={h || i} className={`px-4 py-3 text-xs font-medium text-[#6b6b6b] whitespace-nowrap ${[2, 3, 4].includes(i) ? 'text-right' : 'text-left'}`}>{h}</th>
+                  {['Podjetje', 'Naročnina', 'Cena', 'Uporabniki', 'Ponudbe', 'Vrednost ponudb', 'Ustvarjeno', ''].map((h, i) => (
+                    <th key={h || i} className={`px-4 py-3 text-xs font-medium text-[#6b6b6b] whitespace-nowrap ${[2, 3, 4, 5].includes(i) ? 'text-right' : 'text-left'}`}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody className="divide-y divide-gray-200">
                   {paged.map(c => {
-                    const w = companyWarning(c)
+                    const left = daysOfPlanLeft(c)
                     return (
                       <tr key={c.id} className="hover:bg-[#fafafa] transition-colors cursor-pointer" onClick={() => navigate(`/super-admin/companies/${c.id}`)}>
                         <td className="px-4 py-3">
@@ -196,17 +203,29 @@ export default function SuperAdminCompaniesPage() {
                             <span className="text-gray-900">{c.name}</span>
                             {c.published && <span title="Konfigurator je objavljen" className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />}
                           </div>
-                          <div className="text-xs text-[#6b6b6b] mt-0.5">{c.email || 'brez e-pošte'} · od {day(c.created_at)}</div>
+                          <div className="text-xs text-[#6b6b6b] mt-0.5">{c.email || 'brez e-pošte'}</div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <PlanBadge plan={c.plan} status={c.plan_status} />
-                          <div className="text-xs text-[#6b6b6b] mt-0.5">
-                            {c.plan_price != null
-                              ? `${money(c.plan_price)} ${c.plan_period === 'yearly' ? 'letno' : 'mesečno'}`
-                              : 'brez cene'}
-                            {c.plan_until ? ` · do ${day(c.plan_until)}` : ''}
-                          </div>
+                          {/* a company that has been switched off says so before anything about its plan */}
+                          {!c.is_active
+                            ? <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={{ backgroundColor: '#f4f4f5', color: '#52525b' }}>Deaktivirano</span>
+                            : <div className="flex items-center gap-2">
+                                <PlanBadge plan={c.plan} status={c.plan_status} />
+                                {c.plan_status === 'trial' && left != null && (
+                                  <span className={`text-xs font-medium ${left <= 3 ? 'text-[#9e3f00]' : 'text-[#6b6b6b]'}`}>
+                                    {left > 0 ? `še ${left} dni` : 'potekel'}
+                                  </span>
+                                )}
+                              </div>}
                           {c.overdue > 0 && <div className="text-xs text-[#9e3f00] mt-0.5">{c.overdue} zapadlih računov</div>}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                          {c.plan_price != null
+                            ? <>
+                                <div className="text-gray-900">{money(c.plan_price)}</div>
+                                <div className="text-xs text-[#6b6b6b]">{c.plan_period === 'yearly' ? 'letno' : 'mesečno'}{c.plan_until ? ` · do ${day(c.plan_until)}` : ''}</div>
+                              </>
+                            : <span className="text-xs text-[#9a9a9a]">—</span>}
                         </td>
                         <td className="px-4 py-3 text-right text-[#5e5e5e] tabular-nums whitespace-nowrap">
                           {c.users}{c.quota_users != null && <span className="text-xs text-[#6b6b6b]"> / {c.quota_users}</span>}
@@ -218,22 +237,14 @@ export default function SuperAdminCompaniesPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(c.quote_value)}</td>
-                        <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">
-                          {day(c.last_activity)}
-                          <div className="text-xs text-[#6b6b6b] mt-0.5">{c.last_sign_in ? `prijava ${day(c.last_sign_in)}` : 'brez prijave'}</div>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          {w
-                            ? <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={WARNING_STYLE[w.kind]}>{w.label}</span>
-                            : <span className="text-xs text-[#9a9a9a]">—</span>}
-                        </td>
+                        <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">{day(c.created_at)}</td>
                         <td className="px-4 py-3 text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
-                          <button onClick={() => enterCompany(c.id)} title="Odpri podjetje (samo za ogled)"
-                            className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"><Eye className="w-4 h-4" /></button>
-                          <button onClick={() => toggle(c)} disabled={busy === c.id} title={c.is_active ? 'Deaktiviraj' : 'Aktiviraj'}
-                            className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-lg disabled:opacity-40 transition-colors">
-                            {c.is_active ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
-                          </button>
+                          <RowMenu
+                            items={[
+                              { label: 'Odpri podjetje', onClick: () => navigate(`/super-admin/companies/${c.id}`) },
+                              { label: 'Poglej kot podjetje', onClick: () => enterCompany(c.id) },
+                              { label: c.is_active ? 'Deaktiviraj' : 'Aktiviraj', danger: c.is_active, onClick: () => setToToggle(c) },
+                            ]} />
                         </td>
                       </tr>
                     )
@@ -246,6 +257,46 @@ export default function SuperAdminCompaniesPage() {
           <Pagination total={filtered.length} page={page} pageSize={pageSize} onChange={setPage} onPageSizeChange={setPageSize} />
         </div>
       </div>
+
+      <ConfirmDialog
+        open={!!toToggle}
+        title={toToggle?.is_active ? 'Deaktiviraj podjetje' : 'Aktiviraj podjetje'}
+        message={toToggle?.is_active
+          ? `Podjetje "${toToggle?.name}" se deaktivira. Njegovi uporabniki se ne bodo mogli več prijaviti, konfigurator pa ne bo dosegljiv. Podatki ostanejo.`
+          : `Podjetje "${toToggle?.name}" bo spet dejavno in njegovi uporabniki se bodo lahko prijavili.`}
+        confirmLabel={toToggle?.is_active ? 'Deaktiviraj' : 'Aktiviraj'}
+        danger={!!toToggle?.is_active}
+        loading={busy === toToggle?.id}
+        onClose={() => setToToggle(null)}
+        onConfirm={() => { const c = toToggle; setToToggle(null); if (c) void toggle(c) }} />
+    </div>
+  )
+}
+
+/** the three dots at the end of a row: everything that can be done to that company */
+function RowMenu({ items }: { items: { label: string; onClick: () => void; danger?: boolean }[] }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', away)
+    return () => document.removeEventListener('mousedown', away)
+  }, [open])
+  return (
+    <div ref={ref} className="relative inline-block text-left">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-label="Dejanja"
+        className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"><MoreVertical className="w-4 h-4" /></button>
+      {open && (
+        <div className="absolute right-0 top-full mt-1 z-30 min-w-[190px] rounded-xl border border-[#e4e4e7] bg-white shadow-[0_8px_24px_rgba(16,24,40,0.12)] py-1">
+          {items.map(it => (
+            <button key={it.label} type="button" onClick={() => { setOpen(false); it.onClick() }}
+              className={`w-full text-left px-3.5 py-2 text-sm font-medium transition-colors hover:bg-[#f4f4f5] ${it.danger ? 'text-[#b42318]' : 'text-gray-900'}`}>
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

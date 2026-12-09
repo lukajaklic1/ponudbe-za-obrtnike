@@ -13,7 +13,10 @@ export default function LoginPage() {
   const a = t.auth
   const [email, setEmail] = useState(isDemo ? DEMO_EMAIL : '')
   const [password, setPassword] = useState(isDemo ? DEMO_PASSWORD : '')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(
+    new URLSearchParams(window.location.search).has('deactivated')
+      ? 'Vaše podjetje je bilo deaktivirano. Za ponovni dostop se obrnite na podporo.'
+      : '')
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
@@ -23,6 +26,22 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) { setError(authError(error.message, lang === 'sl')); setLoading(false); return }
     const { data: isSuperAdmin } = await supabase.rpc('is_super_admin')
+    if (!isSuperAdmin) {
+      // a company that has been switched off lets nobody in, and says why rather than bouncing them
+      const { data: me } = await supabase.from('users').select('company_id').eq('id', (await supabase.auth.getUser()).data.user?.id ?? '').maybeSingle()
+      const cid = (me as { company_id: string } | null)?.company_id
+      const { data: comp } = cid
+        ? await supabase.from('companies').select('is_active').eq('id', cid).maybeSingle()
+        : { data: null }
+      if (comp && (comp as { is_active: boolean }).is_active === false) {
+        await supabase.auth.signOut()
+        setError(lang === 'sl'
+          ? 'Vaše podjetje je bilo deaktivirano. Za ponovni dostop se obrnite na podporo.'
+          : 'Your company has been deactivated. Please contact support to restore access.')
+        setLoading(false)
+        return
+      }
+    }
     navigate(isSuperAdmin ? '/super-admin' : '/home')
   }
 
