@@ -21,7 +21,7 @@ import { isNewEnquiry, markEnquiriesSeen } from '../lib/newEnquiry'
 import type { Quote, QuoteStatus } from '../types/database'
 import { format } from 'date-fns'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
-import { quotaOf, usedThisMonth, lockedQuotes } from '../lib/plans'
+import { quotaOf, usedThisMonth, lockedQuotes, isLive } from '../lib/plans'
 
 interface CompanyUser { id: string; first_name: string; last_name: string; is_active?: boolean }
 
@@ -123,7 +123,9 @@ export default function QuotesPage() {
   // came in over it (always through the configurator, which never stops) stay locked until the plan is raised
   const quota = quotaOf(company?.plan)
   const used = usedThisMonth(rows)
-  const atLimit = used >= quota
+  // a subscription that has run out stops new quotes just as the month's allowance does
+  const live = isLive(company)
+  const atLimit = used >= quota || !live
   const locked = lockedQuotes(rows, quota)
   const lockNote = sl
     ? `Ponudba je nad mesečno mejo paketa (${quota} na mesec). Odklenete jo z višjim paketom, sicer se odklene prihodnji mesec.`
@@ -210,7 +212,10 @@ export default function QuotesPage() {
       {atLimit && <div className="mb-4 flex items-start gap-3 rounded-xl border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3">
         <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[#8a6100]" />
         <p className="text-sm leading-5 text-[#8a6100]">
-          {sl ? `Ta mesec ste porabili vseh ${quota} ponudb svojega paketa. Konfigurator dela naprej in povpraševanja prihajajo kot prej, nove ponudbe nad mejo pa so zaklenjene, dokler ne nadgradite paketa ali se mesec ne obrne.`
+          {!live
+            ? (sl ? 'Naročnina je potekla. Svoje ponudbe, stranke in cenik si lahko še naprej ogledujete, novih ponudb pa ni mogoče ustvariti in konfigurator ni objavljen. Za nadaljevanje izberite paket.'
+                  : 'Your subscription has ended. You can still read your quotes, customers and price list, but no new quotes can be made and the configurator is offline. Pick a plan to carry on.')
+          : sl ? `Ta mesec ste porabili vseh ${quota} ponudb svojega paketa. Konfigurator dela naprej in povpraševanja prihajajo kot prej, nove ponudbe nad mejo pa so zaklenjene, dokler ne nadgradite paketa ali se mesec ne obrne.`
               : `You have used all ${quota} quotes of your plan this month. The configurator keeps working and enquiries keep arriving, but the quotes over the allowance stay locked until you upgrade or the month turns.`}
         </p>
       </div>}

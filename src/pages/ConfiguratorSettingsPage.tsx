@@ -10,7 +10,7 @@ import { toast } from '../components/ui/Toast'
 import Button from '../components/ui/Button'
 import Checkbox from '../components/ui/Checkbox'
 import { PageHeader } from '../components/ui/PageHeader'
-import { can, featurePlan } from '../lib/plans'
+import { can, featurePlan, isLive } from '../lib/plans'
 import { cn } from '../lib/cn'
 import { SI_AREAS, DEFAULT_AREA, normalizeAreas, type InstallArea } from '../lib/siPosts'
 import { GREEN, GREY } from '../components/ui/QuoteStatusBadge'
@@ -93,6 +93,8 @@ function slugify(s: string) {
 function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit: boolean; company: NonNullable<ReturnType<typeof useCompany>['company']>; onSaved: () => void }) {
   // what this company's plan carries
   const brand = can(company.plan, 'branding')
+  // a subscription that has run out takes the configurator off the web and keeps it off
+  const live = isLive(company)
   const [form, setForm] = useState({
     enabled: company.configurator_enabled ?? false,
     slug: company.configurator_slug ?? slugify(company.name),
@@ -178,10 +180,16 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
         </div>
         <p className="text-sm font-medium text-[#5e5e5e] mt-1">{form.enabled ? T.publishedHint : T.notPublishedHint}</p>
       </div>
-      {canEdit && <div className="inline-flex p-1 rounded-[10px] bg-[#f1f1f1] w-fit">
-        {([true, false] as const).map(on => <button key={String(on)} type="button" onClick={() => setForm(f => ({ ...f, enabled: on }))}
+      {canEdit && <div className={cn('inline-flex p-1 rounded-[10px] bg-[#f1f1f1] w-fit', !live && 'opacity-60 pointer-events-none')}>
+        {([true, false] as const).map(on => <button key={String(on)} type="button" disabled={!live} onClick={() => setForm(f => ({ ...f, enabled: on }))}
           className={cn('h-9 px-4 rounded-lg text-sm font-semibold transition-colors', form.enabled === on ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900')}>
           {on ? T.published : T.notPublished}</button>)}
+      </div>}
+      {!live && <div className="basis-full flex items-start gap-2.5 rounded-xl border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3">
+        <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[#8a6100]" />
+        <p className="text-sm leading-5 text-[#8a6100]">
+          Naročnina je potekla, zato je konfigurator odjavljen in ga ni mogoče objaviti. Vaše ponudbe in cenik ostanejo, objava pa se vrne, ko izberete paket.
+        </p>
       </div>}
       <div className="basis-full flex flex-wrap items-center gap-2">
         <div className={cn('flex-1 min-w-0 flex items-center rounded-lg border bg-gray-50 text-sm overflow-hidden', slugOk ? 'border-gray-200' : 'border-red-400')}>

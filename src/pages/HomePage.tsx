@@ -6,7 +6,7 @@ import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
 import type { QuoteStatus } from '../types/database'
 import { onboardingOf, cfgPriceListDone, cfgPublished, cfgEverPublished } from './OnboardingPage'
-import { quotaOf, usedThisMonth, lockedQuotes } from '../lib/plans'
+import { quotaOf, usedThisMonth, lockedQuotes, isLive } from '../lib/plans'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -67,7 +67,7 @@ export default function HomePage() {
   const quoteHref = (q: Row) => (hasPerm('quotes', 'create') && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)
   // the month's allowance: the configurator never stops, so what goes over it arrives locked
   const quota = quotaOf(company?.plan)
-  const atLimit = usedThisMonth(rows ?? []) >= quota
+  const atLimit = usedThisMonth(rows ?? []) >= quota || !isLive(company)
   const lockedIds = lockedQuotes(rows ?? [], quota)
   const table = (filter: 'prep' | 'out', title: string, items: Row[], empty: string, Icon: typeof Inbox, dateLabel: string, dateOf: (q: Row) => string) => (
     <section className="h-full flex flex-col min-w-0">
