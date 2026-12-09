@@ -1,4 +1,6 @@
 import BetaBar from './components/ui/BetaBar'
+import FeaturesPage from './pages/FeaturesPage'
+import StartPage from './pages/StartPage'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './hooks/useAuth'
@@ -63,6 +65,8 @@ export default function Root() {
             <Route path="/privacy"          element={<PrivacyPage />} />
             <Route path="/terms"            element={<TermsPage />} />
             <Route path="/cenik"            element={<PricingPage />} />
+            <Route path="/funkcionalnosti"  element={<FeaturesPage />} />
+            <Route path="/kako-zaceti"      element={<StartPage />} />
             <Route path="/forgot-password"  element={<ForgotPasswordPage />} />
             <Route path="/reset-password"   element={<ResetPasswordPage />} />
             <Route path="/accept-invite"    element={<AcceptInvitePage />} />

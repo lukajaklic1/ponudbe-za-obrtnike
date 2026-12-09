@@ -6,7 +6,7 @@ import { useLocation } from 'react-router-dom'
  * the sidebar, and on a supplier's own configurator it does not belong at all.
  */
 const PUBLIC = new Set([
-  '/', '/login', '/register', '/cenik', '/privacy', '/terms',
+  '/', '/login', '/register', '/cenik', '/funkcionalnosti', '/kako-zaceti', '/privacy', '/terms',
   '/forgot-password', '/reset-password', '/accept-invite', '/demo/konfigurator',
 ])
 

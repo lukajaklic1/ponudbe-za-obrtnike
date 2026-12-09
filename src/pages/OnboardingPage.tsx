@@ -91,6 +91,7 @@ const TXT = {
     prefix: 'Oznaka ponudb', prefixHint: (p: string) => `Ponudbe bodo oštevilčene kot ${p || 'P'}-${new Date().getFullYear()}-0001.`,
     valid: 'Veljavnost ponudbe (dni)', bank: 'Banka', iban: 'IBAN', bic: 'BIC', terms: 'V slovenščini', termsHint: 'Besedilo na dnu vsake ponudbe: plačilo, dobavni rok, garancija …',
     termsDefault: 'Plačilo: 50 % avans ob naročilu, preostanek ob montaži.\nDobavni rok: 4–6 tednov od potrditve naročila.\nGarancija na okna: 10 let.',
+    termsEnDefault: 'Payment: 50% advance on order, the rest on installation.\nDelivery: 4–6 weeks from order confirmation.\nWindow warranty: 10 years.',
     doneTitle: 'Osnovne nastavitve so zaključene', doneHint: 'Vaš račun je pripravljen. Sedaj nastavite spletni konfigurator ali nadaljujte v aplikacijo in ga nastavite pozneje.',
     recommended: 'Priporočeno', doneNote: 'Konfigurator lahko kadar koli nastavite na domači strani aplikacije.',
     setupCfg: 'Nastavite konfigurator', setupCfgHint: 'Prilagodite izdelke, cenike in videz spletnega konfiguratorja ter ga pripravite za objavo.', setupCfgCta: 'Nastavite konfigurator',
@@ -126,6 +127,7 @@ const TXT = {
     prefix: 'Quote prefix', prefixHint: (p: string) => `Quotes will be numbered ${p || 'P'}-${new Date().getFullYear()}-0001.`,
     valid: 'Quote valid for (days)', bank: 'Bank', iban: 'IBAN', bic: 'BIC', terms: 'In Slovene', termsHint: 'Text at the bottom of every quote: payment, delivery time, warranty …',
     termsDefault: 'Payment: 50% advance on order, the rest on installation.\nDelivery: 4–6 weeks from order confirmation.\nWindow warranty: 10 years.',
+    termsEnDefault: 'Payment: 50% advance on order, the rest on installation.\nDelivery: 4–6 weeks from order confirmation.\nWindow warranty: 10 years.',
     doneTitle: 'Your basic settings are done', doneHint: 'Your account is ready. Set up the online configurator, or go on to the app and set it up later.',
     recommended: 'Recommended', doneNote: 'You can set up the configurator any time from the home page of the app.',
     setupCfg: 'Set up the configurator', setupCfgHint: 'Adjust the products, price lists and look of your online configurator and get it ready to publish.', setupCfgCta: 'Set up the configurator',
@@ -500,7 +502,7 @@ function BankStep({ part, T, company, saveRef }: { part: 'bank' | 'terms'; T: TT
   const bank = part === 'bank'
   const [f, setF] = useState({
     bank_name: company.bank_name ?? '', bank_iban: company.bank_iban ?? '', bank_bic: company.bank_bic ?? '',
-    quote_terms: company.quote_terms ?? T.termsDefault, quote_terms_en: company.quote_terms_en ?? '',
+    quote_terms: company.quote_terms ?? T.termsDefault, quote_terms_en: company.quote_terms_en ?? T.termsEnDefault,
   })
   const [terms, setTerms] = useState<string[]>(() => company.payment_terms_list?.length ? company.payment_terms_list : [...T.paySamples])
   const [def, setDef] = useState<string>(() => company.default_payment_terms ?? (company.payment_terms_list?.length ? '' : T.paySamples[0]))

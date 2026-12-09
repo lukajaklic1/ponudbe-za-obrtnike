@@ -85,12 +85,6 @@ export default function LandingPage() {
        'Every quote seen and managed in one place',
        'Price lists and margins kept in one place']
 
-  const steps: [typeof Check, string, string][] = [
-    [UserPlus, sl ? 'Ustvarite račun v nekaj minutah' : 'Create your account in minutes', sl ? 'Registrirajte se brez kreditne kartice in začnite uporabljati Fenestio. Prvih 14 dni lahko brezplačno preizkusite vse funkcionalnosti platforme.' : 'Sign up without a credit card and start using Fenestio. For the first 14 days you can try every feature of the platform for free.'],
-    [SlidersHorizontal, sl ? 'Nastavite izdelke, cenike in marže' : 'Set up products, price lists and margins', sl ? 'Dodajte svoje izdelke, materiale in nabavne cene ter določite doplačila in prodajne marže. Fenestio na podlagi vaših nastavitev samodejno izračunava prodajne cene.' : 'Add your products, materials and purchase prices, then set surcharges and margins. Fenestio works out selling prices automatically from your settings.'],
-    [Palette, sl ? 'Prilagodite in objavite konfigurator' : 'Tailor and publish the configurator', sl ? 'Izberite možnosti konfiguracije, dodajte svoj logotip in barve ter konfigurator vključite na obstoječo spletno stran prek povezave ali gumba.' : 'Choose the configuration options, add your logo and colours, and put the configurator on your existing website with a link or a button.'],
-    [Rocket, sl ? 'Začnite prejemati ponudbe in prodajati' : 'Start receiving quotes and selling', sl ? 'Stranke samostojno konfigurirajo okna in prejmejo informativne ponudbe. Vi jih upravljate, prilagajate zahtevam strank in spremljate vse do realizacije prodaje.' : 'Customers configure windows on their own and receive informative quotes. You manage them, adjust them to each request and follow them through to the sale.'],
-  ]
   const faq = [
     { q: sl ? 'Ali potrebujem novo spletno stran?' : 'Do I need a new website?',
       a: sl ? 'Ne. Konfigurator lahko vključite na obstoječo spletno stran prek povezave ali gumba, ne da bi spreminjali njeno obstoječo zasnovo.' : 'No. You can add the configurator to your existing website with a link or a button, without changing its design.' },
@@ -380,6 +374,117 @@ export default function LandingPage() {
       </section>
 
       {/* ══ the CRM, shown in three rows: text and a picture, alternating ══ */}
+      {/* ══ faq: heading on the left, questions that open on the right ══ */}
+      <section id="vprasanja" className="scroll-mt-24" style={{ borderTop: `1px solid ${HAIR}` }}>
+        <div className={`${WRAP} py-24 sm:py-32 grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 max-w-[1400px]`}>
+          <Reveal>
+            <h2 className="text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>{sl ? 'Pogosta vprašanja' : 'Frequently asked questions'}</h2>
+            <p className="mt-5 text-[19px] leading-[1.55] sm:text-[20px] max-w-[30ch]" style={{ color: INK, fontWeight: 450 }}>
+              {sl ? 'Vse, kar morate vedeti pred začetkom uporabe platforme.' : 'Everything you need to know before you start.'}
+            </p>
+          </Reveal>
+          <Reveal delay={80}>
+            <div style={{ borderTop: `1px solid ${HAIR}` }}>
+              {faq.map((x, i) => {
+                const open = openFaq === i
+                return (
+                  <div key={x.q} style={{ borderBottom: `1px solid ${HAIR}` }}>
+                    <button type="button" onClick={() => setOpenFaq(open ? null : i)} aria-expanded={open}
+                      className="w-full flex items-center justify-between gap-6 py-6 text-left">
+                      <span className="text-[19px] sm:text-[20px] leading-7 tracking-[-0.01em]" style={{ color: INK }}>{x.q}</span>
+                      <Plus className="w-5 h-5 shrink-0 transition-transform duration-300" strokeWidth={1.6} style={{ color: INK, transform: open ? 'rotate(45deg)' : 'none' }} />
+                    </button>
+                    <div className="grid transition-[grid-template-rows] duration-300 ease-out" style={{ gridTemplateRows: open ? '1fr' : '0fr' }}>
+                      <div className="overflow-hidden">
+                        <p className="pb-6 pr-10 text-[17px] leading-[1.6] sm:text-[18px] max-w-[62ch]" style={{ color: INK, fontWeight: 450 }}>{x.a}</p>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <ClosingCall sl={sl} />
+      <PublicFooter sl={sl} setLang={setLang} />
+    </div>
+  )
+}
+
+// small, quiet pictures of each getting-started step; drawn in markup so they stay sharp
+function StepArt({ step, sl }: { step: number; sl: boolean }) {
+  const line = 'rgba(4,24,24,0.10)'
+  let body: React.ReactNode
+  if (step === 0) {
+    body = (
+      <div className="w-full max-w-[200px] space-y-2">
+        <div className="h-8 rounded-md px-2.5 flex items-center text-[11px]" style={{ border: `1px solid ${line}`, color: 'rgba(4,24,24,0.55)' }}>{sl ? 'vaš e-naslov' : 'your email'}</div>
+        <div className="h-8 rounded-md flex items-center justify-center text-[11px] font-medium text-white" style={{ backgroundColor: INK }}>{sl ? 'Ustvari račun' : 'Create account'}</div>
+      </div>
+    )
+  } else if (step === 1) {
+    const rows: [string, string][] = sl ? [['PVC okno', '289 €'], ['Troslojno steklo', '+ 64 €'], ['Marža', '25 %']] : [['PVC window', '€289'], ['Triple glazing', '+ €64'], ['Margin', '25%']]
+    body = (
+      <div className="w-full max-w-[200px]">
+        {rows.map(([k, v], i) => (
+          <div key={k} className="flex items-center justify-between h-9 text-[11.5px]" style={{ borderTop: i ? `1px solid ${line}` : undefined, color: INK }}>
+            <span>{k}</span><span className="tabular-nums font-medium">{v}</span>
+          </div>
+        ))}
+      </div>
+    )
+  } else if (step === 2) {
+    body = (
+      <div className="w-full max-w-[220px] rounded-lg overflow-hidden" style={{ border: `1px solid ${line}` }}>
+        <div className="h-5 flex items-center gap-1 px-2" style={{ backgroundColor: '#f4f5f7', borderBottom: `1px solid ${line}` }}>
+          {[0, 1, 2].map(k => <span key={k} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'rgba(4,24,24,0.18)' }} />)}
+        </div>
+        <div className="p-4 flex items-center gap-4">
+          <svg width="44" height="56" viewBox="0 0 64 80" className="shrink-0" aria-hidden>
+            <rect x="1" y="1" width="62" height="78" rx="2" fill="#fff" stroke="#3b3f45" strokeWidth="2.5" />
+            <rect x="6" y="6" width="52" height="68" fill="#dbeafe" stroke="#3b3f45" strokeWidth="2" />
+            <line x1="32" y1="6" x2="32" y2="74" stroke="#3b3f45" strokeWidth="2" />
+          </svg>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex gap-1.5">
+              {['#ffffff', '#3b3f45', '#7a5232'].map((c, i) => (
+                <span key={c} className="w-4 h-4 rounded-full" style={{ backgroundColor: c, border: `1px solid ${line}`, boxShadow: i === 1 ? '0 0 0 1.5px #fff, 0 0 0 3px #266df0' : undefined }} />
+              ))}
+            </div>
+            <div className="inline-flex h-6 items-center px-2.5 rounded-md text-[10px] font-medium text-white whitespace-nowrap" style={{ backgroundColor: '#266df0' }}>{sl ? 'Pridobi ponudbo' : 'Get a quote'}</div>
+          </div>
+        </div>
+      </div>
+    )
+  } else {
+    const rows: [string, string, string, string][] = sl
+      ? [['Maja Kos', '2.480 €', 'Nova', '#266df0'], ['Gradnje Vrh', '6.920 €', 'Poslana', '#6b7280'], ['Tomaž Zupan', '1.750 €', 'Sprejeta', '#267a47']]
+      : [['Maja Kos', '€2,480', 'New', '#266df0'], ['Gradnje Vrh', '€6,920', 'Sent', '#6b7280'], ['Tomaž Zupan', '€1,750', 'Accepted', '#267a47']]
+    body = (
+      <div className="w-full max-w-[220px]">
+        {rows.map(([n, v, st, c], i) => (
+          <div key={n} className="flex items-center justify-between gap-3 h-9 text-[11.5px] whitespace-nowrap" style={{ borderTop: i ? `1px solid ${line}` : undefined, color: INK }}>
+            <span>{n}</span>
+            <span className="flex items-center gap-2.5">
+              <span className="hidden xl:inline tabular-nums font-medium">{v}</span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium" style={{ color: c }}><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c }} />{st}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="app-ui h-[200px] rounded-[18px] bg-white flex items-center justify-center px-6">{body}</div>
+  )
+}
+
+/** What the app does, as its own page and as the section the landing page links to. */
+export function FeaturesSection({ sl }: { sl: boolean }) {
+  return (
+    <>
       <section id="funkcionalnosti" className="bg-white pt-0 pb-24 sm:pb-32 scroll-mt-24">
         <div className={WRAP}>
           <Reveal><h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
@@ -502,7 +607,21 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+    </>
+  )
+}
 
+/** The four steps from signing up to selling. */
+export function StartSection({ sl }: { sl: boolean }) {
+  const steps: [typeof Check, string, string][] = [
+    [UserPlus, sl ? 'Ustvarite račun v nekaj minutah' : 'Create your account in minutes', sl ? 'Registrirajte se brez kreditne kartice in začnite uporabljati Fenestio. Prvih 14 dni lahko brezplačno preizkusite vse funkcionalnosti platforme.' : 'Sign up without a credit card and start using Fenestio. For the first 14 days you can try every feature of the platform for free.'],
+    [SlidersHorizontal, sl ? 'Nastavite izdelke, cenike in marže' : 'Set up products, price lists and margins', sl ? 'Dodajte svoje izdelke, materiale in nabavne cene ter določite doplačila in prodajne marže. Fenestio na podlagi vaših nastavitev samodejno izračunava prodajne cene.' : 'Add your products, materials and purchase prices, then set surcharges and margins. Fenestio works out selling prices automatically from your settings.'],
+    [Palette, sl ? 'Prilagodite in objavite konfigurator' : 'Tailor and publish the configurator', sl ? 'Izberite možnosti konfiguracije, dodajte svoj logotip in barve ter konfigurator vključite na obstoječo spletno stran prek povezave ali gumba.' : 'Choose the configuration options, add your logo and colours, and put the configurator on your existing website with a link or a button.'],
+    [Rocket, sl ? 'Začnite prejemati ponudbe in prodajati' : 'Start receiving quotes and selling', sl ? 'Stranke samostojno konfigurirajo okna in prejmejo informativne ponudbe. Vi jih upravljate, prilagajate zahtevam strank in spremljate vse do realizacije prodaje.' : 'Customers configure windows on their own and receive informative quotes. You manage them, adjust them to each request and follow them through to the sale.'],
+  ]
+
+  return (
+    <>
       {/* ══ getting started: heading, then the three steps as grey cards on white ══ */}
       <section id="zacetek" className="scroll-mt-24 bg-white">
         <div className={`${WRAP} pt-8 sm:pt-10 pb-24 sm:pb-28`}>
@@ -530,110 +649,6 @@ export default function LandingPage() {
           </Reveal>
         </div>
       </section>
-
-      {/* ══ faq: heading on the left, questions that open on the right ══ */}
-      <section id="vprasanja" className="scroll-mt-24" style={{ borderTop: `1px solid ${HAIR}` }}>
-        <div className={`${WRAP} py-24 sm:py-32 grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 max-w-[1400px]`}>
-          <Reveal>
-            <h2 className="text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>{sl ? 'Pogosta vprašanja' : 'Frequently asked questions'}</h2>
-            <p className="mt-5 text-[19px] leading-[1.55] sm:text-[20px] max-w-[30ch]" style={{ color: INK, fontWeight: 450 }}>
-              {sl ? 'Vse, kar morate vedeti pred začetkom uporabe platforme.' : 'Everything you need to know before you start.'}
-            </p>
-          </Reveal>
-          <Reveal delay={80}>
-            <div style={{ borderTop: `1px solid ${HAIR}` }}>
-              {faq.map((x, i) => {
-                const open = openFaq === i
-                return (
-                  <div key={x.q} style={{ borderBottom: `1px solid ${HAIR}` }}>
-                    <button type="button" onClick={() => setOpenFaq(open ? null : i)} aria-expanded={open}
-                      className="w-full flex items-center justify-between gap-6 py-6 text-left">
-                      <span className="text-[19px] sm:text-[20px] leading-7 tracking-[-0.01em]" style={{ color: INK }}>{x.q}</span>
-                      <Plus className="w-5 h-5 shrink-0 transition-transform duration-300" strokeWidth={1.6} style={{ color: INK, transform: open ? 'rotate(45deg)' : 'none' }} />
-                    </button>
-                    <div className="grid transition-[grid-template-rows] duration-300 ease-out" style={{ gridTemplateRows: open ? '1fr' : '0fr' }}>
-                      <div className="overflow-hidden">
-                        <p className="pb-6 pr-10 text-[17px] leading-[1.6] sm:text-[18px] max-w-[62ch]" style={{ color: INK, fontWeight: 450 }}>{x.a}</p>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <ClosingCall sl={sl} />
-      <PublicFooter sl={sl} setLang={setLang} />
-    </div>
-  )
-}
-
-// small, quiet pictures of each getting-started step; drawn in markup so they stay sharp
-function StepArt({ step, sl }: { step: number; sl: boolean }) {
-  const line = 'rgba(4,24,24,0.10)'
-  let body: React.ReactNode
-  if (step === 0) {
-    body = (
-      <div className="w-full max-w-[200px] space-y-2">
-        <div className="h-8 rounded-md px-2.5 flex items-center text-[11px]" style={{ border: `1px solid ${line}`, color: 'rgba(4,24,24,0.55)' }}>{sl ? 'vaš e-naslov' : 'your email'}</div>
-        <div className="h-8 rounded-md flex items-center justify-center text-[11px] font-medium text-white" style={{ backgroundColor: INK }}>{sl ? 'Ustvari račun' : 'Create account'}</div>
-      </div>
-    )
-  } else if (step === 1) {
-    const rows: [string, string][] = sl ? [['PVC okno', '289 €'], ['Troslojno steklo', '+ 64 €'], ['Marža', '25 %']] : [['PVC window', '€289'], ['Triple glazing', '+ €64'], ['Margin', '25%']]
-    body = (
-      <div className="w-full max-w-[200px]">
-        {rows.map(([k, v], i) => (
-          <div key={k} className="flex items-center justify-between h-9 text-[11.5px]" style={{ borderTop: i ? `1px solid ${line}` : undefined, color: INK }}>
-            <span>{k}</span><span className="tabular-nums font-medium">{v}</span>
-          </div>
-        ))}
-      </div>
-    )
-  } else if (step === 2) {
-    body = (
-      <div className="w-full max-w-[220px] rounded-lg overflow-hidden" style={{ border: `1px solid ${line}` }}>
-        <div className="h-5 flex items-center gap-1 px-2" style={{ backgroundColor: '#f4f5f7', borderBottom: `1px solid ${line}` }}>
-          {[0, 1, 2].map(k => <span key={k} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'rgba(4,24,24,0.18)' }} />)}
-        </div>
-        <div className="p-4 flex items-center gap-4">
-          <svg width="44" height="56" viewBox="0 0 64 80" className="shrink-0" aria-hidden>
-            <rect x="1" y="1" width="62" height="78" rx="2" fill="#fff" stroke="#3b3f45" strokeWidth="2.5" />
-            <rect x="6" y="6" width="52" height="68" fill="#dbeafe" stroke="#3b3f45" strokeWidth="2" />
-            <line x1="32" y1="6" x2="32" y2="74" stroke="#3b3f45" strokeWidth="2" />
-          </svg>
-          <div className="flex flex-col gap-2.5">
-            <div className="flex gap-1.5">
-              {['#ffffff', '#3b3f45', '#7a5232'].map((c, i) => (
-                <span key={c} className="w-4 h-4 rounded-full" style={{ backgroundColor: c, border: `1px solid ${line}`, boxShadow: i === 1 ? '0 0 0 1.5px #fff, 0 0 0 3px #266df0' : undefined }} />
-              ))}
-            </div>
-            <div className="inline-flex h-6 items-center px-2.5 rounded-md text-[10px] font-medium text-white whitespace-nowrap" style={{ backgroundColor: '#266df0' }}>{sl ? 'Pridobi ponudbo' : 'Get a quote'}</div>
-          </div>
-        </div>
-      </div>
-    )
-  } else {
-    const rows: [string, string, string, string][] = sl
-      ? [['Maja Kos', '2.480 €', 'Nova', '#266df0'], ['Gradnje Vrh', '6.920 €', 'Poslana', '#6b7280'], ['Tomaž Zupan', '1.750 €', 'Sprejeta', '#267a47']]
-      : [['Maja Kos', '€2,480', 'New', '#266df0'], ['Gradnje Vrh', '€6,920', 'Sent', '#6b7280'], ['Tomaž Zupan', '€1,750', 'Accepted', '#267a47']]
-    body = (
-      <div className="w-full max-w-[220px]">
-        {rows.map(([n, v, st, c], i) => (
-          <div key={n} className="flex items-center justify-between gap-3 h-9 text-[11.5px] whitespace-nowrap" style={{ borderTop: i ? `1px solid ${line}` : undefined, color: INK }}>
-            <span>{n}</span>
-            <span className="flex items-center gap-2.5">
-              <span className="hidden xl:inline tabular-nums font-medium">{v}</span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium" style={{ color: c }}><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c }} />{st}</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    )
-  }
-  return (
-    <div className="app-ui h-[200px] rounded-[18px] bg-white flex items-center justify-center px-6">{body}</div>
+    </>
   )
 }

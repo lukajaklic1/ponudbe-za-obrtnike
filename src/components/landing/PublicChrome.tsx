@@ -127,8 +127,8 @@ export function PublicNav({ sl, setLang }: { sl: boolean; setLang: (l: 'sl' | 'e
   }, [])
   const links: [string, string, string][] = [
     ['/demo/konfigurator', 'Konfigurator', 'Configurator'],
-    ['#funkcionalnosti', 'Funkcionalnosti', 'Features'],
-    ['#zacetek', 'Kako začeti', 'Getting started'],
+    ['/funkcionalnosti', 'Funkcionalnosti', 'Features'],
+    ['/kako-zaceti', 'Kako začeti', 'Getting started'],
     ['/cenik', 'Cenik', 'Pricing'],
   ]
   return (
@@ -200,7 +200,7 @@ export function PublicNav({ sl, setLang }: { sl: boolean; setLang: (l: 'sl' | 'e
 /** the footer on deep black: everything white */
 export function PublicFooter({ sl, setLang }: { sl: boolean; setLang: (l: 'sl' | 'en') => void }) {
   const cols: [string, [string, string][]][] = [
-    [sl ? 'Platforma' : 'Platform', [[sl ? 'Konfigurator' : 'Configurator', '/demo/konfigurator'], [sl ? 'Funkcionalnosti' : 'Features', '#funkcionalnosti'], [sl ? 'Kako začeti' : 'Getting started', '#zacetek'], [sl ? 'Cenik' : 'Pricing', '/cenik']]],
+    [sl ? 'Platforma' : 'Platform', [[sl ? 'Konfigurator' : 'Configurator', '/demo/konfigurator'], [sl ? 'Funkcionalnosti' : 'Features', '/funkcionalnosti'], [sl ? 'Kako začeti' : 'Getting started', '/kako-zaceti'], [sl ? 'Cenik' : 'Pricing', '/cenik']]],
     [sl ? 'Podpora' : 'Support', [[sl ? 'Pogosta vprašanja' : 'FAQ', '#vprasanja'], [sl ? 'Kontakt' : 'Contact', 'mailto:info@tce.si'], [sl ? 'Prijava' : 'Log in', '/login']]],
     [sl ? 'Podjetje' : 'Company', [[sl ? 'Pogoji uporabe' : 'Terms of service', '/terms'], [sl ? 'Politika zasebnosti' : 'Privacy policy', '/privacy']]],
   ]
