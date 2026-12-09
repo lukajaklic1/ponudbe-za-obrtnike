@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { QUOTES_CHANGED, NEW_ENQUIRY_STATUSES, markEnquiriesSeen } from '../../lib/newEnquiry'
 import {
@@ -20,6 +20,7 @@ import { GREY } from '../ui/QuoteStatusBadge'
 const LIVE_BLUE = { backgroundColor: '#e5eeff', color: '#215bcf' }
 import { leaveCompany } from '../../lib/adminView'
 import CompanyPicker from './CompanyPicker'
+import { PLANS, PLAN_STATUS, daysOfPlanLeft, isLive } from '../../lib/plans'
 
 /** the super admin's own pages, kept above the company's while they look into one */
 const SA_NAV = [
@@ -174,7 +175,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
       <div className="border-t border-gray-200 py-3 flex flex-col items-center gap-1">
         {profile?.is_admin && linkTo('/users', UserCog, t.nav.users)}
         {profile?.is_admin && linkTo('/settings', Settings, t.nav.settings)}
-        <div className="mt-1" title={profile ? `${profile.first_name} ${profile.last_name}` : ''}>
+        <div className="mt-1" title={[profile ? `${profile.first_name} ${profile.last_name}` : '', company ? PLANS[company.plan ?? 'trial']?.label ?? '' : ''].filter(Boolean).join(' · ')}>
           <Avatar tone="brand" name={profile ? `${profile.first_name} ${profile.last_name}` : '?'} size={28} />
         </div>
         <button onClick={handleSignOut} className="p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-[#eeeff1] transition-colors" title={t.nav.signOut} aria-label={t.nav.signOut}>
@@ -284,6 +285,12 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
             <p className="text-sm font-medium text-gray-900 truncate">
               {profile ? `${profile.first_name} ${profile.last_name}` : '—'}
             </p>
+            {company && <Link to="/settings" className="block text-xs font-medium text-[#6b6b6b] truncate hover:text-gray-900">
+              {PLANS[company.plan ?? 'trial']?.label ?? company.plan}
+              {company.plan_status === 'trial' && isLive(company)
+                ? ` · preizkus${daysOfPlanLeft(company) != null ? `, še ${Math.max(daysOfPlanLeft(company) ?? 0, 0)} dni` : ''}`
+                : company.plan_status && company.plan_status !== 'active' ? ` · ${PLAN_STATUS[company.plan_status]?.label ?? ''}` : ''}
+            </Link>}
           </div>
           <button onClick={handleSignOut} className="text-gray-500 hover:text-gray-900 transition-colors" title={t.nav.signOut}>
             <LogOut className="w-4 h-4" />

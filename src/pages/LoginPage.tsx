@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase, isDemo } from '../lib/supabase'
 import { DEMO_EMAIL, DEMO_PASSWORD, resetDemo } from '../lib/demoClient'
 import { useLanguage } from '../hooks/useLanguage'
+import { authError } from '../lib/authError'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
 
@@ -20,7 +21,7 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setError(error.message); setLoading(false); return }
+    if (error) { setError(authError(error.message, lang === 'sl')); setLoading(false); return }
     const { data: isSuperAdmin } = await supabase.rpc('is_super_admin')
     navigate(isSuperAdmin ? '/super-admin' : '/home')
   }

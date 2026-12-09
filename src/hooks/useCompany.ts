@@ -68,7 +68,14 @@ export function useCompany(): CompanyState {
             supabase.from('companies').select('*').eq('id', viewing ? viewId : prof.company_id).single(),
             supabase.from('user_permissions').select('*').eq('user_id', prof.id),
           ])
-          const comp = compData as Company | null
+          let comp = compData as Company | null
+          // a trial that has run out becomes a cancelled subscription, and its configurator comes down
+          if (comp && !viewing && (comp.plan_status === 'trial' || comp.plan_status === 'past_due')
+              && comp.plan_until && Date.parse(comp.plan_until) < Date.now()) {
+            await supabase.rpc('expire_lapsed_subscriptions')
+            const { data: again } = await supabase.from('companies').select('*').eq('id', prof.company_id).single()
+            comp = (again as Company | null) ?? comp
+          }
           // a company switched off is still worth looking at from the admin panel; its own people are signed out
           if (comp && !comp.is_active && !viewing) {
             await supabase.auth.signOut()

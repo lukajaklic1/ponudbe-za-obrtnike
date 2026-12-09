@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
+import { authError } from '../lib/authError'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
 
@@ -40,7 +41,7 @@ export default function ResetPasswordPage() {
     setLoading(true)
     const { error } = await supabase.auth.updateUser({ password })
     setLoading(false)
-    if (error) { setError(error.message); return }
+    if (error) { setError(authError(error.message, lang === 'sl')); return }
     await supabase.auth.signOut()
     navigate('/login')
   }

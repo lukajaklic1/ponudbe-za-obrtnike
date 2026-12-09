@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
+import { authError } from '../lib/authError'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
 import { ArrowLeft, Mail } from 'lucide-react'
@@ -22,7 +23,7 @@ export default function ForgotPasswordPage() {
       redirectTo: `${window.location.origin}/reset-password`,
     })
     setLoading(false)
-    if (error) { setError(error.message); return }
+    if (error) { setError(authError(error.message, lang === 'sl')); return }
     setSent(true)
   }
 

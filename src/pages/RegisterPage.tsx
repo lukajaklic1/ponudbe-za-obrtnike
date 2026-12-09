@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
+import { authError } from '../lib/authError'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
 import { Check } from 'lucide-react'
@@ -28,7 +29,7 @@ export default function RegisterPage() {
     // what was accepted travels with the account from the first moment; it is written to the person's
     // own row as soon as that row exists (the first step of the onboarding)
     const { error } = await supabase.auth.signUp({ email, password, options: { data: termsConsent() } })
-    if (error) { setError(error.message); setLoading(false); return }
+    if (error) { setError(authError(error.message, lang === 'sl')); setLoading(false); return }
     navigate('/onboarding')
   }
 

@@ -83,6 +83,24 @@ export const PLAN_STATUS: Record<string, { label: string; style: React.CSSProper
   deleted:   { label: 'Izbrisano',  style: { backgroundColor: '#f4f4f5', color: '#71717a' } },
 }
 
+/**
+ * Whether the subscription still allows work to be made. The same rule the database holds: a trial or
+ * a late payment lasts until its date, and after that only reading is left — the quotes, the customers
+ * and the price list stay, new quotes and a published configurator do not.
+ */
+export function isLive(c: { is_active?: boolean; plan_status?: string | null; plan_until?: string | null } | null | undefined) {
+  if (!c) return true
+  if (c.is_active === false) return false
+  if (c.plan_status === 'cancelled' || c.plan_status === 'deleted') return false
+  return !c.plan_until || Date.parse(c.plan_until) >= Date.now()
+}
+
+/** how many days a trial still has; null when there is no date */
+export function daysOfPlanLeft(c: { plan_until?: string | null } | null | undefined) {
+  if (!c?.plan_until) return null
+  return Math.ceil((Date.parse(c.plan_until) - Date.now()) / 86400000)
+}
+
 export function PlanBadge({ plan, status }: { plan: string; status: string }) {
   const st = PLAN_STATUS[status] ?? PLAN_STATUS.trial
   return (
