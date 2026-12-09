@@ -25,17 +25,17 @@ export default function PricingPage() {
     { name: 'Starter', month: 59, year: 49,
       who: sl ? 'Za samostojne ponudnike oken.' : 'For one-person window suppliers.',
       items: sl
-        ? ['1 uporabnik', 'Spletni konfigurator', 'Upravljanje ponudb', 'Upravljanje strank', 'Ceniki in kalkulacije', 'Ponudbe v PDF', 'Osnovna analitika']
+        ? ['20 ponudb na mesec', '1 uporabnik', 'Spletni konfigurator', 'Upravljanje ponudb', 'Upravljanje strank', 'Ceniki in kalkulacije', 'Ponudbe v PDF', 'Osnovna analitika']
         : ['20 quotes a month', '1 user', 'Online configurator', 'Quote management', 'Customer management', 'Price lists and calculations', 'Quotes as PDF', 'Basic analytics'] },
     { name: 'Professional', month: 149, year: 119,
       who: sl ? 'Za manjše in rastoče prodajne ekipe.' : 'For small and growing sales teams.',
       items: sl
-        ? ['5 uporabnikov', 'Vse iz paketa Starter', 'Lasten dizajn konfiguratorja', 'Večjezični konfigurator in ponudbe', 'Napredna analitika', 'Uporabniške vloge']
+        ? ['100 ponudb na mesec', '5 uporabnikov', 'Vse iz paketa Starter', 'Lasten dizajn konfiguratorja', 'Večjezični konfigurator in ponudbe', 'Napredna analitika', 'Uporabniške vloge']
         : ['100 quotes a month', '5 users', 'Everything in Starter', 'Your own configurator design', 'Configurator and quotes in two languages', 'Advanced analytics', 'User roles'] },
     { name: 'Business', month: 299, year: 249,
       who: sl ? 'Za večje ponudnike in proizvajalce oken.' : 'For larger suppliers and window manufacturers.',
       items: sl
-        ? ['15 uporabnikov', 'Vse iz paketa Professional', 'Napredne uporabniške pravice', 'Pomoč pri vzpostavitvi', 'Prednostna podpora']
+        ? ['300 ponudb na mesec', '15 uporabnikov', 'Vse iz paketa Professional', 'Napredne uporabniške pravice', 'Pomoč pri vzpostavitvi', 'Prednostna podpora']
         : ['300 quotes a month', '15 users', 'Everything in Professional', 'Advanced user permissions', 'Help with the set-up', 'Priority support'] },
   ]
 
@@ -213,14 +213,14 @@ export default function PricingPage() {
           <Reveal className="mt-12"><div className="mx-auto max-w-[760px] rounded-[24px] px-6 py-5 sm:px-8 sm:py-6 text-center" style={{ backgroundColor: PANEL }}>
             <p className="text-[16px] leading-[1.6] sm:text-[17px]" style={{ fontWeight: 450 }}>
               {sl
-                ? 'Mesečno število ponudb velja za ponudbe, ki jih pripravite sami, in za tiste, ki pridejo iz konfiguratorja. Konfigurator deluje naprej tudi, ko mesečno število dosežete — povpraševanja strank prihajajo kot prej, ponudbe nad mejo pa se odklenejo z nadgradnjo paketa ali s prvim dnem naslednjega meseca.'
-                : 'The monthly number covers the quotes you make yourself and the ones that come from the configurator. The configurator keeps running after the number is reached — enquiries arrive as before, and the quotes above the limit unlock when you move up a plan or on the first day of the next month.'}
+                ? 'Mesečno število ponudb velja za ponudbe, ki jih pripravite sami, in za tiste, ki pridejo iz konfiguratorja. Konfigurator deluje naprej tudi, ko mesečno število dosežete. Povpraševanja strank prihajajo kot prej, ponudbe nad mejo pa se odklenejo z nadgradnjo paketa ali s prvim dnem naslednjega meseca.'
+                : 'The monthly number covers the quotes you make yourself and the ones that come from the configurator. The configurator keeps running after the number is reached. Enquiries arrive as before, and the quotes above the limit unlock when you move up a plan or on the first day of the next month.'}
             </p>
           </div></Reveal>
 
           <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[16px] sm:text-[17px]" style={{ fontWeight: 450 }}>
             <span>{sl ? 'Vse cene so brez DDV.' : 'All prices exclude VAT.'}</span>
-            {(sl ? ['14 dni brezplačno', 'Brez kreditne kartice', 'Brez dolgoročne vezave'] : ['14 days free', 'No credit card', 'No long-term commitment']).map(x => (
+            {(sl ? ['14 dni brezplačno', 'Brez kreditne kartice', 'Naročnino lahko kadarkoli prekličete'] : ['14 days free', 'No credit card', 'Cancel any time']).map(x => (
               <span key={x} className="inline-flex items-center gap-2"><Check className="w-[18px] h-[18px]" style={{ color: TICK }} />{x}</span>
             ))}
           </div>
