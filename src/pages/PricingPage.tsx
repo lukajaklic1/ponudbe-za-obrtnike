@@ -213,8 +213,8 @@ export default function PricingPage() {
           <Reveal className="mt-12"><div className="mx-auto max-w-[760px] rounded-[24px] px-6 py-5 sm:px-8 sm:py-6 text-center" style={{ backgroundColor: PANEL }}>
             <p className="text-[16px] leading-[1.6] sm:text-[17px]" style={{ fontWeight: 450 }}>
               {sl
-                ? 'Mesečno število ponudb velja za ponudbe, ki jih pripravite sami, in za tiste, ki pridejo iz konfiguratorja. Konfigurator deluje naprej tudi, ko mesečno število dosežete. Povpraševanja strank prihajajo kot prej, ponudbe nad mejo pa se odklenejo z nadgradnjo paketa ali s prvim dnem naslednjega meseca.'
-                : 'The monthly number covers the quotes you make yourself and the ones that come from the configurator. The configurator keeps running after the number is reached. Enquiries arrive as before, and the quotes above the limit unlock when you move up a plan or on the first day of the next month.'}
+                ? 'Mesečna omejitev števila ponudb vključuje tako ročno pripravljene ponudbe kot ponudbe, samodejno ustvarjene prek spletnega konfiguratorja. Ko dosežete mesečno omejitev, konfigurator nemoteno deluje naprej, povpraševanja strank pa še vedno prejemate. Ponudbe, ustvarjene nad mesečno omejitvijo, se samodejno odklenejo s prvim dnem naslednjega meseca ali takoj ob nadgradnji naročniškega paketa.'
+                : 'The monthly quote limit covers both the quotes you prepare by hand and the ones created automatically through the online configurator. Once you reach the limit, the configurator keeps running without interruption and customer enquiries keep arriving. Quotes created above the monthly limit unlock automatically on the first day of the next month, or immediately when you move up a plan.'}
             </p>
           </div></Reveal>
 
