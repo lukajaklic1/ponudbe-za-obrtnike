@@ -26,6 +26,13 @@ export interface AdminCompany {
   invoiced: number
   paid: number
   overdue: number
+  /** the company's own limits, null when it runs on the plan's numbers */
+  quota_quotes: number | null
+  quota_users: number | null
+  /** how much of the allowance is gone: this month, and the month before it */
+  quotes_month: number
+  quotes_prev_month: number
+  over_quota: boolean
 }
 
 /** One invoice Fenestio issued to a company. Written elsewhere, recorded here. */

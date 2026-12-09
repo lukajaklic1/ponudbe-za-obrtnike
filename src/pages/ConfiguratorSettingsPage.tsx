@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { trimImage } from '../lib/trimImage'
 import { THEME_FONTS, THEME_DEFAULTS } from '../lib/configuratorTheme'
 import { Navigate } from 'react-router-dom'
-import { Globe, ExternalLink, Copy, Upload, Image as ImageIcon } from 'lucide-react'
+import { Globe, ExternalLink, Copy, Upload, Image as ImageIcon, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -10,6 +10,7 @@ import { toast } from '../components/ui/Toast'
 import Button from '../components/ui/Button'
 import Checkbox from '../components/ui/Checkbox'
 import { PageHeader } from '../components/ui/PageHeader'
+import { can, featurePlan } from '../lib/plans'
 import { cn } from '../lib/cn'
 import { SI_AREAS, DEFAULT_AREA, normalizeAreas, type InstallArea } from '../lib/siPosts'
 import { GREEN, GREY } from '../components/ui/QuoteStatusBadge'
@@ -90,6 +91,8 @@ function slugify(s: string) {
 }
 
 function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit: boolean; company: NonNullable<ReturnType<typeof useCompany>['company']>; onSaved: () => void }) {
+  // what this company's plan carries
+  const brand = can(company.plan, 'branding')
   const [form, setForm] = useState({
     enabled: company.configurator_enabled ?? false,
     slug: company.configurator_slug ?? slugify(company.name),
@@ -226,6 +229,15 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
         <h2 className="text-base font-semibold text-gray-900">Videz konfiguratorja</h2>
         <p className="text-sm font-medium text-[#5e5e5e] mt-1">Izberite logotip, barve in besedilo, ki jih stranke vidijo na vaši strani.</p>
       </div>
+      {/* the look of the configurator is what the higher plans are sold on; the fieldset turns the whole
+          card off in one go, so nothing inside can be reached on a plan that does not carry it */}
+      {!brand && <div className="flex items-start gap-2.5 rounded-xl border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3">
+        <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[#8a6100]" />
+        <p className="text-sm leading-5 text-[#8a6100]">
+          Lasten logotip, barve, pisava in drugi jezik so na voljo od paketa {featurePlan('branding')} naprej. Konfigurator deluje naprej, pokaže pa privzeti videz.
+        </p>
+      </div>}
+      <fieldset disabled={!brand} className={cn('contents', !brand && 'opacity-60')}>
       <div className="flex flex-col gap-1">
         <label className="!font-semibold">{T.logo}</label>
         <p className="text-sm font-medium text-[#5e5e5e]">{logoUrl ? T.logoHint : T.noLogoHint}</p>
@@ -295,7 +307,8 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
         <div className="mt-2"><Checkbox disabled={!canEdit} checked={form.theme.lang_switch !== 'off'} onChange={v => setForm(f => { const t = { ...f.theme }; if (v) delete t.lang_switch; else t.lang_switch = 'off'; return { ...f, theme: t } })}
           label={lang === 'en' ? 'Customers can switch between Slovene and English' : 'Stranka lahko zamenja jezik (slovenščina / angleščina)'} /></div>
       </div>
-      {canEdit && <div className="flex justify-end"><Button onClick={() => save('look')} loading={saving === 'look'}>{T.save}</Button></div>}
+      </fieldset>
+      {canEdit && brand && <div className="flex justify-end"><Button onClick={() => save('look')} loading={saving === 'look'}>{T.save}</Button></div>}
     </Card>
 
     <Card className="p-5 space-y-5">

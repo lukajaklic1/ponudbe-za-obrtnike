@@ -25,11 +25,35 @@ export const PLANS: Record<string, { label: string; hint: string }> = {
 export const QUOTES_A_MONTH: Record<string, number> = { trial: 100, basic: 20, pro: 100, enterprise: 300 }
 export const quotaOf = (plan: string | null | undefined) => QUOTES_A_MONTH[plan ?? 'trial'] ?? QUOTES_A_MONTH.trial
 
+/** How many people may work in a company. Same keys, same mapping as the quotes. */
+export const USERS_IN_PLAN: Record<string, number> = { trial: 5, basic: 1, pro: 5, enterprise: 15 }
+export const usersQuotaOf = (plan: string | null | undefined) => USERS_IN_PLAN[plan ?? 'trial'] ?? USERS_IN_PLAN.trial
+
+/**
+ * What a plan unlocks, as the price list sells it: the look of the configurator (own logo, colours and
+ * typeface), the second language, user roles and the finer permissions. The limits above say how much
+ * a company may do; this says what it may reach for.
+ */
+export type PlanFeature = 'branding' | 'languages' | 'roles' | 'permissions' | 'analytics'
+const LEVEL: Record<string, number> = { trial: 2, basic: 1, pro: 2, enterprise: 3 }
+const NEEDS: Record<PlanFeature, number> = { branding: 2, languages: 2, roles: 2, permissions: 3, analytics: 2 }
+export const planLevel = (plan: string | null | undefined) => LEVEL[plan ?? 'trial'] ?? LEVEL.trial
+export const can = (plan: string | null | undefined, f: PlanFeature) => planLevel(plan) >= NEEDS[f]
+/** The plan a feature starts at, for the sentence that says so. */
+export const featurePlan = (f: PlanFeature) => (NEEDS[f] >= 3 ? 'Business' : 'Professional')
+
 const monthOf = (iso: string) => iso.slice(0, 7)
 export const thisMonth = () => new Date().toISOString().slice(0, 7)
 
 /** How many quotes this company has made in the current month, whoever made them. */
 export const usedThisMonth = (rows: { created_at: string }[]) => rows.filter(q => monthOf(q.created_at) === thisMonth()).length
+
+/** The month before this one, so the panel shows whether a company is growing or going quiet. */
+export const usedPrevMonth = (rows: { created_at: string }[]) => {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1)
+  const k = d.toISOString().slice(0, 7)
+  return rows.filter(q => monthOf(q.created_at) === k).length
+}
 
 /**
  * The quotes that went over the allowance of the month they were made in, oldest first — so the ones a
@@ -77,6 +101,8 @@ export interface PlanFields {
   created_at?: string
   /** how many of its invoices are unpaid past their date */
   overdue?: number
+  /** the month's allowance is used up — a company to call, not a problem to fix */
+  over_quota?: boolean
 }
 
 const DAY = 86400000
@@ -90,7 +116,7 @@ export function planBlocked(c: PlanFields | null | undefined): boolean {
   return left === null || left <= 0
 }
 
-export type Warning = { kind: 'past_due' | 'invoice' | 'ending' | 'cancelled' | 'idle' | 'unpublished' | 'off'; label: string }
+export type Warning = { kind: 'past_due' | 'invoice' | 'quota' | 'ending' | 'cancelled' | 'idle' | 'unpublished' | 'off'; label: string }
 
 /** What a company needs looking at, strongest first. The panel sorts its attention list by this. */
 export function companyWarning(c: PlanFields): Warning | null {
@@ -99,6 +125,8 @@ export function companyWarning(c: PlanFields): Warning | null {
   if (c.plan_status === 'past_due') return { kind: 'past_due', label: 'Plačilo zapadlo' }
   // an unpaid invoice past its date, even while the plan itself still says active
   if (c.overdue && c.overdue > 0) return { kind: 'invoice', label: c.overdue === 1 ? 'Zapadel račun' : `${c.overdue} zapadlih računov` }
+  // the month is full: they are working, and the plan is in their way
+  if (c.over_quota) return { kind: 'quota', label: 'Mesečna meja dosežena' }
   const left = daysLeft(c.plan_until)
   if (c.plan_status === 'trial' && left !== null && left <= 7) {
     return { kind: 'ending', label: left <= 0 ? 'Preizkus je potekel' : `Preizkus poteče čez ${left} dni` }
@@ -117,6 +145,7 @@ export const WARNING_STYLE: Record<Warning['kind'], React.CSSProperties> = {
   cancelled:   { backgroundColor: '#eeeff1', color: '#52525b' },
   past_due:    { backgroundColor: '#feeee1', color: '#9e3f00' },
   invoice:     { backgroundColor: '#feeee1', color: '#9e3f00' },
+  quota:       { backgroundColor: '#e5eeff', color: '#215bcf' },
   ending:      { backgroundColor: '#fef3cd', color: '#8a6100' },
   idle:        { backgroundColor: '#fef3cd', color: '#8a6100' },
   unpublished: { backgroundColor: '#e5eeff', color: '#215bcf' },

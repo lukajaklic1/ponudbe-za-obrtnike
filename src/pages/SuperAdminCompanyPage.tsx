@@ -6,7 +6,7 @@ import { toast } from '../components/ui/Toast'
 import { enterCompany } from '../lib/adminView'
 import Button from '../components/ui/Button'
 import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
-import { PLANS, PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE } from '../lib/plans'
+import { PLANS, PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE, quotaOf, usersQuotaOf, usedThisMonth, usedPrevMonth } from '../lib/plans'
 import type { AuditRow, Invoice } from '../lib/superAdmin'
 import { AUDIT_ACTIONS, INVOICE_STATUS, invoiceState, money, day, dayTime } from '../lib/superAdmin'
 import type { QuoteStatus } from '../types/database'
@@ -18,6 +18,8 @@ interface Company {
   configurator_slug: string | null; configurator_enabled: boolean | null
   plan: string; plan_status: string; plan_until: string | null; plan_note: string | null
   plan_price: number | null; plan_period: string
+  /** null = the plan's own number */
+  quota_quotes: number | null; quota_users: number | null
 }
 interface U { id: string; first_name: string; last_name: string; email: string; is_admin: boolean; is_active: boolean; created_at: string }
 interface Q { id: string; quote_number: string; status: string; total_net: number | null; created_at: string; source: string | null }
@@ -45,6 +47,10 @@ export default function SuperAdminCompanyPage() {
   const [price, setPrice] = useState('')
   const [period, setPeriod] = useState('monthly')
   const [invoices, setInvoices] = useState<Invoice[]>([])
+  // the company's own limits; empty means it runs on the plan's own numbers
+  const [qQuotes, setQQuotes] = useState('')
+  const [qUsers, setQUsers] = useState('')
+  const [savingQuota, setSavingQuota] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -61,6 +67,7 @@ export default function SuperAdminCompanyPage() {
         setPlan(comp.plan ?? 'trial'); setStatus(comp.plan_status ?? 'trial')
         setUntil(comp.plan_until ? comp.plan_until.slice(0, 10) : ''); setNote(comp.plan_note ?? '')
         setPrice(comp.plan_price != null ? String(comp.plan_price) : ''); setPeriod(comp.plan_period ?? 'monthly')
+        setQQuotes(comp.quota_quotes != null ? String(comp.quota_quotes) : ''); setQUsers(comp.quota_users != null ? String(comp.quota_users) : '')
       }
       setUsers((u.data as U[]) ?? [])
       setQuotes((q.data as Q[]) ?? [])
@@ -82,6 +89,18 @@ export default function SuperAdminCompanyPage() {
     if (error) { toast('Naročnine ni bilo mogoče shraniti', 'error'); return }
     toast('Naročnina shranjena', 'success')
     setCompany(c => (c ? { ...c, plan, plan_status: status, plan_until: until || null, plan_note: note, plan_price: price === '' ? null : Number(price.replace(',', '.')), plan_period: period } : c))
+  }
+
+  async function saveQuota() {
+    const q = qQuotes.trim() === '' ? null : Number(qQuotes)
+    const u = qUsers.trim() === '' ? null : Number(qUsers)
+    if ((q !== null && !(q >= 1)) || (u !== null && !(u >= 1))) { toast('Meja mora biti število, vsaj 1', 'error'); return }
+    setSavingQuota(true)
+    const { error } = await supabase.rpc('admin_set_quota', { p_company: id, p_quotes: q, p_users: u })
+    setSavingQuota(false)
+    if (error) { toast('Omejitev ni bilo mogoče shraniti', 'error'); return }
+    toast('Omejitve shranjene', 'success')
+    setCompany(c => (c ? { ...c, quota_quotes: q, quota_users: u } : c))
   }
 
   async function exportAll() {
@@ -108,9 +127,19 @@ export default function SuperAdminCompanyPage() {
     last_activity: lastQuote ?? company.created_at, created_at: company.created_at,
     published: !!company.configurator_slug && !!company.configurator_enabled,
   })
+  // what the company carries and what it has used: the month is what the allowance is about
+  const quota = company.quota_quotes ?? quotaOf(company.plan)
+  const userQuota = company.quota_users ?? usersQuotaOf(company.plan)
+  const month = usedThisMonth(quotes)
+  const prevMonth = usedPrevMonth(quotes)
+  const activeUsers = users.filter(u => u.is_active).length
+  const overQuota = month >= quota
+  const overUsers = activeUsers > userQuota
   const stats: [string, string][] = [
-    ['Uporabniki', String(users.length)],
-    ['Ponudbe', String(quotes.length)],
+    ['Uporabniki', `${activeUsers} / ${userQuota}`],
+    ['Ponudbe skupaj', String(quotes.length)],
+    ['Ta mesec', `${month} / ${quota}`],
+    ['Pretekli mesec', String(prevMonth)],
     ['Vrednost ponudb', money(value)],
     ['Dobljeno', `${won.length} · ${money(won.reduce((a, q) => a + (Number(q.total_net) || 0), 0))}`],
     ['Prek konfiguratorja', String(web)],
@@ -182,6 +211,30 @@ export default function SuperAdminCompanyPage() {
             <Button onClick={savePlan} disabled={saving} className="gap-1.5"><Save className="w-4 h-4" />Shrani</Button>
           </div>
           <p className="text-xs text-[#6b6b6b] mt-3">{PLANS[plan]?.hint}</p>
+        </section>
+
+        {/* the limits: the plan's own numbers unless this company was given its own */}
+        <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-gray-900">Omejitve</h2>
+            {overQuota && <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={{ backgroundColor: '#feeee1', color: '#9e3f00' }}>Mesečna meja dosežena</span>}
+            {overUsers && <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={{ backgroundColor: '#fef3cd', color: '#8a6100' }}>Več uporabnikov kot dovoljuje paket</span>}
+          </div>
+          <p className="text-xs text-[#6b6b6b] mt-0.5">
+            Prazno polje pomeni mejo paketa ({quotaOf(plan)} ponudb na mesec, {usersQuotaOf(plan)} uporabnikov). Konfigurator nikoli ne neha delati; ponudbe nad mejo so v aplikaciji zaklenjene.
+          </p>
+          <div className="flex flex-wrap items-end gap-3 mt-4">
+            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Ponudbe na mesec</span>
+              <input value={qQuotes} onChange={e => setQQuotes(e.target.value)} inputMode="numeric" placeholder={String(quotaOf(plan))} className={`${field} w-36`} />
+            </label>
+            <label className="flex flex-col gap-1"><span className="text-xs font-medium text-[#5e5e5e]">Uporabniki</span>
+              <input value={qUsers} onChange={e => setQUsers(e.target.value)} inputMode="numeric" placeholder={String(usersQuotaOf(plan))} className={`${field} w-36`} />
+            </label>
+            <Button onClick={saveQuota} disabled={savingQuota} className="gap-1.5"><Save className="w-4 h-4" />Shrani</Button>
+            <div className="flex-1 min-w-[220px] text-xs text-[#6b6b6b]">
+              Ta mesec: <span className="font-semibold text-gray-900 tabular-nums">{month}</span> od {quota} · pretekli mesec {prevMonth} · skupaj {quotes.length}
+            </div>
+          </div>
         </section>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">

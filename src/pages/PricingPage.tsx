@@ -40,13 +40,7 @@ export default function PricingPage() {
   ]
 
   // a number means "from this plan up" (1 Starter, 2 Professional, 3 Business); text is shown as is per plan
-  const money0 = (n: number) => n.toLocaleString(sl ? 'de-DE' : 'en-GB') + ' €'
   const groups: [string, [string, number | [string, string, string]][]][] = [
-    [sl ? 'Cena' : 'Price', [
-      [sl ? 'Mesečno plačilo' : 'Billed monthly', plans.map(p => money0(p.month)) as [string, string, string]],
-      [sl ? 'Letno plačilo, na mesec' : 'Billed yearly, per month', plans.map(p => money0(p.year)) as [string, string, string]],
-      [sl ? 'Letna naročnina' : 'A year', plans.map(p => money0(p.year * 12)) as [string, string, string]],
-    ]],
     [sl ? 'Obseg uporabe' : 'What it covers', [
       [sl ? 'Število uporabnikov' : 'Users', ['1', '5', '15']],
       [sl ? 'Število strank' : 'Customers', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
@@ -135,6 +129,8 @@ export default function PricingPage() {
       a: sl ? 'Ne. Vse cene so navedene brez DDV, ki se obračuna v skladu z veljavno zakonodajo.' : 'No. All prices exclude VAT, which is charged in line with applicable law.' },
     { q: sl ? 'Kaj pridobim z letnim plačilom?' : 'What do I get by paying yearly?',
       a: sl ? 'Pri letnem plačilu je cena do 20 % nižja kot pri mesečnem: naročnino poravnate enkrat za celo leto.' : 'Yearly billing is up to 20% cheaper than monthly: you pay once for the whole year.' },
+    { q: sl ? 'Kaj se zgodi, ko porabim mesečno število ponudb?' : 'What happens when I use up the quotes for the month?',
+      a: sl ? 'Konfigurator dela naprej in povpraševanja strank prihajajo kot prej, zato nobenega posla ne izgubite. Nove ponudbe v tistem mesecu ne morete več pripraviti ročno, ponudbe nad mejo pa so zaklenjene, dokler ne nadgradite paketa ali se ne začne nov mesec.' : 'The configurator keeps running and enquiries keep arriving, so no lead is lost. You cannot start another quote by hand that month, and the quotes above the limit stay locked until you move up a plan or the next month starts.' },
     { q: sl ? 'Ali lahko naročnino kadar koli prekličem?' : 'Can I cancel my subscription at any time?',
       a: sl ? 'Da. Naročnino lahko prekličete brez dolgoročne vezave in platformo uporabljate do izteka plačanega naročniškega obdobja.' : 'Yes. There is no long-term commitment: you can cancel and keep using the platform until the end of the paid period.' },
   ]
@@ -214,6 +210,14 @@ export default function PricingPage() {
               )
             })}
           </div>
+          <Reveal className="mt-12"><div className="mx-auto max-w-[760px] rounded-[24px] px-6 py-5 sm:px-8 sm:py-6 text-center" style={{ backgroundColor: PANEL }}>
+            <p className="text-[16px] leading-[1.6] sm:text-[17px]" style={{ fontWeight: 450 }}>
+              {sl
+                ? 'Mesečno število ponudb velja za ponudbe, ki jih pripravite sami, in za tiste, ki pridejo iz konfiguratorja. Konfigurator deluje naprej tudi, ko mesečno število dosežete — povpraševanja strank prihajajo kot prej, ponudbe nad mejo pa se odklenejo z nadgradnjo paketa ali s prvim dnem naslednjega meseca.'
+                : 'The monthly number covers the quotes you make yourself and the ones that come from the configurator. The configurator keeps running after the number is reached — enquiries arrive as before, and the quotes above the limit unlock when you move up a plan or on the first day of the next month.'}
+            </p>
+          </div></Reveal>
+
           <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[16px] sm:text-[17px]" style={{ fontWeight: 450 }}>
             <span>{sl ? 'Vse cene so brez DDV.' : 'All prices exclude VAT.'}</span>
             {(sl ? ['14 dni brezplačno', 'Brez kreditne kartice', 'Brez dolgoročne vezave'] : ['14 days free', 'No credit card', 'No long-term commitment']).map(x => (

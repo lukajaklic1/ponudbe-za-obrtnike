@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink, Globe, House, Copy } from 'lucide-react'
+import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink, Globe, House, Copy, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useCompany } from '../hooks/useCompany'
@@ -14,6 +14,7 @@ import { toast } from '../components/ui/Toast'
 import { cn } from '../lib/cn'
 import PriceListSetupPage from './PriceListSetupPage'
 import { Card, Segmented, cfgOnboardingOf, cfgPriceListDone, cfgPublished, markOnboarding, onboardingOf } from './OnboardingPage'
+import { can, featurePlan } from '../lib/plans'
 import type { Company } from '../types/database'
 import { THEME_FONTS, THEME_DEFAULTS } from '../lib/configuratorTheme'
 
@@ -261,6 +262,8 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
     const a = c.configurator_area ?? { ...DEFAULT_AREA, si_areas: ['osrednjeslovenska'] }
     return { ...a, si_areas: normalizeAreas(a.si_areas ?? []) }
   })
+  // the look and the second language belong to the higher plans; the wizard says so and moves on
+  const brand = can(company.plan, 'branding')
   const [slug, setSlug] = useState(company.configurator_slug ?? slugify(company.name))
   const [cfgLang, setCfgLang] = useState<'sl' | 'en'>(c.configurator_theme?.lang === 'en' ? 'en' : 'sl')
   const [langSwitch, setLangSwitch] = useState(c.configurator_theme?.lang_switch !== 'off')
@@ -300,7 +303,11 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
       </div>
     </Card>
     <Card title={T.lookTitle} hint={T.lookHint}>
-      <div className="space-y-5">
+      {!brand && <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3">
+        <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[#8a6100]" />
+        <p className="text-sm leading-5 text-[#8a6100]">Lasten logotip, barve in pisava so na voljo od paketa {featurePlan('branding')} naprej. Konfigurator dela naprej s privzetim videzom.</p>
+      </div>}
+      <fieldset disabled={!brand} className="space-y-5">
         <div>
           <div className="text-sm font-semibold text-gray-900 mb-2">{T.logoSize}</div>
           <Segmented value={logoSize} options={(['s', 'm', 'l'] as const).map(k => [k, T.logoSizes[k]] as [string, string])} onChange={setLogoSize} />
@@ -321,14 +328,20 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
             </div>
           </div>)}
         </div>
-      </div>
+      </fieldset>
     </Card>
     <Card title={T.langTitle} hint={T.langHint}>
-      <Segmented value={cfgLang} options={[['sl', T.langSl], ['en', T.langEn]]} onChange={setCfgLang} />
-      <div className="mt-5">
-        <Checkbox checked={langSwitch} onChange={setLangSwitch} label={T.langSwitch} />
-        <p className="text-sm text-[#52525b] mt-1 pl-[28px]">{T.langSwitchHint}</p>
-      </div>
+      {!brand && <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3">
+        <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[#8a6100]" />
+        <p className="text-sm leading-5 text-[#8a6100]">Drugi jezik je na voljo od paketa {featurePlan('languages')} naprej.</p>
+      </div>}
+      <fieldset disabled={!brand}>
+        <Segmented value={cfgLang} options={[['sl', T.langSl], ['en', T.langEn]]} onChange={setCfgLang} />
+        <div className="mt-5">
+          <Checkbox checked={langSwitch} onChange={setLangSwitch} label={T.langSwitch} />
+          <p className="text-sm text-[#52525b] mt-1 pl-[28px]">{T.langSwitchHint}</p>
+        </div>
+      </fieldset>
     </Card>
     <Card title={T.areaTitle} hint={T.areaHint}>
       <div className="flex flex-wrap gap-2">

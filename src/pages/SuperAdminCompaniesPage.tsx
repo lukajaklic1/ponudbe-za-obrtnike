@@ -173,10 +173,14 @@ export default function SuperAdminCompaniesPage() {
                           </div>
                           {c.overdue > 0 && <div className="text-xs text-[#9e3f00] mt-0.5">{c.overdue} zapadlih računov</div>}
                         </td>
-                        <td className="px-4 py-3 text-right text-[#5e5e5e] tabular-nums whitespace-nowrap">{c.users}</td>
+                        <td className="px-4 py-3 text-right text-[#5e5e5e] tabular-nums whitespace-nowrap">
+                          {c.users}{c.quota_users != null && <span className="text-xs text-[#6b6b6b]"> / {c.quota_users}</span>}
+                        </td>
                         <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
                           <div className="text-gray-900">{c.quotes}</div>
-                          {c.web_quotes > 0 && <div className="text-xs text-[#6b6b6b]">{c.web_quotes} s spleta</div>}
+                          <div className={`text-xs ${c.over_quota ? 'text-[#215bcf] font-semibold' : 'text-[#6b6b6b]'}`}>
+                            {c.quotes_month} ta mesec{c.quotes_prev_month > 0 ? ` · ${c.quotes_prev_month} prejšnji` : ''}
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(c.quote_value)}</td>
                         <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">

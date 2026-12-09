@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Languages, Check } from 'lucide-react'
+import { Languages, Check, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -8,6 +8,7 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import { toast } from '../components/ui/Toast'
 import { pricingFrom, type PricingSettings } from '../lib/costing'
+import { can, featurePlan } from '../lib/plans'
 import type { WindowSystem, WindowType, WindowOption } from '../lib/windows'
 
 /**
@@ -179,6 +180,19 @@ export default function TranslationsPage() {
 
   if (permLoading || loading) return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>
   if (!isAdmin) return <Navigate to="/home" replace />
+
+  // English quotes are sold from Professional up: the page stays reachable and says so
+  if (!can(company?.plan, 'languages')) return (
+    <div className="px-4 sm:px-6 py-10">
+      <div className="mx-auto max-w-lg rounded-2xl border border-gray-200 bg-white p-8 text-center">
+        <div className="w-12 h-12 rounded-full bg-[#fef3cd] text-[#8a6100] flex items-center justify-center mx-auto"><Lock className="w-6 h-6" /></div>
+        <h1 className="text-lg font-semibold text-gray-900 mt-5">{L.title}</h1>
+        <p className="text-sm leading-6 text-[#5e5e5e] mt-2">
+          Ponudbe in konfigurator v dveh jezikih so na voljo od paketa {featurePlan('languages')} naprej.
+        </p>
+      </div>
+    </div>
+  )
 
   return (
     <div className="px-4 sm:px-6 py-6 max-w-[900px]">
