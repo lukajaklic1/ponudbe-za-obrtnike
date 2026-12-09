@@ -8,6 +8,6 @@ export default function DemoConfiguratorPage() {
   useEffect(() => { document.title = 'Konfigurator oken · Vitrea d.o.o. (demo)' }, [])
   return (
     <ConfiguratorCore data={data} slug="vitrea-demo" demo
-      notice="Demo: Vitrea d.o.o. je izmišljeno podjetje za namen demonstracije delovanja spletnega konfiguratorja. Cene so izmišljene, ponudba pa ni pravno veljavna." />
+      notice="Demo: Vitrea d.o.o. je izmišljeno podjetje. Cene so izmišljene, ponudba ni pravno veljavna." />
   )
 }

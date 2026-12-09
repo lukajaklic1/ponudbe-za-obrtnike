@@ -15,65 +15,108 @@ const BODY = 'text-[16px] leading-[1.65] sm:text-[17px]'
 export default function PricingPage() {
   const { lang, setLang } = useLanguage()
   const sl = lang === 'sl'
-  const [billing, setBilling] = useState<'month' | 'year'>('month')
+  // yearly is what we want compared first: switching to monthly then reads as the dearer choice
+  const [billing, setBilling] = useState<'month' | 'year'>('year')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   useEffect(() => { window.scrollTo(0, 0) }, [])
 
+  // Two prices per plan: the monthly one, and the lower one that yearly billing brings (charged for a year).
   const plans = [
-    { name: 'Starter', price: 79,
-      who: sl ? 'Za manjše ponudnike oken, ki želijo avtomatizirati pripravo ponudb.' : 'For smaller window suppliers who want to automate their quotes.',
+    { name: 'Starter', month: 59, year: 49,
+      who: sl ? 'Za samostojne ponudnike oken.' : 'For one-person window suppliers.',
       items: sl
-        ? ['1 uporabnik', 'Spletni konfigurator', 'Samodejna priprava ponudb', 'Upravljanje ponudb', 'Upravljanje strank', 'Ceniki in kalkulacije', 'Prilagoditev konfiguratorja']
-        : ['1 user', 'Online configurator', 'Automatic quotes', 'Quote management', 'Customer management', 'Price lists and calculations', 'Configurator branding'] },
-    { name: 'Professional', price: 159,
-      who: sl ? 'Za podjetja, ki želijo digitalizirati celoten prodajni proces.' : 'For companies that want to digitise the whole sales process.',
+        ? ['1 uporabnik', 'Spletni konfigurator', 'Upravljanje ponudb', 'Upravljanje strank', 'Ceniki in kalkulacije', 'Ponudbe v PDF', 'Osnovna analitika']
+        : ['1 user', 'Online configurator', 'Quote management', 'Customer management', 'Price lists and calculations', 'Quotes as PDF', 'Basic analytics'] },
+    { name: 'Professional', month: 149, year: 119,
+      who: sl ? 'Za manjše in rastoče prodajne ekipe.' : 'For small and growing sales teams.',
       items: sl
-        ? ['5 uporabnikov', 'Vse iz paketa Starter', 'Napredna prodajna analitika', 'Zgodovina sprememb ponudb', 'Upravljanje uporabnikov', 'Odstranitev oznake Fenestio']
-        : ['5 users', 'Everything in Starter', 'Advanced sales analytics', 'Quote change history', 'User management', 'Remove the Fenestio label'] },
-    { name: 'Business', price: 299,
-      who: sl ? 'Za večja podjetja z več prodajnimi ekipami in zahtevnejšimi procesi.' : 'For larger companies with several sales teams and more complex processes.',
+        ? ['5 uporabnikov', 'Vse iz paketa Starter', 'Lasten dizajn konfiguratorja', 'Večjezični konfigurator in ponudbe', 'Napredna analitika', 'Uporabniške vloge']
+        : ['5 users', 'Everything in Starter', 'Your own configurator design', 'Configurator and quotes in two languages', 'Advanced analytics', 'User roles'] },
+    { name: 'Business', month: 299, year: 249,
+      who: sl ? 'Za večje ponudnike in proizvajalce oken.' : 'For larger suppliers and window manufacturers.',
       items: sl
-        ? ['15 uporabnikov', 'Vse iz paketa Professional', 'Napredna uporabniška dovoljenja', 'Napredna poročila', 'Izvoz podatkov', 'Prednostna podpora']
-        : ['15 users', 'Everything in Professional', 'Advanced user permissions', 'Advanced reports', 'Data export', 'Priority support'] },
+        ? ['15 uporabnikov', 'Vse iz paketa Professional', 'Napredne uporabniške pravice', 'Pomoč pri vzpostavitvi', 'Prednostna podpora']
+        : ['15 users', 'Everything in Professional', 'Advanced user permissions', 'Help with the set-up', 'Priority support'] },
   ]
 
   // a number means "from this plan up" (1 Starter, 2 Professional, 3 Business); text is shown as is per plan
+  const money0 = (n: number) => n.toLocaleString(sl ? 'de-DE' : 'en-GB') + ' €'
   const groups: [string, [string, number | [string, string, string]][]][] = [
-    [sl ? 'Splošno' : 'General', [
+    [sl ? 'Cena' : 'Price', [
+      [sl ? 'Mesečno plačilo' : 'Billed monthly', plans.map(p => money0(p.month)) as [string, string, string]],
+      [sl ? 'Letno plačilo, na mesec' : 'Billed yearly, per month', plans.map(p => money0(p.year)) as [string, string, string]],
+      [sl ? 'Letna naročnina' : 'A year', plans.map(p => money0(p.year * 12)) as [string, string, string]],
+    ]],
+    [sl ? 'Obseg uporabe' : 'What it covers', [
       [sl ? 'Število uporabnikov' : 'Users', ['1', '5', '15']],
-      [sl ? 'Število ponudb' : 'Quotes', sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']],
+      [sl ? 'Število strank' : 'Customers', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
+      [sl ? 'Število izdelkov' : 'Products', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
+      [sl ? 'Število ponudb' : 'Quotes', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
+      [sl ? 'Obiski konfiguratorja' : 'Configurator visits', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
     ]],
     [sl ? 'Spletni konfigurator' : 'Online configurator', [
-      [sl ? 'Konfiguracija izdelkov' : 'Product configuration', 1],
-      [sl ? 'Prikaz informativnih cen' : 'Indicative prices', 1],
-      [sl ? 'Samodejna priprava ponudb' : 'Automatic quotes', 1],
-      [sl ? 'Prenos ponudbe v PDF' : 'Quote as PDF', 1],
-      [sl ? 'Lasten logotip in barve' : 'Your own logo and colours', 1],
-      [sl ? 'Odstranitev oznake Fenestio' : 'Remove the Fenestio label', 2],
+      [sl ? 'Konfigurator oken, vrat in senčil' : 'Configurator for windows, doors and blinds', 1],
+      [sl ? 'Objava prek povezave na vaši spletni strani' : 'Published as a link on your website', 1],
+      [sl ? 'Izbira izdelkov, ki jih ponujate' : 'You choose the products you offer', 1],
+      [sl ? 'Izbira izvedb in načinov odpiranja' : 'You choose the designs and opening types', 1],
+      [sl ? 'Omejitve dimenzij izdelkov' : 'Size limits per product', 1],
+      [sl ? 'Samodejni izračun cen' : 'Prices worked out automatically', 1],
+      [sl ? 'Oddaja povpraševanja' : 'Enquiries', 1],
+      [sl ? 'Takojšnja informativna ponudba' : 'An instant indicative quote', 1],
+      [sl ? 'Lastno uvodno besedilo' : 'Your own introduction text', 1],
+      [sl ? 'Lasten logotip v konfiguratorju' : 'Your logo in the configurator', 2],
+      [sl ? 'Lastne barve in pisava' : 'Your own colours and typeface', 2],
+      [sl ? 'Konfigurator v slovenščini in angleščini' : 'The configurator in two languages', 2],
     ]],
-    [sl ? 'Ponudbe in stranke' : 'Quotes and customers', [
-      [sl ? 'Ročna priprava ponudb' : 'Manual quotes', 1],
+    [sl ? 'Upravljanje ponudb' : 'Quotes', [
+      [sl ? 'Ročna priprava ponudb' : 'Quotes made by hand', 1],
+      [sl ? 'Samodejne ponudbe iz povpraševanj' : 'Quotes made from enquiries', 1],
       [sl ? 'Urejanje ponudb' : 'Editing quotes', 1],
+      [sl ? 'Postavke po meri' : 'Lines of your own', 1],
+      [sl ? 'Popusti in doplačila' : 'Discounts and surcharges', 1],
       [sl ? 'Spremljanje statusov' : 'Status tracking', 1],
-      [sl ? 'Upravljanje strank' : 'Customer management', 1],
-      [sl ? 'Zgodovina sprememb' : 'Change history', 2],
+      [sl ? 'Zgodovina sprememb ponudbe' : 'The history of a quote', 1],
+      [sl ? 'Ponudbe v PDF' : 'Quotes as PDF', 1],
+      [sl ? 'Lasten logotip na ponudbah' : 'Your logo on the quotes', 1],
+      [sl ? 'Lastni pogoji poslovanja' : 'Your own terms on the quotes', 1],
+      [sl ? 'Ponudbe v slovenščini in angleščini' : 'Quotes in two languages', 2],
+    ]],
+    [sl ? 'Stranke' : 'Customers', [
+      [sl ? 'Evidenca strank' : 'A record of every customer', 1],
+      [sl ? 'Kontaktni podatki in naslovi' : 'Contacts and addresses', 1],
+      [sl ? 'Pregled povpraševanj' : 'Enquiries in one place', 1],
+      [sl ? 'Zgodovina ponudb stranke' : 'Every quote of a customer', 1],
+      [sl ? 'Zapiski o strankah' : 'Notes on a customer', 1],
+      [sl ? 'Dodeljevanje ponudb prodajalcem' : 'Quotes assigned to a salesperson', 2],
     ]],
     [sl ? 'Ceniki in kalkulacije' : 'Price lists and calculations', [
-      [sl ? 'Upravljanje nabavnih cen' : 'Purchase prices', 1],
+      [sl ? 'Nabavne cene materialov' : 'Purchase prices of the materials', 1],
       [sl ? 'Prodajne marže' : 'Selling margins', 1],
-      [sl ? 'Avtomatizirane kalkulacije' : 'Automated calculations', 1],
-      [sl ? 'Popusti in doplačila' : 'Discounts and surcharges', 1],
+      [sl ? 'Ceniki profilov' : 'Profile prices', 1],
+      [sl ? 'Ceniki stekel' : 'Glass prices', 1],
+      [sl ? 'Ceniki okovja in kljuk' : 'Hardware and handle prices', 1],
+      [sl ? 'Ceniki senčil' : 'Blind and shutter prices', 1],
+      [sl ? 'Ceniki dodatkov in polic' : 'Prices of sills and extras', 1],
+      [sl ? 'Ceniki storitev in montaže' : 'Prices of services and installation', 1],
+      [sl ? 'Avtomatizirane kalkulacije' : 'Calculations run on their own', 1],
     ]],
-    [sl ? 'Analitika in poročila' : 'Analytics and reports', [
-      [sl ? 'Osnovni pregled prodaje' : 'Sales overview', 1],
-      [sl ? 'Napredna prodajna analitika' : 'Advanced sales analytics', 2],
-      [sl ? 'Napredna poročila' : 'Advanced reports', 3],
-      [sl ? 'Izvoz podatkov' : 'Data export', 3],
+    [sl ? 'Analitika' : 'Analytics', [
+      [sl ? 'Število in vrednost ponudb' : 'How many quotes and what they are worth', 1],
+      [sl ? 'Realizirana prodaja' : 'What was actually sold', 1],
+      [sl ? 'Uspešnost ponudb' : 'Win rate', 1],
+      [sl ? 'Analitika po skupinah izdelkov' : 'Value by product group', 2],
+      [sl ? 'Analitika prodajnih kanalov' : 'Sales channels', 2],
+      [sl ? 'Analitika spletnega konfiguratorja' : 'Where the quotes come from', 2],
     ]],
-    [sl ? 'Uporabniki in podpora' : 'Users and support', [
-      [sl ? 'Uporabniška dovoljenja' : 'User permissions', 2],
-      [sl ? 'Napredna uporabniška dovoljenja' : 'Advanced user permissions', 3],
+    [sl ? 'Administracija' : 'Administration', [
+      [sl ? 'Nastavitve podjetja' : 'Company settings', 1],
+      [sl ? 'Uporabniške vloge' : 'User roles', 2],
+      [sl ? 'Napredne uporabniške pravice' : 'Advanced user permissions', 3],
+    ]],
+    [sl ? 'Podpora in vzdrževanje' : 'Support', [
+      [sl ? 'Brezplačne posodobitve' : 'Updates at no extra cost', 1],
       [sl ? 'Podpora po e-pošti' : 'Email support', 1],
+      [sl ? 'Pomoč pri vzpostavitvi' : 'Help with the set-up', 1],
       [sl ? 'Prednostna podpora' : 'Priority support', 3],
     ]],
   ]
@@ -91,12 +134,12 @@ export default function PricingPage() {
     { q: sl ? 'Ali so cene navedene z DDV?' : 'Do the prices include VAT?',
       a: sl ? 'Ne. Vse cene so navedene brez DDV, ki se obračuna v skladu z veljavno zakonodajo.' : 'No. All prices exclude VAT, which is charged in line with applicable law.' },
     { q: sl ? 'Kaj pridobim z letnim plačilom?' : 'What do I get by paying yearly?',
-      a: sl ? 'Pri letnem plačilu plačate deset mesecev, dva meseca pa dobite brezplačno.' : 'With yearly billing you pay for ten months and get two months free.' },
+      a: sl ? 'Pri letnem plačilu je cena do 20 % nižja kot pri mesečnem: naročnino poravnate enkrat za celo leto.' : 'Yearly billing is up to 20% cheaper than monthly: you pay once for the whole year.' },
     { q: sl ? 'Ali lahko naročnino kadar koli prekličem?' : 'Can I cancel my subscription at any time?',
       a: sl ? 'Da. Naročnino lahko prekličete brez dolgoročne vezave in platformo uporabljate do izteka plačanega naročniškega obdobja.' : 'Yes. There is no long-term commitment: you can cancel and keep using the platform until the end of the paid period.' },
   ]
 
-  const monthly = (p: number) => billing === 'year' ? Math.round(p * 10 / 12) : p
+  const monthly = (p: { month: number; year: number }) => billing === 'year' ? p.year : p.month
 
   return (
     <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
@@ -117,7 +160,7 @@ export default function PricingPage() {
               {sl ? 'Izberite paket za svoje podjetje' : 'Choose the plan for your company'}
             </h1>
             <p className="mx-auto mt-7 max-w-[46ch] text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5]" style={{ fontWeight: 450 }}>
-              {sl ? 'Vse, kar potrebujete za digitalizacijo prodaje oken. Preizkusite Fenestio 14 dni brezplačno.' : 'Everything you need to digitise your window sales. Try Fenestio free for 14 days.'}
+              {sl ? '14 dni brezplačnega preizkusa. Brez kreditne kartice. Brez stroškov vzpostavitve.' : '14 days free. No credit card. No set-up fee.'}
             </p>
             <div className="mt-10 inline-flex p-1.5 rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.72)', boxShadow: 'inset 0 0 0 1px rgba(127,176,239,0.55)' }}>
               {([['month', sl ? 'Mesečno plačilo' : 'Monthly'], ['year', sl ? 'Letno plačilo' : 'Yearly']] as const).map(([k, label]) => (
@@ -125,11 +168,11 @@ export default function PricingPage() {
                   className="h-11 px-4 sm:px-6 rounded-full text-[14px] sm:text-[16px] font-medium whitespace-nowrap transition-colors inline-flex items-center gap-2"
                   style={billing === k ? { backgroundColor: '#ffffff', color: INK, boxShadow: SHADOW } : { color: INK }}>
                   {label}
-                  {k === 'year' && <span className="hidden sm:inline text-[12.5px] px-2.5 py-0.5 rounded-full" style={{ backgroundColor: '#e7f6ed', color: GREEN_TEXT }}>{sl ? '2 meseca brezplačno' : '2 months free'}</span>}
+                  {k === 'year' && <span className="hidden sm:inline text-[12.5px] px-2.5 py-0.5 rounded-full" style={{ backgroundColor: '#e7f6ed', color: GREEN_TEXT }}>{sl ? 'Prihranite do 20 %' : 'Save up to 20%'}</span>}
                 </button>
               ))}
             </div>
-            <p className="sm:hidden mt-3 text-[14px] font-medium" style={{ color: GREEN_TEXT }}>{sl ? 'Letno plačilo: 2 meseca brezplačno' : 'Yearly: 2 months free'}</p>
+            <p className="sm:hidden mt-3 text-[14px] font-medium" style={{ color: GREEN_TEXT }}>{sl ? 'Z letnim plačilom prihranite do 20 %' : 'Yearly billing saves up to 20%'}</p>
           </Reveal>
         </section>
 
@@ -138,7 +181,7 @@ export default function PricingPage() {
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3 lg:gap-6 max-w-[1280px] mx-auto items-stretch">
             {plans.map((p, i) => {
               const top = i === 1
-              const price = monthly(p.price)
+              const price = monthly(p)
               return (
                 <Reveal key={p.name} delay={i * 90} className="h-full min-w-0">
                   <div className="h-full rounded-[28px] p-6 sm:p-10 flex flex-col" style={{ backgroundColor: '#ffffff', boxShadow: top ? `inset 0 0 0 1.5px ${INK}, ${SHADOW}` : SHADOW }}>
@@ -153,7 +196,7 @@ export default function PricingPage() {
                       <span className="text-[17px]">/ {sl ? 'mesec' : 'month'}</span>
                     </p>
                     <p className="mt-3 h-5 text-[15px]" style={{ color: MUTED }}>
-                      {billing === 'year' ? (sl ? `Letno plačilo, ${price * 12} € na leto` : `Billed yearly, €${price * 12} a year`) : (sl ? 'Mesečno plačilo' : 'Billed monthly')}
+                      {billing === 'year' ? (sl ? `${(price * 12).toLocaleString('de-DE')} € obračunano letno` : `€${(price * 12).toLocaleString('en-GB')} billed yearly`) : (sl ? `Mesečno plačilo, brez vezave` : 'Billed monthly, no commitment')}
                     </p>
                     <Link to="/register" className="mt-8 w-full inline-flex h-12 items-center justify-center gap-2 rounded-lg text-[16px] font-medium transition-[opacity,transform] hover:opacity-90 active:scale-[0.99]"
                       style={top ? { backgroundColor: INK, color: '#ffffff' } : { backgroundColor: PANEL, color: INK }}>
@@ -198,7 +241,7 @@ export default function PricingPage() {
                     {plans.map((p, i) => (
                       <th key={p.name} className="py-6 px-4 text-center align-bottom" style={{ borderBottom: `1px solid ${HAIR}` }}>
                         <span className="block text-[20px] font-medium tracking-[-0.01em]">{p.name}</span>
-                        <span className="block mt-1 text-[14.5px] font-normal tabular-nums" style={{ color: MUTED }}>{monthly(p.price)} € / {sl ? 'mesec' : 'month'}</span>
+                        <span className="block mt-1 text-[14.5px] font-normal tabular-nums" style={{ color: MUTED }}>{monthly(p)} € / {sl ? 'mesec' : 'month'}</span>
                         {i === 1 && <span className="mx-auto mt-2 block h-[3px] w-10 rounded-full" style={{ backgroundColor: '#7fb0ef' }} />}
                       </th>
                     ))}
