@@ -64,7 +64,7 @@ export default function SuperAdminDashboardPage() {
     Object.keys(PLANS).map((p, i) => ({
       name: PLANS[p]?.label ?? p,
       value: Math.round(rows.filter(c => (c.plan ?? 'trial') === p && (!only || only(c))).reduce((a, c) => a + f(c), 0)),
-      fill: CHART[i % CHART.length],
+      fill: PIE[i % PIE.length],
     }))
 
   const attention = companies
@@ -143,13 +143,13 @@ export default function SuperAdminDashboardPage() {
                 slices={planSlices(() => 1)} />
               <PiePanel title="Status konfiguratorja po podjetjih" total={rows.length} unit="podjetij"
                 slices={[
-                  { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: CHART[2] },
-                  { name: 'Ni objavljen', value: rows.filter(c => !c.published).length, fill: CHART[3] },
+                  { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: PIE[1] },
+                  { name: 'Ni objavljen', value: rows.filter(c => !c.published).length, fill: PIE[3] },
                 ]} />
               <PiePanel title="Število ponudb glede na izvor" total={sum(c => c.quotes)} unit="ponudb"
                 slices={[
-                  { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: CHART[0] },
-                  { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: CHART[1] },
+                  { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: PIE[1] },
+                  { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: PIE[3] },
                 ]} />
             </div>
 
@@ -162,7 +162,7 @@ export default function SuperAdminDashboardPage() {
                 slices={Object.keys(PLAN_STATUS).map((st, i) => ({
                   name: PLAN_STATUS[st]?.label ?? st,
                   value: rows.filter(c => c.plan_status === st).length,
-                  fill: CHART[i % CHART.length],
+                  fill: PIE[i % PIE.length],
                 }))} />
             </div>
 
@@ -321,6 +321,8 @@ function monthsBack(n: number) {
 
 /** blue and green only, as everywhere else in the app */
 const CHART = ['#3b82f6', '#bfdbfe', '#00d17e', '#bbf7d0']
+/** the pies are one colour in four strengths, so a slice is read by how dark it is */
+const PIE = ['#1e40af', '#3b82f6', '#93c5fd', '#dbeafe']
 const MONTHS_SL = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
 const monthLabel = (m: string) => {
   const [y, mm] = m.split('-')
