@@ -1,3 +1,4 @@
+import BetaBar from './components/ui/BetaBar'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './hooks/useAuth'
@@ -51,6 +52,7 @@ export default function Root() {
         <AuthProvider>
           <LanguageProvider>
           <Toaster />
+          <BetaBar />
           <Routes>
             {/* Public */}
             <Route path="/"                 element={<LandingPage />} />
