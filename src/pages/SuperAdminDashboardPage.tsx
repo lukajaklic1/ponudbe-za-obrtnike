@@ -135,7 +135,7 @@ export default function SuperAdminDashboardPage() {
               <MonthChart title="Število podjetij" rows={over.months} field="companies" tone="blue" />
               <MonthChart title="Število uporabnikov" rows={over.months} field="users" tone="green" />
               <MonthChart title="Število ponudb" rows={over.months} field="quotes" tone="blue" />
-              <MonthChart title="Vrednost ponudb" rows={over.months} field="value" tone="green" money />
+              <MonthChart title="Skupna vrednost ponudb" rows={over.months} field="value" tone="green" money />
             </div>
 
             {/* what they pay for, whether their configurator is up, and where the quotes come from */}
