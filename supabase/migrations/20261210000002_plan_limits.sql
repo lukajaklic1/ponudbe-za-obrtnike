@@ -27,7 +27,7 @@ STABLE
 SET search_path = public
 AS $$
   SELECT COALESCE(c.quota_quotes, CASE c.plan
-           WHEN 'basic' THEN 20 WHEN 'pro' THEN 100 WHEN 'enterprise' THEN 300 ELSE 100 END)
+           WHEN 'basic' THEN 30 WHEN 'pro' THEN 100 WHEN 'enterprise' THEN 300 ELSE 100 END)
     FROM companies c WHERE c.id = p_company;
 $$;
 

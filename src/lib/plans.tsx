@@ -7,7 +7,7 @@
  */
 export const PLANS: Record<string, { label: string; hint: string }> = {
   trial:      { label: 'Preizkus',    hint: '14 dni brezplačno' },
-  basic:      { label: 'Starter',     hint: '1 uporabnik · 20 ponudb na mesec' },
+  basic:      { label: 'Starter',     hint: '1 uporabnik · 30 ponudb na mesec' },
   pro:        { label: 'Professional', hint: '5 uporabnikov · 100 ponudb na mesec' },
   enterprise: { label: 'Business',    hint: '15 uporabnikov · 300 ponudb na mesec' },
 }
@@ -22,7 +22,7 @@ export const PLANS: Record<string, { label: string; hint: string }> = {
  *   · the quotes that arrive over the allowance come in locked — they are kept and counted, but they
  *     open only after an upgrade or when the next month starts.
  */
-export const QUOTES_A_MONTH: Record<string, number> = { trial: 100, basic: 20, pro: 100, enterprise: 300 }
+export const QUOTES_A_MONTH: Record<string, number> = { trial: 100, basic: 30, pro: 100, enterprise: 300 }
 export const quotaOf = (plan: string | null | undefined) => QUOTES_A_MONTH[plan ?? 'trial'] ?? QUOTES_A_MONTH.trial
 
 /** How many people may work in a company. Same keys, same mapping as the quotes. */

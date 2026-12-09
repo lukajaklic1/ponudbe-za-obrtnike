@@ -25,8 +25,8 @@ export default function PricingPage() {
     { name: 'Starter', month: 59, year: 49,
       who: sl ? 'Za samostojne ponudnike oken.' : 'For one-person window suppliers.',
       items: sl
-        ? ['20 ponudb na mesec', '1 uporabnik', 'Spletni konfigurator', 'Upravljanje ponudb', 'Upravljanje strank', 'Ceniki in kalkulacije', 'Ponudbe v PDF', 'Osnovna analitika']
-        : ['20 quotes a month', '1 user', 'Online configurator', 'Quote management', 'Customer management', 'Price lists and calculations', 'Quotes as PDF', 'Basic analytics'] },
+        ? ['30 ponudb na mesec', '1 uporabnik', 'Spletni konfigurator', 'Upravljanje ponudb', 'Upravljanje strank', 'Ceniki in kalkulacije', 'Ponudbe v PDF', 'Osnovna analitika']
+        : ['30 quotes a month', '1 user', 'Online configurator', 'Quote management', 'Customer management', 'Price lists and calculations', 'Quotes as PDF', 'Basic analytics'] },
     { name: 'Professional', month: 149, year: 119,
       who: sl ? 'Za manjše in rastoče prodajne ekipe.' : 'For small and growing sales teams.',
       items: sl
@@ -45,7 +45,7 @@ export default function PricingPage() {
       [sl ? 'Število uporabnikov' : 'Users', ['1', '5', '15']],
       [sl ? 'Število strank' : 'Customers', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
       [sl ? 'Število izdelkov' : 'Products', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
-      [sl ? 'Število ponudb na mesec' : 'Quotes a month', ['20', '100', '300']],
+      [sl ? 'Število ponudb na mesec' : 'Quotes a month', ['30', '100', '300']],
       [sl ? 'Obiski konfiguratorja' : 'Configurator visits', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
     ]],
     [sl ? 'Spletni konfigurator' : 'Online configurator', [
