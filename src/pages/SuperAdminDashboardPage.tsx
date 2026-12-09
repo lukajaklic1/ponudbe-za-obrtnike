@@ -159,8 +159,6 @@ export default function SuperAdminDashboardPage() {
               <PiePanel title="Mesečni prihodek po paketih" unit="na mesec" fmt={money}
                 total={money(rows.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0))}
                 slices={planSlices(monthlyPrice, c => c.plan_status === 'active')} />
-              <PiePanel title="Uporabniki po paketih" unit="uporabnikov" total={sum(c => c.users)}
-                slices={planSlices(c => c.users)} />
               <PiePanel title="Podjetja po stanju naročnine" unit="podjetij" total={rows.length}
                 slices={Object.keys(PLAN_STATUS).map((st, i) => ({
                   name: PLAN_STATUS[st]?.label ?? st,
@@ -216,19 +214,6 @@ export default function SuperAdminDashboardPage() {
                 ))}
               </div>
             </section>}
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <Chart title="Podjetja" rows={over.months} pick={m => m.companies} cumulative color="#266df0" fill="#e5eeff" />
-              <Chart title="Uporabniki" rows={over.months} pick={m => m.users} cumulative color="#16a34a" fill="#dbfce7" />
-              <Chart title="Ponudbe na mesec" rows={over.months} pick={m => m.quotes} color="#266df0" fill="#e5eeff" />
-            </div>
-
-            {bill && bill.months.some(m => m.invoiced > 0 || m.paid > 0) && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <Chart title="Izdano po mesecih" rows={bill.months} pick={m => Number(m.invoiced)} color="#266df0" fill="#e5eeff" format={money} />
-                <Chart title="Plačano po mesecih" rows={bill.months} pick={m => Number(m.paid)} color="#16a34a" fill="#dbfce7" format={money} />
-              </div>
-            )}
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
               {overdue.length > 0 && (
@@ -326,49 +311,6 @@ function Empty({ text }: { text: string }) {
   )
 }
 
-/** Twelve months in one small picture: a running total for what grows, a monthly count for what repeats. */
-function Chart<T extends { month: string }>({ title, rows, pick, color, fill, cumulative = false, format }: {
-  title: string; rows: T[]
-  pick: (m: T) => number
-  color: string; fill: string; cumulative?: boolean
-  format?: (v: number) => string
-}) {
-  let run = 0
-  const data = rows.map(m => { const v = pick(m); run += v; return { month: m.month, value: cumulative ? run : v } })
-  const last = data[data.length - 1]?.value ?? 0
-  const W = 320, H = 110, PX = 6, PY = 12
-  const max = Math.max(...data.map(d => d.value), 1)
-  const pts = data.map((d, i) => ({
-    x: PX + (i / Math.max(data.length - 1, 1)) * (W - PX * 2),
-    y: PY + (1 - d.value / max) * (H - PY * 2),
-    ...d,
-  }))
-  const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-  const area = pts.length ? `${line} L${pts[pts.length - 1].x.toFixed(1)},${H} L${pts[0].x.toFixed(1)},${H} Z` : ''
-  const label = (ym: string) => { const [y, m] = ym.split('-'); return `${SL_MONTHS[parseInt(m) - 1]} ${y.slice(2)}` }
-  return (
-    <div className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-gray-900">{title}</span>
-        <span className="text-lg font-semibold tabular-nums" style={{ color }}>{format ? format(last) : last}</span>
-      </div>
-      {data.length === 0 ? <div className="h-[110px] flex items-center justify-center text-sm text-[#6b6b6b]">Ni podatkov</div> : (
-        <>
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" preserveAspectRatio="none" style={{ height: 100 }}>
-            <path d={area} fill={fill} />
-            <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.5" fill={color} />)}
-          </svg>
-          <div className="flex justify-between mt-2 text-xs text-[#6b6b6b]">
-            <span>{label(data[0].month)}</span><span>{label(data[data.length - 1].month)}</span>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-const SL_MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
 
 /** the first day of the month n months ago, as the database wants it */
 function monthsBack(n: number) {
