@@ -431,7 +431,11 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
   const askRemove = (name: string, run: () => void, msg?: string) => setPendingRemove({ name, run, msg })
   const [openColors, setOpenColors] = useState<Record<string, boolean>>({})
   const [folds, setFolds] = useState<Record<string, boolean>>({})
-  const toggleFold = (k: string) => setFolds(f => ({ ...f, [k]: !f[k] }))
+  const toggleFold = (k: string) => setFolds(f => {
+    // opening a step shows everything inside it: the materials come back expanded, with their profiles listed
+    if (!f[k]) setOpenMat({})
+    return { ...f, [k]: !f[k] }
+  })
   const [removed, setRemoved] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -955,7 +959,8 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
 
         {loading ? <div className="text-sm text-gray-400">…</div> : <div className="space-y-6">
           {/* 1. shapes */}
-          <Step n={1} title={T.s1} hint={T.s1hint}>
+          <Step n={1} title={T.s1} hint={T.s1hint}
+            preview={offeredGroups.map(g => <Chip key={g}>{groupLabel(g)}</Chip>)}>
             {/* product categories, like the start page of a window shop */}
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               {([
@@ -1232,7 +1237,11 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
           </Step>}
 
           {/* 2. materials */}
-          <Step n={3} title={T.s2} hint={T.s2hint}>
+          <Step n={3} title={T.s2} hint={T.s2hint}
+            preview={MATERIALS.filter(m => matOn[m]).map(m => (
+              <Chip key={m}><ProfileSection material={m} size={16} />{L.materials[m]}
+                <span className="text-[#9a9a9a]">{profiles.filter(p => p.material === m).length}</span></Chip>
+            ))}>
             <div className="space-y-2">
               {MATERIALS.map(m => {
                 const on = !!matOn[m]
@@ -1454,7 +1463,11 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
 
           {/* 3. hardware, glass, labour, margin */}
           {/* 4. colours of the profiles, per material */}
-          <Step n={4} title={T.s4} hint={T.s4hint}>
+          <Step n={4} title={T.s4} hint={T.s4hint}
+            preview={MATERIALS.filter(m => matOn[m]).flatMap(m => (pricing.colors?.[m] ?? []).slice(0, 8).map(c => {
+              const spec = parseColor(c.look)
+              return spec ? <ColorSwatch key={m + c.id} spec={spec} size={20} rounded={6} /> : null
+            })).filter(Boolean)}>
             <div className="space-y-2">
               {MATERIALS.filter(m => matOn[m]).map(m => {
                 const list = pricing.colors?.[m] ?? []
@@ -1562,7 +1575,8 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
           </Step>
 
           {/* 6. glass packages: purchase price per m² of glass, the first one is the base glass */}
-          <Step n={6} title={T.glassTitle} hint={T.glassHint}>
+          <Step n={6} title={T.glassTitle} hint={T.glassHint}
+            preview={(pricing.glass ?? []).map(g => <Chip key={g.id}><GlassIcon layers={g.layers ?? 2} size={16} />{g.name}</Chip>)}>
             {(() => {
               const list = pricing.glass ?? []
               const setList = (next: GlassType[]) => { setPricing(x => ({ ...x, glass: next })); touch() }
@@ -1654,7 +1668,8 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
           </Step>
 
           {/* 7. handles: purchase price per handle, one per sash that opens with a handle */}
-          <Step n={7} title={T.handleTitle} hint={T.handleHint}>
+          <Step n={7} title={T.handleTitle} hint={T.handleHint}
+            preview={(pricing.handles ?? []).map(h => <Chip key={h.id}>{h.name}</Chip>)}>
             {(() => {
               const list = pricing.handles ?? []
               const setList = (next: HandleType[]) => { setPricing(x => ({ ...x, handles: next })); touch() }
@@ -1711,7 +1726,8 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
           </Step>
 
           {/* 8. window sills: inside and outside, purchase price per metre of the window width */}
-          <Step n={8} title={T.sillTitle} hint={T.sillHint}>
+          <Step n={8} title={T.sillTitle} hint={T.sillHint}
+            preview={(pricing.sills ?? []).map(s => <Chip key={s.id}>{s.name}</Chip>)}>
             {(() => {
               const all = pricing.sills ?? []
               const setAll = (next: SillType[]) => { setPricing(x => ({ ...x, sills: next })); touch() }
@@ -2199,7 +2215,7 @@ function SelBadge() {
   return <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#101112] text-white flex items-center justify-center shadow-sm"><Check className="w-3 h-3" strokeWidth={3} /></span>
 }
 
-function Step({ n, title, hint, children }: { n: number; title: string; hint: string; children: React.ReactNode }) {
+function Step({ n, title, hint, preview, children }: { n: number; title: string; hint: string; preview?: React.ReactNode; children: React.ReactNode }) {
   const shown = useContext(StepsShown)
   if (shown && !shown.includes(Math.min(n, 15))) return null
   // in the guided set-up with one topic per step the page heading already says what to do; the card keeps the text
@@ -2221,14 +2237,23 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint: st
       {children}
     </section>
   )
-  return <CollapsibleStep n={n} title={title} hint={hint}>{children}</CollapsibleStep>
+  return <CollapsibleStep n={n} title={title} hint={hint} preview={preview}>{children}</CollapsibleStep>
 }
 
 /**
  * On the whole page the fourteen sections would drop hundreds of fields on the user at once, so each one
  * starts closed: the card shows its number, title and what it covers, and opens on "Uredi".
  */
-function CollapsibleStep({ n, title, hint, children }: { n: number; title: string; hint: string; children: React.ReactNode }) {
+/** one small piece of what a step holds, shown on the closed card */
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2 py-[3px] rounded-lg border border-[#e4e4e7] bg-white text-xs font-medium text-[#52525b] whitespace-nowrap">
+      {children}
+    </span>
+  )
+}
+
+function CollapsibleStep({ n, title, hint, preview, children }: { n: number; title: string; hint: string; preview?: React.ReactNode; children: React.ReactNode }) {
   const { lang } = useLanguage()
   const sl = lang === 'sl'
   const [open, setOpen] = useState(false)
@@ -2240,6 +2265,8 @@ function CollapsibleStep({ n, title, hint, children }: { n: number; title: strin
         <div className="flex-1 min-w-0">
           <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
           <p className="text-xs font-medium text-[#6b6b6b] mt-1 max-w-3xl">{hint}</p>
+          {/* closed, the card still shows what is set up inside it: the colours, the profiles, the glass */}
+          {!open && preview && <div className="mt-3 flex flex-wrap items-center gap-1.5">{preview}</div>}
         </div>
         <span className={cn('shrink-0 inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border text-sm font-medium transition-colors',
           open ? 'border-[#101112] bg-[#101112] text-white' : 'border-gray-300 bg-white text-gray-900 hover:border-gray-400')}>

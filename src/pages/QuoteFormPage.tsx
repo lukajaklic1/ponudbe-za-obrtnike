@@ -1137,7 +1137,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                   </div>
                   {/* the calculation is a wide table (sizes, quantities, prices): it spans the drawing column too, so its lines do not wrap */}
                   {calcs[l.key] && <details open className="mt-1 group md:col-span-2">
-                    <summary className="cursor-pointer select-none text-xs font-medium text-[#6b6b6b] hover:text-gray-900 mb-2 list-none flex items-center gap-1.5"><ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />{sl ? 'Kalkulacija pozicije' : 'Position calculation'}</summary>
+                    <summary className="cursor-pointer select-none w-fit px-2.5 py-1.5 rounded-lg border border-[#e4e4e7] bg-white text-xs font-medium text-[#5e5e5e] hover:text-gray-900 hover:bg-[#fafafa] transition-colors mb-2 list-none flex items-center gap-1.5"><ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />{sl ? 'Kalkulacija pozicije' : 'Position calculation'}</summary>
                     <WindowCalcTable calc={calcs[l.key]!} lang={sl ? 'sl' : 'en'} saved={l.unit_price != null ? l.unit_price + subsOf(l).reduce((a, x) => a + (x.unit_price ?? 0), 0) : null} />
                   </details>}
                 </div>

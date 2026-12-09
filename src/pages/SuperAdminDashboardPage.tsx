@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { Building2, Users, FileText, Activity, TrendingUp, ArrowRight, Receipt } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-import type { AdminCompany, Overview, Billing, Invoice, MonthRow } from '../lib/superAdmin'
-import { PERIODS, num, money, delta, invoiceState, monthlyPrice, dateWindow, inWindow } from '../lib/superAdmin'
+import type { AdminCompany, Overview, Invoice, MonthRow } from '../lib/superAdmin'
+import { PERIODS, num, money, invoiceState, monthlyPrice, dateWindow, inWindow } from '../lib/superAdmin'
 import { byPlanPerMonth } from '../lib/superAdmin'
 import { ComboFilter } from '../components/ui/ComboFilter'
 import { DateRangeFilter } from '../components/ui/DateRangeFilter'
@@ -19,7 +19,6 @@ export default function SuperAdminDashboardPage() {
   })
   const [over, setOver] = useState<Overview | null>(null)
   const [companies, setCompanies] = useState<AdminCompany[]>([])
-  const [bill, setBill] = useState<Billing | null>(null)
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -29,11 +28,10 @@ export default function SuperAdminDashboardPage() {
     Promise.all([
       supabase.rpc('get_platform_overview', { p_days: days }),
       supabase.rpc('get_platform_companies'),
-      supabase.rpc('get_billing_overview', { p_days: days }),
       supabase.rpc('get_platform_invoices'),
       // the value of the quotes month by month: the overview counts them, so the sum is made here
       supabase.from('quotes').select('created_at, total_net').gte('created_at', monthsBack(11)).limit(20000),
-    ]).then(([o, c, b, i, q]) => {
+    ]).then(([o, c, i, q]) => {
       if (!alive) return
       const byMonth: Record<string, number> = {}
       for (const r of (q.data as { created_at: string; total_net: number | null }[]) ?? []) {
@@ -43,7 +41,6 @@ export default function SuperAdminDashboardPage() {
       const ov = (o.data as Overview) ?? null
       setOver(ov ? { ...ov, months: (ov.months ?? []).map(m => ({ ...m, value: m.value ?? byMonth[m.month] ?? 0 })) } : null)
       setCompanies((c.data as AdminCompany[]) ?? [])
-      setBill((b.data as Billing) ?? null)
       setInvoices((i.data as Invoice[]) ?? [])
       setLoading(false)
     })
@@ -70,12 +67,6 @@ export default function SuperAdminDashboardPage() {
         : c.plan_status === state))
     && (!work || (work === 'yes' ? c.quotes_month > 0 : c.quotes_month === 0)))
   const sum = (f: (c: AdminCompany) => number) => rows.reduce((a, c) => a + f(c), 0)
-  const planSlices = (f: (c: AdminCompany) => number, only?: (c: AdminCompany) => boolean, palette: string[] = PIE) =>
-    Object.keys(PLANS).map((p, i) => ({
-      name: PLANS[p]?.label ?? p,
-      value: Math.round(rows.filter(c => (c.plan ?? 'trial') === p && (!only || only(c))).reduce((a, c) => a + f(c), 0)),
-      fill: palette[i % palette.length],
-    }))
 
   // unpaid and past its date: the one list that costs money to ignore
   const overdue = invoices.filter(i => invoiceState(i) === 'overdue')
@@ -184,61 +175,6 @@ export default function SuperAdminDashboardPage() {
                   { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: PIE[2] },
                 ]} />
             </div>
-
-            {/* what the companies are worth and who carries the users */}
-            <div className="grid gap-5 lg:grid-cols-3">
-              <PiePanel title="Mesečni prihodek po paketih" unit="na mesec" fmt={money}
-                total={money(rows.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0))}
-                slices={planSlices(monthlyPrice, c => c.plan_status === 'active', PIE_GREEN)} />
-            </div>
-
-            {bill && (bill.months ?? []).some(m => m.invoiced > 0 || m.paid > 0) && (
-              <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
-                <h2 className="text-sm font-semibold text-gray-900">Izdano in plačano po mesecih</h2>
-                <div className="mt-4"><ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={bill.months} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barGap={4} barCategoryGap="28%">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
-                    <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
-                    <YAxis width={64} tickFormatter={moneyShort} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
-                    <Tooltip cursor={{ fill: '#f4f4f5' }} labelFormatter={l => monthLabel(String(l))} formatter={((v: unknown) => money(Number(v))) as never}
-                      contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
-                    <Bar isAnimationActive={false} dataKey="invoiced" name="Izdano" fill={CHART[1]} radius={[6, 6, 0, 0]} maxBarSize={40} />
-                    <Bar isAnimationActive={false} dataKey="paid" name="Plačano" fill={CHART[2]} radius={[6, 6, 0, 0]} maxBarSize={40} />
-                  </BarChart>
-                </ResponsiveContainer></div>
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-                  <span className="inline-flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: CHART[1] }} /><span className="text-[#5e5e5e]">Izdano</span></span>
-                  <span className="inline-flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: CHART[2] }} /><span className="text-[#5e5e5e]">Plačano</span></span>
-                  <span className="ml-auto text-[#6b6b6b]">Plačano skupaj: <span className="font-medium text-gray-900">{money(bill.paid_total)}</span></span>
-                </div>
-              </section>
-            )}
-
-            {bill && <section>
-              <div className="flex items-center gap-2 mb-2.5">
-                <Receipt className="w-4 h-4 text-[#5e5e5e]" />
-                <h2 className="text-sm font-semibold text-gray-900">Prihodki</h2>
-                <Link to="/super-admin/billing" className="inline-flex items-center gap-1 text-xs font-medium text-[#5e5e5e] hover:text-gray-900">
-                  Računi<ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-              <div className="bg-white rounded-xl border border-[#e4e4e7] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-gray-100 overflow-hidden">
-                {([
-                  ['Mesečno (MRR)', money(bill.mrr), `${num(bill.paying)} plačnikov`, ''],
-                  ['Letno (ARR)', money(bill.arr), bill.no_price ? `${num(bill.no_price)} brez cene` : '', ''],
-                  [`Izdano (${days} dni)`, money(bill.invoiced), '', delta(bill.invoiced, bill.prev_invoiced)],
-                  [`Plačano (${days} dni)`, money(bill.paid), bill.avg_days_to_pay != null ? `povprečno ${bill.avg_days_to_pay} dni` : '', delta(bill.paid, bill.prev_paid)],
-                  ['Odprto', money(bill.open_amount), `${num(bill.open_count)} računov`, ''],
-                  ['Zapadlo', money(bill.overdue_amount), `${num(bill.overdue_count)} računov`, ''],
-                ] as [string, string, string, string][]).map(([label, value, sub, d], i) => (
-                  <div key={label} className="px-4 py-3.5 min-w-0">
-                    <p className="text-xs font-medium text-[#6b6b6b] leading-4 min-h-8">{label}</p>
-                    <p className={`text-lg font-semibold mt-0.5 tabular-nums truncate ${i === 5 && bill.overdue_amount > 0 ? 'text-[#9e3f00]' : 'text-gray-900'}`}>{value}</p>
-                    <p className="text-xs text-[#6b6b6b] truncate min-h-4">{d || sub}</p>
-                  </div>
-                ))}
-              </div>
-            </section>}
 
             {/* the platform's own money: what was invoiced and what came in, by the plan it was for */}
             <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
