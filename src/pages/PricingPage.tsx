@@ -26,17 +26,17 @@ export default function PricingPage() {
       who: sl ? 'Za samostojne ponudnike oken.' : 'For one-person window suppliers.',
       items: sl
         ? ['1 uporabnik', 'Spletni konfigurator', 'Upravljanje ponudb', 'Upravljanje strank', 'Ceniki in kalkulacije', 'Ponudbe v PDF', 'Osnovna analitika']
-        : ['1 user', 'Online configurator', 'Quote management', 'Customer management', 'Price lists and calculations', 'Quotes as PDF', 'Basic analytics'] },
+        : ['20 quotes a month', '1 user', 'Online configurator', 'Quote management', 'Customer management', 'Price lists and calculations', 'Quotes as PDF', 'Basic analytics'] },
     { name: 'Professional', month: 149, year: 119,
       who: sl ? 'Za manjše in rastoče prodajne ekipe.' : 'For small and growing sales teams.',
       items: sl
         ? ['5 uporabnikov', 'Vse iz paketa Starter', 'Lasten dizajn konfiguratorja', 'Večjezični konfigurator in ponudbe', 'Napredna analitika', 'Uporabniške vloge']
-        : ['5 users', 'Everything in Starter', 'Your own configurator design', 'Configurator and quotes in two languages', 'Advanced analytics', 'User roles'] },
+        : ['100 quotes a month', '5 users', 'Everything in Starter', 'Your own configurator design', 'Configurator and quotes in two languages', 'Advanced analytics', 'User roles'] },
     { name: 'Business', month: 299, year: 249,
       who: sl ? 'Za večje ponudnike in proizvajalce oken.' : 'For larger suppliers and window manufacturers.',
       items: sl
         ? ['15 uporabnikov', 'Vse iz paketa Professional', 'Napredne uporabniške pravice', 'Pomoč pri vzpostavitvi', 'Prednostna podpora']
-        : ['15 users', 'Everything in Professional', 'Advanced user permissions', 'Help with the set-up', 'Priority support'] },
+        : ['300 quotes a month', '15 users', 'Everything in Professional', 'Advanced user permissions', 'Help with the set-up', 'Priority support'] },
   ]
 
   // a number means "from this plan up" (1 Starter, 2 Professional, 3 Business); text is shown as is per plan
@@ -51,7 +51,7 @@ export default function PricingPage() {
       [sl ? 'Število uporabnikov' : 'Users', ['1', '5', '15']],
       [sl ? 'Število strank' : 'Customers', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
       [sl ? 'Število izdelkov' : 'Products', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
-      [sl ? 'Število ponudb' : 'Quotes', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
+      [sl ? 'Število ponudb na mesec' : 'Quotes a month', ['20', '100', '300']],
       [sl ? 'Obiski konfiguratorja' : 'Configurator visits', (sl ? ['Neomejeno', 'Neomejeno', 'Neomejeno'] : ['Unlimited', 'Unlimited', 'Unlimited']) as [string, string, string]],
     ]],
     [sl ? 'Spletni konfigurator' : 'Online configurator', [

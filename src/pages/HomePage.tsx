@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { House, Plus, UserPlus, Inbox, Send, ArrowRight, Check } from 'lucide-react'
+import { House, Plus, UserPlus, Inbox, Send, ArrowRight, Check, Lock } from 'lucide-react'
 import { format } from 'date-fns'
 import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
 import type { QuoteStatus } from '../types/database'
 import { onboardingOf, cfgPriceListDone, cfgPublished, cfgEverPublished } from './OnboardingPage'
+import { quotaOf, usedThisMonth, lockedQuotes } from '../lib/plans'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -64,6 +65,10 @@ export default function HomePage() {
   // six rows is what a glance holds; the rest is one click away in the full list, so Domov never paginates
   const LIMIT = 6
   const quoteHref = (q: Row) => (hasPerm('quotes', 'create') && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)
+  // the month's allowance: the configurator never stops, so what goes over it arrives locked
+  const quota = quotaOf(company?.plan)
+  const atLimit = usedThisMonth(rows ?? []) >= quota
+  const lockedIds = lockedQuotes(rows ?? [], quota)
   const table = (filter: 'prep' | 'out', title: string, items: Row[], empty: string, Icon: typeof Inbox, dateLabel: string, dateOf: (q: Row) => string) => (
     <section className="h-full flex flex-col min-w-0">
       {/* the heading stands above its table, not inside the box: the box holds the rows and nothing else */}
@@ -99,7 +104,10 @@ export default function HomePage() {
                       two tables side by side have no room for five, and something was always cut off */}
                   <td className="w-full max-w-0 px-4 py-3">
                     <div className="text-gray-900 truncate">{q.customers?.name ?? '—'}</div>
-                    <div className="text-xs text-[#6b6b6b] truncate mt-0.5">{q.quote_number} · {dateLabel.toLowerCase()} {day(dateOf(q))}</div>
+                    <div className="flex items-center gap-1.5 text-xs text-[#6b6b6b] mt-0.5">
+                      {lockedIds.has(q.id) && <Lock className="w-3 h-3 shrink-0 text-[#8a6100]" />}
+                      <span className="truncate">{q.quote_number} · {dateLabel.toLowerCase()} {day(dateOf(q))}</span>
+                    </div>
                   </td>
                   <td className="px-2 py-3 whitespace-nowrap"><QuoteStatusBadge status={q.status as QuoteStatus} label={t.qp.status[q.status as QuoteStatus]} /></td>
                   <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(q.total_net)}</td>
@@ -119,7 +127,8 @@ export default function HomePage() {
         <div className="text-center pt-2 pb-2">
 <h1 className="text-3xl leading-[1.25] font-bold tracking-[-0.02em] text-gray-900">            {hello}{profile?.first_name ? `, ${profile.first_name}` : ''}!<br />{sl ? 'Kaj želite urediti danes?' : 'What would you like to do today?'}          </h1>
           {hasPerm('quotes', 'create') && <div className="flex flex-wrap justify-center gap-2 mt-5">
-            <Button variant="secondary" onClick={() => navigate('/quotes/new')} className="gap-1.5"><Plus className="w-4 h-4" />{sl ? 'Nova ponudba' : 'New quote'}</Button>
+            <Button variant="secondary" disabled={atLimit} title={atLimit ? (sl ? 'Mesečna meja paketa je dosežena' : "The plan's monthly allowance is used up") : undefined}
+              onClick={() => navigate('/quotes/new')} className="gap-1.5"><Plus className="w-4 h-4" />{sl ? 'Nova ponudba' : 'New quote'}</Button>
             {hasPerm('customers', 'create') && <Button variant="secondary" onClick={() => navigate('/customers?new=1')} className="gap-1.5"><UserPlus className="w-4 h-4" />{sl ? 'Dodaj stranko' : 'Add customer'}</Button>}
           </div>}
         </div>

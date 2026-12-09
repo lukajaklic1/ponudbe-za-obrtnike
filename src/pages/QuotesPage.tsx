@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
-import { Plus, FileText, Search, Check, ChevronDown, MoreVertical, List, Columns3 } from 'lucide-react'
+import { Plus, FileText, Search, Check, ChevronDown, MoreVertical, List, Columns3, Lock } from 'lucide-react'
 import QuotesKanban from '../components/QuotesKanban'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import { toast } from '../components/ui/Toast'
@@ -21,6 +21,7 @@ import { isNewEnquiry, markEnquiriesSeen } from '../lib/newEnquiry'
 import type { Quote, QuoteStatus } from '../types/database'
 import { format } from 'date-fns'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
+import { quotaOf, usedThisMonth, lockedQuotes } from '../lib/plans'
 
 interface CompanyUser { id: string; first_name: string; last_name: string; is_active?: boolean }
 
@@ -118,6 +119,20 @@ export default function QuotesPage() {
     setLoading(false)
   }
 
+  // the month's allowance: a new quote cannot be started by hand once it is used up, and the quotes that
+  // came in over it (always through the configurator, which never stops) stay locked until the plan is raised
+  const quota = quotaOf(company?.plan)
+  const used = usedThisMonth(rows)
+  const atLimit = used >= quota
+  const locked = lockedQuotes(rows, quota)
+  const lockNote = sl
+    ? `Ponudba je nad mesečno mejo paketa (${quota} na mesec). Odklenete jo z višjim paketom, sicer se odklene prihodnji mesec.`
+    : `This quote is over the plan's monthly allowance (${quota} a month). A higher plan unlocks it; otherwise it opens next month.`
+  const openQuote = (q: Quote) => {
+    if (locked.has(q.id)) { toast.error(lockNote); return }
+    navigate(canEdit && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)
+  }
+
   const filtered = rows.filter(r => {
     const assigneeName = r.assignee ? `${r.assignee.first_name} ${r.assignee.last_name}`.toLowerCase() : ''
     const q = search.toLowerCase()
@@ -164,7 +179,6 @@ export default function QuotesPage() {
   })
   const paged = sortedFiltered.slice((page - 1) * pageSize, page * pageSize)
   const money = (n: number) => (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: company?.currency ?? 'EUR' })
-  const openQuote = (q: Quote) => navigate(canEdit && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)
 
 
   // Dropped on another column: every change of status asks first (issuing then opens the editor, where the offer is made).
@@ -188,8 +202,18 @@ export default function QuotesPage() {
   return (
     // the board fills the screen: the page itself must not scroll, or a second scrollbar shows up on the right
     <div className={board ? 'h-full flex flex-col overflow-hidden' : undefined}>
-      <PageHeader title={s.quotes} icon={FileText} count={filtered.length} action={canEdit && <Button onClick={() => navigate('/quotes/new')} className="gap-2"><Plus className="w-4 h-4" />{s.newQuote}</Button>} />
+      <PageHeader title={s.quotes} icon={FileText} count={filtered.length} action={canEdit && (atLimit
+        ? <Button disabled title={sl ? 'Mesečna meja paketa je dosežena' : "The plan's monthly allowance is used up"} className="gap-2"><Plus className="w-4 h-4" />{s.newQuote}</Button>
+        : <Button onClick={() => navigate('/quotes/new')} className="gap-2"><Plus className="w-4 h-4" />{s.newQuote}</Button>)} />
       <div className={cn('px-4 sm:px-6 py-5', board && 'flex-1 flex flex-col min-h-0')}>
+
+      {atLimit && <div className="mb-4 flex items-start gap-3 rounded-xl border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3">
+        <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[#8a6100]" />
+        <p className="text-sm leading-5 text-[#8a6100]">
+          {sl ? `Ta mesec ste porabili vseh ${quota} ponudb svojega paketa. Konfigurator dela naprej in povpraševanja prihajajo kot prej, nove ponudbe nad mejo pa so zaklenjene, dokler ne nadgradite paketa ali se mesec ne obrne.`
+              : `You have used all ${quota} quotes of your plan this month. The configurator keeps working and enquiries keep arriving, but the quotes over the allowance stay locked until you upgrade or the month turns.`}
+        </p>
+      </div>}
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="relative w-full sm:w-auto">
@@ -247,7 +271,7 @@ export default function QuotesPage() {
           {/* phones: one card per quote instead of the wide table */}
           <div className="sm:hidden divide-y divide-gray-200">
             {paged.map(q => (
-              <button key={q.id} type="button" onClick={() => navigate(canEdit && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)}
+              <button key={q.id} type="button" onClick={() => openQuote(q)}
                 className="w-full text-left px-4 py-3.5 hover:bg-gray-50 transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-gray-900">{q.quote_number}</span>
@@ -273,9 +297,12 @@ export default function QuotesPage() {
             </tr></thead>
             <tbody className="divide-y divide-gray-200">
               {paged.map(q => (
-                <tr key={q.id} className="group hover:bg-gray-50 transition-colors cursor-pointer" onClick={() => navigate(canEdit && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)}>
+                <tr key={q.id} className={cn('group transition-colors cursor-pointer', locked.has(q.id) ? 'bg-[#fcfcfd] hover:bg-gray-50' : 'hover:bg-gray-50')} onClick={() => openQuote(q)}>
                   <td className="px-4 py-3">
-                    <span className="text-gray-900 whitespace-nowrap">{q.quote_number}</span>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      {locked.has(q.id) && <Lock className="w-3.5 h-3.5 text-[#8a6100]" aria-label={lockNote} />}
+                      <span className={locked.has(q.id) ? 'text-[#6b6b6b]' : 'text-gray-900'}>{q.quote_number}</span>
+                    </span>
                   </td>
                   <td className="px-4 py-3 max-w-0">
                     <div className="text-gray-900 truncate">{q.customers?.name ?? '—'}</div>
@@ -310,7 +337,7 @@ export default function QuotesPage() {
                   </td>
                   <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                     <div className="flex justify-end">
-                      <button onClick={() => navigate(canEdit && isDraftLike(q.status) ? `/quotes/${q.id}/edit` : `/quotes/${q.id}`)} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
+                      <button onClick={() => openQuote(q)} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
                         <MoreVertical className="w-4 h-4" />
                       </button>
                     </div>

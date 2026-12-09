@@ -6,10 +6,48 @@
  * over a late invoice costs more goodwill than it recovers.
  */
 export const PLANS: Record<string, { label: string; hint: string }> = {
-  trial:      { label: 'Preizkus',   hint: '30 dni brezplačno' },
-  basic:      { label: 'Osnovni',    hint: 'En uporabnik' },
-  pro:        { label: 'Pro',        hint: 'Več uporabnikov in konfigurator' },
-  enterprise: { label: 'Enterprise', hint: 'Po dogovoru' },
+  trial:      { label: 'Preizkus',    hint: '14 dni brezplačno' },
+  basic:      { label: 'Starter',     hint: '1 uporabnik · 20 ponudb na mesec' },
+  pro:        { label: 'Professional', hint: '5 uporabnikov · 100 ponudb na mesec' },
+  enterprise: { label: 'Business',    hint: '15 uporabnikov · 300 ponudb na mesec' },
+}
+
+/**
+ * How many quotes a month a plan carries, as the price list sells them (the stored keys are older than
+ * the names on the website: basic = Starter, pro = Professional, enterprise = Business).
+ *
+ * The limit is SOFT, and that is the rule: the configurator never stops and is never locked, because a
+ * window maker must not lose a customer's enquiry over our invoice. What the limit does instead:
+ *   · a new quote cannot be started by hand once the month's allowance is used up,
+ *   · the quotes that arrive over the allowance come in locked — they are kept and counted, but they
+ *     open only after an upgrade or when the next month starts.
+ */
+export const QUOTES_A_MONTH: Record<string, number> = { trial: 100, basic: 20, pro: 100, enterprise: 300 }
+export const quotaOf = (plan: string | null | undefined) => QUOTES_A_MONTH[plan ?? 'trial'] ?? QUOTES_A_MONTH.trial
+
+const monthOf = (iso: string) => iso.slice(0, 7)
+export const thisMonth = () => new Date().toISOString().slice(0, 7)
+
+/** How many quotes this company has made in the current month, whoever made them. */
+export const usedThisMonth = (rows: { created_at: string }[]) => rows.filter(q => monthOf(q.created_at) === thisMonth()).length
+
+/**
+ * The quotes that went over the allowance of the month they were made in, oldest first — so the ones a
+ * company worked on stay open and only the overflow is held back. Raising the plan unlocks them at once.
+ */
+export function lockedQuotes<T extends { id: string; created_at: string }>(rows: T[], quota: number): Set<string> {
+  const months = new Map<string, T[]>()
+  for (const q of rows) {
+    const k = monthOf(q.created_at)
+    const list = months.get(k)
+    if (list) list.push(q); else months.set(k, [q])
+  }
+  const locked = new Set<string>()
+  for (const list of months.values()) {
+    list.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+    for (const q of list.slice(quota)) locked.add(q.id)
+  }
+  return locked
 }
 
 export const PLAN_STATUS: Record<string, { label: string; style: React.CSSProperties }> = {

@@ -3,7 +3,7 @@ import { cn } from '../lib/cn'
 import Select from '../components/ui/Select'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import { format } from 'date-fns'
-import { ChevronLeft, ChevronDown, Plus, Trash2, Pencil, Download, Check, X, Search, Paperclip, FileText, UploadCloud, Send } from 'lucide-react'
+import { ChevronLeft, ChevronDown, Plus, Trash2, Pencil, Download, Check, X, Search, Paperclip, FileText, UploadCloud, Send, Lock } from 'lucide-react'
 import OfferPdfPreview, { downloadOfferPdf, offerPdfName } from '../components/OfferPdfPreview'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
@@ -35,6 +35,7 @@ import { calcWindowItem, drawingExtrasOf, subsOfItem, type RawSystem } from '../
 import type { Customer, Quote, QuoteLine, QuoteAttachment, QuoteStatus, OfferSnapshot, PriceItem, PriceUnit } from '../types/database'
 import { QuoteStatusBadge } from '../components/ui/QuoteStatusBadge'
 import { isNewEnquiry, notifyQuotesChanged } from '../lib/newEnquiry'
+import { quotaOf } from '../lib/plans'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
 import { INCOTERMS } from '../lib/incoterms'
 import { leadSourceOptions } from '../lib/leadSources'
@@ -202,6 +203,12 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
   const cur = company?.currency ?? 'EUR'
   const money = (n: number) => (n ?? 0).toLocaleString('de-DE', { style: 'currency', currency: cur })
 
+  // The month's allowance. A quote is never refused to a customer — the configurator keeps running —
+  // but one cannot be started by hand once the allowance is used up, and the quotes that came in over it
+  // stay shut until the plan is raised or the month turns.
+  const [overQuota, setOverQuota] = useState(false)
+  const quota = quotaOf(company?.plan)
+
   const [customers, setCustomers] = useState<Customer[]>([])
   const [priceItems, setPriceItems] = useState<PriceItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -311,10 +318,24 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
     opts.sort((a, b) => Number(isService(b as never)) - Number(isService(a as never)))
     setPriceItems(opts.map(o => ({ id: o.id, company_id: company.id, code: null, name: o.name, description: o.description, category: null, unit: unitOf[o.pricing] ?? 'pcs', price: Number(o.price), vat_rate: 22, is_active: true } as unknown as PriceItem)))
 
+    const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
+    if (!editMode) {
+      const { count } = await supabase.from('quotes').select('id', { count: 'exact', head: true })
+        .eq('company_id', company.id).gte('created_at', monthStart)
+      if ((count ?? 0) >= quotaOf(company.plan)) { setOverQuota(true); setLoading(false); return }
+    }
+
     if (editMode && id) {
       const { data: q } = await supabase.from('quotes').select('*').eq('id', id).single()
       if (q) {
         const quote = q as Quote
+        // how many quotes of its own month came before it: past the allowance, it is one of the locked ones
+        {
+          const from = quote.created_at.slice(0, 7) + '-01T00:00:00.000Z'
+          const { count } = await supabase.from('quotes').select('id', { count: 'exact', head: true })
+            .eq('company_id', company.id).gte('created_at', from).lt('created_at', quote.created_at)
+          if ((count ?? 0) >= quotaOf(company.plan)) { setOverQuota(true); setLoading(false); return }
+        }
         setFromConfigurator(quote.source === 'configurator')
         setStatusState(quote.status); setBackStatus(quote.sent_at ? 'sent' : 'downloaded')
         if (quote.snapshot) setSnapshot(quote.snapshot as OfferSnapshot)
@@ -815,6 +836,25 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
   }
 
   if (loading) return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>
+
+  // over the allowance: the quote is kept and counted, it just does not open here
+  if (overQuota) return (
+    <div className="px-4 sm:px-6 py-10">
+      <div className="mx-auto max-w-lg rounded-2xl border border-gray-200 bg-white p-8 text-center">
+        <div className="w-12 h-12 rounded-full bg-[#fef3cd] text-[#8a6100] flex items-center justify-center mx-auto"><Lock className="w-6 h-6" /></div>
+        <h1 className="text-lg font-semibold text-gray-900 mt-5">{lang === 'sl' ? 'Mesečna meja paketa je dosežena' : "The plan's monthly allowance is used up"}</h1>
+        <p className="text-sm leading-6 text-[#5e5e5e] mt-2">
+          {lang === 'sl'
+            ? `Vaš paket vključuje ${quota} ponudb na mesec. Konfigurator dela naprej in povpraševanja strank prihajajo kot prej, ta ponudba pa se odklene z višjim paketom ali prihodnji mesec.`
+            : `Your plan includes ${quota} quotes a month. The configurator keeps running and enquiries keep arriving; this quote opens with a higher plan, or next month.`}
+        </p>
+        <button type="button" onClick={() => navigate('/quotes')}
+          className="mt-6 inline-flex h-10 items-center justify-center px-4 rounded-lg bg-[#101112] text-white text-sm font-medium hover:bg-[#2c2d30] transition-colors">
+          {lang === 'sl' ? 'Nazaj na ponudbe' : 'Back to the quotes'}
+        </button>
+      </div>
+    </div>
+  )
   if (!readOnly && company && !hasPerm('quotes', 'create')) return <Navigate to="/quotes" replace />
 
   const ro = readOnly
