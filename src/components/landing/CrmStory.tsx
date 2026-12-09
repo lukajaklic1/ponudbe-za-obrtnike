@@ -145,6 +145,11 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
 
   const hover = (name: string) => target === name && !press
 
+  // On a phone only part of the app fits in the frame, and the sidebar is the part left out. Whenever the
+  // pointer goes for a menu item, the frame slides over to the sidebar, so the click is seen rather than
+  // happening somewhere past the edge; it slides back for everything else.
+  const panOff = narrow && target?.startsWith('nav-') ? 0 : fit.off
+
   // ───────── the pieces of the app, as the app draws them ─────────
   const Layer = ({ n, children }: { n: number; children: React.ReactNode }) => (
     <div data-layer={n} className="flex flex-col min-w-0 h-full overflow-hidden" style={{ gridArea: '1 / 1', opacity: n === at ? 1 : 0, transition: `opacity 420ms ${EASE}`, pointerEvents: 'none' }} aria-hidden={n !== at}>
@@ -549,7 +554,7 @@ export default function CrmStory({ lang }: { lang: 'sl' | 'en' }) {
           <div ref={surface} className="relative rounded-[20px] sm:rounded-[28px] bg-white overflow-hidden select-none"
             style={{ border: `1px solid ${HAIR}`, boxShadow: SHADOW, aspectRatio: narrow ? '0.9 / 1' : '2.25 / 1' }}>
             {/* the app as on a 1680 px screen, shrunk evenly like a picture; what is taller is cut off */}
-            <div className="app-ui absolute top-0 flex bg-white" style={{ left: -(fit.off * fit.scale), width: W, height: fit.h, transform: `scale(${fit.scale})`, transformOrigin: 'top left', color: APP_INK }}>
+            <div className="app-ui absolute top-0 flex bg-white" style={{ left: -(panOff * fit.scale), width: W, height: fit.h, transform: `scale(${fit.scale})`, transformOrigin: 'top left', color: APP_INK, transition: `left 620ms ${EASE}` }}>
               <aside data-nav className="w-72 bg-gray-50 border-r border-gray-200 flex flex-col h-full shrink-0">
                 <div className="h-[57px] px-4 border-b border-gray-200 flex items-center justify-between shrink-0">
                   <AppLogo size="sm" />
