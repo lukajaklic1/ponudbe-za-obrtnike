@@ -139,8 +139,16 @@ export default function SuperAdminDashboardPage() {
 
             {/* what they pay for, whether their configurator is up, and where the quotes come from */}
             <div className="grid gap-5 lg:grid-cols-3">
-              <PiePanel title="Podjetja po paketih" total={rows.length} unit="podjetij"
-                slices={planSlices(() => 1)} />
+              <PiePanel title="Podjetja po stanju naročnine" total={rows.length} unit="podjetij"
+                slices={[
+                  // a trial that has run out is not the same as one still running: those are the ones that tried and did not take it
+                  { name: 'Preizkus teče', value: rows.filter(c => c.plan_status === 'trial' && !expired(c)).length, fill: PIE[0] },
+                  { name: 'Potekel preizkus', value: rows.filter(c => c.plan_status === 'trial' && expired(c)).length, fill: PIE[1] },
+                  { name: PLAN_STATUS.active.label, value: rows.filter(c => c.plan_status === 'active').length, fill: PIE[2] },
+                  { name: PLAN_STATUS.past_due.label, value: rows.filter(c => c.plan_status === 'past_due').length, fill: PIE[3] },
+                  { name: PLAN_STATUS.cancelled.label, value: rows.filter(c => c.plan_status === 'cancelled').length, fill: PIE[4] },
+                  { name: PLAN_STATUS.deleted.label, value: rows.filter(c => c.plan_status === 'deleted').length, fill: '#d4d4d8' },
+                ]} />
               <PiePanel title="Status konfiguratorja po podjetjih" total={rows.length} unit="podjetij"
                 slices={[
                   { name: 'Objavljen', value: rows.filter(c => c.published).length, fill: PIE_GREEN[0] },
@@ -158,16 +166,6 @@ export default function SuperAdminDashboardPage() {
               <PiePanel title="Mesečni prihodek po paketih" unit="na mesec" fmt={money}
                 total={money(rows.filter(c => c.plan_status === 'active').reduce((a, c) => a + monthlyPrice(c), 0))}
                 slices={planSlices(monthlyPrice, c => c.plan_status === 'active', PIE_GREEN)} />
-              <PiePanel title="Podjetja po stanju naročnine" unit="podjetij" total={rows.length}
-                slices={[
-                  // a trial that has run out is not the same as one still running: those are the ones that tried and did not take it
-                  { name: 'Preizkus teče', value: rows.filter(c => c.plan_status === 'trial' && !expired(c)).length, fill: PIE[0] },
-                  { name: 'Potekel preizkus', value: rows.filter(c => c.plan_status === 'trial' && expired(c)).length, fill: PIE[1] },
-                  { name: PLAN_STATUS.active.label, value: rows.filter(c => c.plan_status === 'active').length, fill: PIE[2] },
-                  { name: PLAN_STATUS.past_due.label, value: rows.filter(c => c.plan_status === 'past_due').length, fill: PIE[3] },
-                  { name: PLAN_STATUS.cancelled.label, value: rows.filter(c => c.plan_status === 'cancelled').length, fill: PIE[4] },
-                  { name: PLAN_STATUS.deleted.label, value: rows.filter(c => c.plan_status === 'deleted').length, fill: '#d4d4d8' },
-                ]} />
             </div>
 
             {bill && (bill.months ?? []).some(m => m.invoiced > 0 || m.paid > 0) && (
