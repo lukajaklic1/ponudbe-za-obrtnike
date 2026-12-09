@@ -6,11 +6,13 @@ import { toast } from '../components/ui/Toast'
 import Pagination, { usePageSize } from '../components/ui/Pagination'
 import { PageHeader } from '../components/ui/PageHeader'
 import { FilterSelect } from '../components/ui/FilterSelect'
+import { ComboFilter } from '../components/ui/ComboFilter'
+import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 import Modal from '../components/ui/Modal'
 import Button from '../components/ui/Button'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import type { AdminCompany, Billing, Invoice } from '../lib/superAdmin'
-import { INVOICE_STATUS, invoiceState, money, day, num } from '../lib/superAdmin'
+import { INVOICE_STATUS, invoiceState, money, day, num, dateWindow, inWindow } from '../lib/superAdmin'
 
 const field = 'h-9 px-3 rounded-lg border border-gray-300 text-sm bg-white w-full focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]'
 const iso = (d: Date) => d.toISOString().slice(0, 10)
@@ -43,7 +45,10 @@ export default function SuperAdminBillingPage() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
-  const [companyFilter, setCompanyFilter] = useState('')
+  const [companyFilter, setCompanyFilter] = useState('all')
+  // when the invoice was issued; empty means every invoice, which is how the page opens
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = usePageSize('sa-invoices')
   const [form, setForm] = useState<Form | null>(null)
@@ -125,11 +130,16 @@ export default function SuperAdminBillingPage() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
+    const w = dateWindow('', from, to)
     return rows.filter(r =>
       (!status || (status === 'overdue' ? invoiceState(r) === 'overdue' : r.status === status)) &&
-      (!companyFilter || r.company_id === companyFilter) &&
+      (companyFilter === 'all' || r.company_id === companyFilter) &&
+      inWindow(r.issued_at, w) &&
       (!search || r.number.toLowerCase().includes(q) || r.company_name.toLowerCase().includes(q)))
-  }, [rows, search, status, companyFilter])
+  }, [rows, search, status, companyFilter, from, to])
+
+  const filtersOn = !!(search || status || companyFilter !== 'all' || from || to)
+  function clearFilters() { setSearch(''); setStatus(''); setCompanyFilter('all'); setFrom(''); setTo(''); setPage(1) }
   const paged = filtered.slice((page - 1) * pageSize, page * pageSize)
   const sumNet = filtered.reduce((a, r) => a + Number(r.amount_net || 0), 0)
   const sumGross = filtered.reduce((a, r) => a + Number(r.amount_gross || 0), 0)
@@ -179,9 +189,12 @@ export default function SuperAdminBillingPage() {
             <FilterSelect label="Status" value={status} allLabel="Vsi"
               options={[...Object.entries(INVOICE_STATUS).map(([value, x]) => ({ value, label: x.label })), { value: 'overdue', label: 'Zapadlo' }]}
               onChange={v => { setStatus(v); setPage(1) }} />
-            <FilterSelect label="Podjetje" value={companyFilter} allLabel="Vsa"
-              options={companies.map(c => ({ value: c.id, label: c.name }))}
-              onChange={v => { setCompanyFilter(v); setPage(1) }} />
+            <ComboFilter options={companies.map(c => [c.id, c.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1], 'sl'))}
+              value={companyFilter} onChange={v => { setCompanyFilter(v); setPage(1) }} placeholder="Podjetje" allLabel="Vsa podjetja" />
+            <DateRangeFilter label="Izdano" allLabel="Vse" from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); setPage(1) }} />
+            {filtersOn && <button type="button" onClick={clearFilters}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium text-[#5e5e5e] hover:text-gray-900 hover:bg-gray-100 transition-colors">Počisti</button>}
+            <span className="text-xs font-medium text-[#6b6b6b] tabular-nums">{filtered.length} od {rows.length}</span>
             <button type="button" onClick={exportCsv} disabled={!filtered.length}
               className="ml-auto inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 disabled:opacity-40 transition-colors">
               <Download className="w-4 h-4" />Izvozi CSV
