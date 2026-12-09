@@ -11,7 +11,7 @@ import { DateRangeFilter } from '../components/ui/DateRangeFilter'
 import Modal from '../components/ui/Modal'
 import Button from '../components/ui/Button'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
-import type { AdminCompany, Billing, Invoice } from '../lib/superAdmin'
+import type { AdminCompany, Billing, Invoice, DueRow } from '../lib/superAdmin'
 import { INVOICE_STATUS, invoiceState, money, day, num, dateWindow, inWindow } from '../lib/superAdmin'
 
 const field = 'h-9 px-3 rounded-lg border border-gray-300 text-sm bg-white w-full focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]'
@@ -54,21 +54,36 @@ export default function SuperAdminBillingPage() {
   const [form, setForm] = useState<Form | null>(null)
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState<Invoice | null>(null)
+  // what the app says falls due next, and which of those is being written right now
+  const [due, setDue] = useState<DueRow[]>([])
+  const [issuing, setIssuing] = useState<string | null>(null)
 
   useEffect(() => { load() }, [])
 
   async function load() {
     setLoading(true)
-    const [i, c, b] = await Promise.all([
+    const [i, c, b, d] = await Promise.all([
       supabase.rpc('get_platform_invoices'),
       supabase.rpc('get_platform_companies'),
       supabase.rpc('get_billing_overview', { p_days: 30 }),
+      supabase.rpc('get_billing_due'),
     ])
+    setDue((d.data as DueRow[]) ?? [])
     if (i.error) toast('Računov ni bilo mogoče naložiti', 'error')
     setRows((i.data as Invoice[]) ?? [])
     setCompanies((c.data as AdminCompany[]) ?? [])
     setBill((b.data as Billing) ?? null)
     setLoading(false)
+  }
+
+  /** write the proforma for a company's next period, from what it pays */
+  async function issueProforma(companyId: string) {
+    setIssuing(companyId)
+    const { error } = await supabase.rpc('admin_proforma_create', { p_company: companyId, p_days: 8 })
+    setIssuing(null)
+    if (error) { toast(error.message.includes('no price') ? 'Podjetje nima določene cene naročnine' : 'Predračuna ni bilo mogoče ustvariti', 'error'); return }
+    toast('Predračun ustvarjen', 'success')
+    void load()
   }
 
   async function openNew(companyId = '') {
@@ -178,6 +193,42 @@ export default function SuperAdminBillingPage() {
             </div>
           ))}
         </div>}
+
+        {/* what has to be billed next, worked out from what each company pays and until when */}
+        {due.length > 0 && <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] overflow-hidden">
+          <div className="flex items-center gap-2 px-5 py-3.5 border-b border-gray-200">
+            <h2 className="text-sm font-semibold text-gray-900">Za izdajo</h2>
+            <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md bg-[#f1f1f1] text-xs font-semibold text-[#5e5e5e] tabular-nums">{due.length}</span>
+            <p className="text-xs text-[#6b6b6b]">Naročnine, ki se iztečejo v naslednjih 14 dneh in zanje še ni računa.</p>
+          </div>
+          <div className="overflow-x-auto"><table className="w-full text-sm font-medium min-w-[680px]">
+            <thead className="bg-gray-50 border-b border-gray-200"><tr>
+              {['Podjetje', 'Obdobje', 'Znesek', 'Velja do', ''].map((h, i) => (
+                <th key={h || i} className={`px-4 py-2.5 text-xs font-medium text-[#6b6b6b] whitespace-nowrap ${i === 2 ? 'text-right' : 'text-left'}`}>{h}</th>
+              ))}
+            </tr></thead>
+            <tbody className="divide-y divide-gray-200">
+              {due.map(d => (
+                <tr key={d.company_id} className="hover:bg-[#fafafa] transition-colors">
+                  <td className="px-4 py-3">
+                    <Link to={`/super-admin/companies/${d.company_id}`} className="text-gray-900 hover:underline">{d.name}</Link>
+                    <div className="text-xs text-[#6b6b6b] mt-0.5">{d.period === 'yearly' ? 'letno' : 'mesečno'}</div>
+                  </td>
+                  <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">{day(d.period_from)} – {day(d.period_to)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-gray-900 whitespace-nowrap">{money(d.price)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <span className={d.days_left < 0 ? 'text-[#9e3f00] font-semibold' : 'text-[#5e5e5e]'}>
+                      {day(d.due_at)}{d.days_left < 0 ? ` · zamuja ${Math.abs(d.days_left)} dni` : ` · čez ${d.days_left} dni`}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <Button variant="secondary" disabled={issuing === d.company_id} onClick={() => void issueProforma(d.company_id)}>Ustvari predračun</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </section>}
 
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-4">

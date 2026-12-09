@@ -201,3 +201,17 @@ export function byPlanPerMonth(
   }
   return keys.map(k => rows.get(k)!)
 }
+
+/** A subscription whose period is about to end and has no bill written for it yet. */
+export interface DueRow {
+  company_id: string
+  name: string
+  plan: string
+  plan_status: string
+  price: number
+  period: string
+  period_from: string
+  period_to: string
+  due_at: string
+  days_left: number
+}
