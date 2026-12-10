@@ -31,6 +31,21 @@ export function Cta({ to, children, tone = 'green', small = false }: { to: strin
   )
 }
 
+/**
+ * The blue wash the public pages open on: a sky that fades into white under the first screen.
+ * Give it the height of the area it should cover; it draws behind whatever stands on top of it.
+ */
+export function BlueWash({ height }: { height: number }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height }}>
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, #bcd8fb 0%, #d4e6fc 20%, #e9f2fe 42%, #f7fbff 62%, #ffffff 80%)' }} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(1400px 1000px at 78% 10%, rgba(104,165,246,0.08), rgba(255,255,255,0) 64%)' }} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(900px 520px at 6% 80%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%)' }} />
+      <div className="absolute inset-x-0 bottom-0 h-72" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), #ffffff 86%)' }} />
+    </div>
+  )
+}
+
 /** fades a block in the first time it comes into view; honours prefers-reduced-motion */
 export function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -268,9 +283,11 @@ export function ClosingCall({ sl }: { sl: boolean }) {
  * sentence under it. It gives such a page the weight of the landing hero, so moving between the
  * pages feels the same as arriving on the first one.
  */
-export function PageHero({ title, sub }: { title: [string, string]; sub: string }) {
+export function PageHero({ title, sub, wash = 760 }: { title: [string, string]; sub: string; wash?: number }) {
   return (
-    <section className="bg-white pt-14 sm:pt-20 pb-12 sm:pb-16">
+    <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
+      <BlueWash height={wash} />
+      <section className="relative pt-14 sm:pt-20 pb-12 sm:pb-16">
       <div className={WRAP}>
         <Reveal>
           <h1 className="text-center text-[38px] leading-[1.08] sm:text-[58px] sm:leading-[1.06] lg:text-[70px] lg:leading-[1.04] tracking-[-0.03em]" style={{ color: INK }}>
@@ -279,6 +296,7 @@ export function PageHero({ title, sub }: { title: [string, string]; sub: string 
           <p className={`mt-6 sm:mt-7 mx-auto max-w-[62ch] text-center ${LEAD}`} style={LEAD_STYLE}>{sub}</p>
         </Reveal>
       </div>
-    </section>
+      </section>
+    </div>
   )
 }

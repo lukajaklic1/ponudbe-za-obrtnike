@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Minus, Plus, Globe, RefreshCw, LifeBuoy, SlidersHorizontal } from 'lucide-react'
-import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, LEAD, LEAD_STYLE, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
+import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, LEAD, LEAD_STYLE, BlueWash, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
 import { useLanguage } from '../hooks/useLanguage'
 
 const GREEN_TEXT = '#267a47'
@@ -143,12 +143,7 @@ export default function PricingPage() {
 
       {/* ══ hero: the same blue canvas as the landing page, with the plans standing in it ══ */}
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[980px]">
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, #bcd8fb 0%, #d4e6fc 20%, #e9f2fe 42%, #f7fbff 62%, #ffffff 80%)' }} />
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(1400px 1000px at 78% 10%, rgba(104,165,246,0.08), rgba(255,255,255,0) 64%)' }} />
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(900px 520px at 6% 80%, rgba(255,255,255,0.88), rgba(255,255,255,0) 60%)' }} />
-          <div className="absolute inset-x-0 bottom-0 h-72" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), #ffffff 86%)' }} />
-        </div>
+        <BlueWash height={980} />
 
         <section className={`relative ${WRAP} pt-14 sm:pt-20 pb-14 sm:pb-16 text-center`}>
           <Reveal>
