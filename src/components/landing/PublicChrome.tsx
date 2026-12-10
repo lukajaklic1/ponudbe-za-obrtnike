@@ -287,7 +287,7 @@ export function PageHero({ title, sub, wash = 760, sl = true }: { title: [string
   return (
     <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
       <BlueWash height={wash} />
-      <section className="relative pt-12 sm:pt-24 lg:pt-28 pb-14 sm:pb-24 lg:pb-28">
+      <section className="relative pt-12 sm:pt-24 lg:pt-28 pb-16 sm:pb-20 lg:pb-24">
       <div className={WRAP}>
         <Reveal>
           <h1 className="text-center text-[31px] leading-[1.2] sm:text-[52px] sm:leading-[1.14] lg:text-[62px] lg:leading-[1.12] tracking-[-0.028em]" style={{ color: INK }}>

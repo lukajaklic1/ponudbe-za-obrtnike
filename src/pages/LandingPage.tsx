@@ -628,7 +628,7 @@ export function StartSection({ sl, hero }: { sl: boolean; hero?: boolean }) {
     <>
       {/* ══ getting started: heading, then the three steps as grey cards on white ══ */}
       <section id="zacetek" className="scroll-mt-24 bg-white">
-        <div className={`${WRAP} pt-8 sm:pt-10 pb-24 sm:pb-28`}>
+        <div className={`${WRAP} ${hero ? '' : 'pt-8 sm:pt-10 '}pb-24 sm:pb-28`}>
           {!hero && <Reveal>
             <h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
               {sl ? 'Začnite v štirih preprostih korakih' : 'Get started in four simple steps'}
