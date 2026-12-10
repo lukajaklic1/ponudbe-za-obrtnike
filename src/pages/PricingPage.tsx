@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Minus, Plus, Globe, RefreshCw, LifeBuoy, SlidersHorizontal } from 'lucide-react'
-import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
+import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, LEAD, LEAD_STYLE, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
 import { useLanguage } from '../hooks/useLanguage'
 
 const GREEN_TEXT = '#267a47'
@@ -155,7 +155,7 @@ export default function PricingPage() {
             <h1 className="mx-auto max-w-[18ch] text-balance text-[34px] leading-[1.08] sm:text-[58px] sm:leading-[1.05] lg:text-[68px] lg:leading-[1.03] tracking-[-0.036em]" style={{ fontWeight: 400 }}>
               {sl ? 'Izberite paket za svoje podjetje' : 'Choose the plan for your company'}
             </h1>
-            <p className="mx-auto mt-7 max-w-[46ch] text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5]" style={{ fontWeight: 450 }}>
+            <p className={`mx-auto mt-7 max-w-[46ch] ${LEAD}`} style={LEAD_STYLE}>
               {sl ? '14 dni brezplačnega preizkusa. Brez kreditne kartice. Brez stroškov vzpostavitve.' : '14 days free. No credit card. No set-up fee.'}
             </p>
             <div className="mt-10 inline-flex p-1.5 rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.72)', boxShadow: 'inset 0 0 0 1px rgba(127,176,239,0.55)' }}>

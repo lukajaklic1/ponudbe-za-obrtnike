@@ -17,6 +17,9 @@ export const GREY_BAND = '#f4f5f7'
 export const SHADOW = '0 12px 40px rgba(60,79,109,0.10), 0 2px 8px rgba(60,79,109,0.05)'
 export const FONT = "'Geist Variable', Inter, ui-sans-serif, system-ui, sans-serif"
 export const WRAP = 'max-w-[1730px] mx-auto px-6 sm:px-10 lg:px-16'
+/** the sentence under a title: same size, same weight, same black, on every public page */
+export const LEAD = 'text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5]'
+export const LEAD_STYLE = { color: INK, fontWeight: 450 } as React.CSSProperties
 
 export function Cta({ to, children, tone = 'green', small = false }: { to: string; children: React.ReactNode; tone?: 'green' | 'ink'; small?: boolean }) {
   const style = tone === 'green' ? { backgroundColor: GREEN, color: INK } : { backgroundColor: INK, color: '#ffffff' }
@@ -265,16 +268,15 @@ export function ClosingCall({ sl }: { sl: boolean }) {
  * sentence under it. It gives such a page the weight of the landing hero, so moving between the
  * pages feels the same as arriving on the first one.
  */
-export function PageHero({ eyebrow, title, sub }: { eyebrow: string; title: [string, string]; sub: string }) {
+export function PageHero({ title, sub }: { title: [string, string]; sub: string }) {
   return (
     <section className="bg-white pt-14 sm:pt-20 pb-12 sm:pb-16">
       <div className={WRAP}>
         <Reveal>
-          <p className="text-center text-[13px] sm:text-[14px] font-medium tracking-[0.08em] uppercase" style={{ color: 'rgba(4,24,24,0.5)' }}>{eyebrow}</p>
-          <h1 className="mt-5 text-center text-[38px] leading-[1.08] sm:text-[58px] sm:leading-[1.06] lg:text-[70px] lg:leading-[1.04] tracking-[-0.03em]" style={{ color: INK }}>
+          <h1 className="text-center text-[38px] leading-[1.08] sm:text-[58px] sm:leading-[1.06] lg:text-[70px] lg:leading-[1.04] tracking-[-0.03em]" style={{ color: INK }}>
             {title[0]}<br />{title[1]}
           </h1>
-          <p className="mt-6 sm:mt-7 mx-auto max-w-[760px] text-center text-[17px] leading-[1.6] sm:text-[19px] sm:leading-[1.62]" style={{ color: MUTED }}>{sub}</p>
+          <p className={`mt-6 sm:mt-7 mx-auto max-w-[62ch] text-center ${LEAD}`} style={LEAD_STYLE}>{sub}</p>
         </Reveal>
       </div>
     </section>

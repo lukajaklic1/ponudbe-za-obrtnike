@@ -15,7 +15,7 @@ import {
   ArrowRight, Check, X, Plus, SlidersHorizontal, Palette, Rocket,
   UserPlus,
 } from 'lucide-react'
-import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
+import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, LEAD, LEAD_STYLE, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
 import WindowDrawing from '../components/WindowDrawing'
 import ConfigFlow from '../components/landing/ConfigFlow'
 import ConfigStory from '../components/landing/ConfigStory'
@@ -135,7 +135,7 @@ export default function LandingPage() {
                 {sl ? <>Spletni konfigurator{' '}<br className="hidden sm:inline" />oken in avtomatizirana{' '}<br className="hidden sm:inline" />priprava ponudb</> : <>Online window{' '}<br className="hidden sm:inline" />configurator and{' '}<br className="hidden sm:inline" />automatic quotes</>}
               </h1>
               {/* the reference stacks short lines here rather than running a paragraph */}
-              <p className="mt-7 text-[19px] leading-[1.55] sm:text-[21px] sm:leading-[1.5] max-w-[46ch]" style={{ color: INK, fontWeight: 450 }}>
+              <p className={`mt-7 max-w-[46ch] ${LEAD}`} style={LEAD_STYLE}>
                 {sl ? 'Stranke lahko same skonfigurirajo okna na vaši spletni strani. Fenestio samodejno izračuna cene, ter pošlje informativno ponudbo vaši stranki.'
                     : 'Customers can configure the windows themselves on your website. Fenestio prices them automatically and sends your customer an informative offer.'}
               </p>

@@ -12,9 +12,8 @@ export default function StartPage() {
     <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
       <PageHero
-        eyebrow={sl ? 'Kako začeti' : 'Getting started'}
         title={sl ? ['Od registracije do prve ponudbe', 'v štirih preprostih korakih'] : ['From sign-up to your first quote', 'in four simple steps']}
-        sub={sl ? 'Brez namestitve in brez kreditne kartice. Prvih 14 dni imate odprte vse funkcionalnosti, da program preizkusite na svojih izdelkih in cenah.'
+        sub={sl ? 'Brez namestitve in brez kreditne kartice. Prvih 14 dni so vam na voljo vse funkcionalnosti, da lahko program brezplačno preizkusite z lastnimi izdelki in ceniki.'
                 : 'No installation and no credit card. For the first 14 days every feature is open, so you can try it on your own products and prices.'} />
       <StartSection sl={sl} hero />
       <ClosingCall sl={sl} />
