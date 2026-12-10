@@ -10,7 +10,7 @@
 // stay sharp; anything that would be unreadable at that size is drawn in markup instead.
 import '@fontsource-variable/geist'
 import { Link } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useEffect, useState } from 'react'
 import {
   ArrowRight, Check, X, Plus, SlidersHorizontal, Palette, Rocket,
   UserPlus,
@@ -39,11 +39,13 @@ const BODY = 'text-[16px] leading-[1.65] sm:text-[17px]'
 export default function LandingPage() {
   const { lang, setLang } = useLanguage()
   const sl = lang === 'sl'
+  // Before the first paint: otherwise the page is laid out at the scroll position of the page we
+  // came from, everything that fades in on its way into view counts as already seen, and the
+  // landing page appears whole instead of coming up.
+  useLayoutEffect(() => { if (!window.location.hash) window.scrollTo(0, 0) }, [])
   // the public page glides between anchors; the app keeps its instant jumps
   useEffect(() => {
     const root = document.documentElement
-    // coming from another page: start at the top, as the other pages do, and only then glide
-    if (!window.location.hash) window.scrollTo(0, 0)
     const before = root.style.scrollBehavior
     root.style.scrollBehavior = 'smooth'
     return () => { root.style.scrollBehavior = before }
@@ -111,7 +113,7 @@ export default function LandingPage() {
   ]
 
   return (
-    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
 
       {/* ══ hero on the green ═════════════════════════════════════════ */}

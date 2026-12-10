@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useLayoutEffect, useEffect, useMemo } from 'react'
 import { ConfiguratorCore } from './ConfiguratorPage'
 import { vitreaDemoData } from '../lib/vitreaDemo'
 import { useLanguage } from '../hooks/useLanguage'
@@ -18,10 +18,10 @@ export default function DemoConfiguratorPage() {
   const { lang, setLang } = useLanguage()
   const sl = lang !== 'en'
   useEffect(() => { document.title = 'Konfigurator oken · Vitrea d.o.o. (demo)' }, [])
-  useEffect(() => { window.scrollTo(0, 0) }, [])
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [])
 
   return (
-    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
 
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
@@ -44,8 +44,10 @@ export default function DemoConfiguratorPage() {
         {/* the configurator in a screen of its own, as the screenshots on the landing page are shown */}
         <div className={`relative ${WRAP} pb-20 sm:pb-28`}>
           <Reveal>
-            <div className="rounded-[24px] bg-white overflow-hidden" style={{ boxShadow: SHADOW }}>
-              <div className="flex items-center gap-2 px-5 py-3.5" style={{ borderBottom: '1px solid rgba(4,24,24,0.08)' }}>
+            {/* on a wide screen the frame stands still and the configurator scrolls inside it;
+                on a phone that would be a scroll within a scroll, so there the page simply carries on */}
+            <div className="rounded-[24px] bg-white overflow-hidden lg:h-[82vh] lg:max-h-[940px] lg:flex lg:flex-col" style={{ boxShadow: SHADOW }}>
+              <div className="flex items-center gap-2 px-5 py-3.5 shrink-0" style={{ borderBottom: '1px solid rgba(4,24,24,0.08)' }}>
                 <span className="flex gap-1.5">
                   {['#ff5f57', '#febc2e', '#28c840'].map(c => <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />)}
                 </span>
@@ -53,8 +55,10 @@ export default function DemoConfiguratorPage() {
                   vitrea.si/konfigurator
                 </span>
               </div>
-              <ConfiguratorCore data={data} slug="vitrea-demo" demo hideHeader
-                notice="Demo: Vitrea d.o.o. je izmišljeno podjetje. Cene so izmišljene, ponudba ni pravno veljavna." />
+              <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain">
+                <ConfiguratorCore data={data} slug="vitrea-demo" demo hideHeader framed
+                  notice="Demo: Vitrea d.o.o. je izmišljeno podjetje. Cene so izmišljene, ponudba ni pravno veljavna." />
+              </div>
             </div>
           </Reveal>
         </div>

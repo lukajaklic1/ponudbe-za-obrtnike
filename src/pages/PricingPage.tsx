@@ -1,6 +1,6 @@
 // The public pricing page: three plans, monthly or yearly, a full comparison, what every plan
 // includes and the questions people ask before they pay. Same bar, closing call and footer as the landing page.
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Minus, Plus, Globe, RefreshCw, LifeBuoy, SlidersHorizontal } from 'lucide-react'
 import { INK, MUTED, HAIR, GREY_BAND, SHADOW, FONT, WRAP, LEAD, LEAD_STYLE, BlueWash, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
@@ -18,7 +18,7 @@ export default function PricingPage() {
   // yearly is what we want compared first: switching to monthly then reads as the dearer choice
   const [billing, setBilling] = useState<'month' | 'year'>('year')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
-  useEffect(() => { window.scrollTo(0, 0) }, [])
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [])
 
   // Two prices per plan: the monthly one, and the lower one that yearly billing brings (charged for a year).
   const plans = [
@@ -138,7 +138,7 @@ export default function PricingPage() {
   const monthly = (p: { month: number; year: number }) => billing === 'year' ? p.year : p.month
 
   return (
-    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
 
       {/* ══ hero: the same blue canvas as the landing page, with the plans standing in it ══ */}

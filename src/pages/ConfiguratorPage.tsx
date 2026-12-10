@@ -308,8 +308,8 @@ function PublicLangMenu({ lang, setLang }: { lang: 'sl' | 'en'; setLang: (l: 'sl
   )
 }
 
-export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', demo = false, hideHeader = false, notice, initialItems, onAdd, onCancel, addLabel }: {
-  data: ConfigData; slug?: string; mode?: 'public' | 'internal'; demo?: boolean; hideHeader?: boolean; notice?: React.ReactNode; initialItems?: ConfigItem[]
+export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', demo = false, hideHeader = false, framed = false, notice, initialItems, onAdd, onCancel, addLabel }: {
+  data: ConfigData; slug?: string; mode?: 'public' | 'internal'; demo?: boolean; hideHeader?: boolean; framed?: boolean; notice?: React.ReactNode; initialItems?: ConfigItem[]
   onAdd?: (windows: ConfiguredWindow[]) => void; onCancel?: () => void; addLabel?: string
 }) {
   const { lang: appLang } = useLanguage()
@@ -1089,7 +1089,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   }
 
   return (
-    <div className={cn('cfg-scope', internal ? 'text-gray-900' : 'cfg-public min-h-screen bg-[#f5f5f6] text-gray-900')} style={internal ? undefined : themeVars(data.company.theme)}>
+    <div className={cn('cfg-scope', internal ? 'text-gray-900' : cn('cfg-public bg-[#f5f5f6] text-gray-900', framed ? 'min-h-full' : 'min-h-screen'))} style={internal ? undefined : themeVars(data.company.theme)}>
       {/* Header */}
       {!internal && !hideHeader && <header className="fen-enter bg-white border-b border-gray-200 shadow-[0_1px_3px_rgba(16,24,40,0.06),0_1px_2px_rgba(16,24,40,0.03)] sticky top-0 z-30">
         <div className={cn('px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3', data.company.logo_size === 'l' ? 'h-[88px] sm:h-28' : data.company.logo_size === 's' ? 'h-12 sm:h-14' : 'h-16 sm:h-[72px]')}>
