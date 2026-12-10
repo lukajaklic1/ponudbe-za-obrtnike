@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     }
 
     const from = Deno.env.get('NOTIFY_FROM') ?? 'Fenestio <noreply@fenestio.com>'
-    const panel = Deno.env.get('ALLOWED_ORIGIN') ?? 'https://ponudbe-za-obrtnike.vercel.app'
+    const panel = Deno.env.get('ALLOWED_ORIGIN') ?? 'https://www.fenestio.com'
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

@@ -3,7 +3,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const cors = {
-  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') ?? 'https://ponudbe-za-obrtnike.vercel.app',
+  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') ?? 'https://www.fenestio.com',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     const { email, is_admin, first_name, last_name, department_id, job_title, permissions } = await req.json()
     // Where the invitation leads is ours to decide: a redirect taken from the request would carry
     // the invitation's token to whatever address the caller named.
-    const origin = Deno.env.get('ALLOWED_ORIGIN') ?? 'https://ponudbe-za-obrtnike.vercel.app'
+    const origin = Deno.env.get('ALLOWED_ORIGIN') ?? 'https://www.fenestio.com'
     if (typeof email !== 'string' || email.length > 160 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return json({ error: 'email required' }, 400)
     }
