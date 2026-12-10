@@ -94,9 +94,9 @@ export default function HomePage() {
         ) : (
           <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
             <thead className="bg-gray-50 border-b border-gray-200"><tr>
-              <th className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#6b6b6b]">{sl ? 'Stranka' : 'Customer'}</th>
-              <th className="px-2 py-2.5 text-left text-xs font-medium text-[#6b6b6b] whitespace-nowrap">{t.common.status}</th>
-              <th className="px-4 py-2.5 text-right text-xs font-medium text-[#6b6b6b] whitespace-nowrap">{t.od.totalNet}</th>
+              <th className="w-full px-4 py-3 text-left text-xs font-medium text-gray-500">{sl ? 'Stranka' : 'Customer'}</th>
+              <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 whitespace-nowrap">{t.common.status}</th>
+              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 whitespace-nowrap">{t.od.totalNet}</th>
             </tr></thead>
             <tbody className="divide-y divide-gray-200">
               {items.slice(0, LIMIT).map(q => (

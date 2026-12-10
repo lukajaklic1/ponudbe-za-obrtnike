@@ -283,7 +283,7 @@ export function ClosingCall({ sl }: { sl: boolean }) {
  * sentence under it. It gives such a page the weight of the landing hero, so moving between the
  * pages feels the same as arriving on the first one.
  */
-export function PageHero({ title, sub, wash = 760 }: { title: [string, string]; sub: string; wash?: number }) {
+export function PageHero({ title, sub, wash = 760, sl = true }: { title: [string, string]; sub: string; wash?: number; sl?: boolean }) {
   return (
     <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
       <BlueWash height={wash} />
@@ -294,6 +294,9 @@ export function PageHero({ title, sub, wash = 760 }: { title: [string, string]; 
             {title[0]}<span className="hidden sm:inline"><br /></span><span className="sm:hidden"> </span>{title[1]}
           </h1>
           <p className={`mt-7 sm:mt-8 mx-auto max-w-[58ch] text-center ${LEAD}`} style={LEAD_STYLE}>{sub}</p>
+          <div className="mt-9 sm:mt-10 flex justify-center">
+            <Cta to="/register" tone="ink">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
+          </div>
         </Reveal>
       </div>
       </section>

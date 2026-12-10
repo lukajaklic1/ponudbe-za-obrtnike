@@ -2,7 +2,7 @@ import { useLayoutEffect, useEffect, useMemo, useRef } from 'react'
 import { ConfiguratorCore } from './ConfiguratorPage'
 import { vitreaDemoData } from '../lib/vitreaDemo'
 import { useLanguage } from '../hooks/useLanguage'
-import { INK, FONT, WRAP, LEAD, LEAD_STYLE, SHADOW, BlueWash, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
+import { INK, FONT, WRAP, LEAD, LEAD_STYLE, SHADOW, BlueWash, Cta, Reveal, PublicNav, PublicFooter, ClosingCall } from '../components/landing/PublicChrome'
 
 /**
  * The configurator as a customer of a window supplier would meet it, for the made-up company
@@ -43,13 +43,16 @@ export default function DemoConfiguratorPage() {
           <div className={WRAP}>
             <Reveal>
               <h1 className="text-center text-[31px] leading-[1.2] sm:text-[52px] sm:leading-[1.14] lg:text-[62px] lg:leading-[1.12] tracking-[-0.028em]" style={{ color: INK }}>
-                {sl ? <>Preizkusite konfigurator<span className="hidden sm:inline"><br /></span><span className="sm:hidden"> </span>tako kot vaša stranka</>
-                    : <>Try the configurator<span className="hidden sm:inline"><br /></span><span className="sm:hidden"> </span>the way your customer will</>}
+                {sl ? <>Preizkusite konfigurator<span className="hidden sm:inline"><br /></span><span className="sm:hidden"> </span>z vidika vaše stranke</>
+                    : <>See the configurator<span className="hidden sm:inline"><br /></span><span className="sm:hidden"> </span>through your customer's eyes</>}
               </h1>
               <p className={`mt-7 sm:mt-8 mx-auto max-w-[58ch] text-center ${LEAD}`} style={LEAD_STYLE}>
-                {sl ? 'Sestavite okno in poglejte, kaj vaša stranka vidi in kakšno ponudbo prejme.'
-                    : 'Build a window and see what your customer sees and what offer they get.'}
+                {sl ? 'Konfigurirajte okno po svojih željah, spoznajte uporabniško izkušnjo in preverite, kakšno informativno ponudbo prejme vaša stranka.'
+                    : 'Configure a window as you like, see the experience for yourself and check what informative offer your customer receives.'}
               </p>
+              <div className="mt-9 sm:mt-10 flex justify-center">
+                <Cta to="/register" tone="ink">{sl ? 'Začnite brezplačno' : 'Start for free'}</Cta>
+              </div>
             </Reveal>
           </div>
         </section>

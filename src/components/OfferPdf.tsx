@@ -30,10 +30,11 @@ const s = StyleSheet.create({
   parties: { flexDirection: 'row', marginBottom: 14 },
   partyLeft: { flex: 1.1, paddingRight: 24 },
   partyRight: { flex: 1 },
-  custName: { fontSize: 11.5, fontWeight: 700, lineHeight: 1.25 },
-  custAddr: { fontSize: 11.5, fontWeight: 700, lineHeight: 1.25 },
-  compName: { fontSize: 10.5, fontWeight: 700, marginBottom: 1 },
-  partyLabel: { fontSize: 8, fontWeight: 700, marginBottom: 3 },
+  custName: { fontSize: 11, fontWeight: 700, lineHeight: 1.3 },
+  custAddr: { fontSize: 9.5, lineHeight: 1.4 },
+  compName: { fontSize: 10, fontWeight: 700, marginBottom: 1 },
+  // the parties are introduced the way the rest of the document labels things: small, spaced, quiet
+  partyLabel: { fontSize: 6.8, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 },
   k: { fontWeight: 700 },
   kv: { fontSize: 8, lineHeight: 1.35 },
   docRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 6, marginBottom: 10, borderBottomWidth: 1.2, borderBottomColor: c.text },
@@ -122,10 +123,9 @@ const s = StyleSheet.create({
   termsBullet: { flexDirection: 'row', paddingLeft: 2 },
   termsDot: { width: 9, fontSize: 7.5, color: c.muted, lineHeight: 1.55 },
 
-  footer: { position: 'absolute', bottom: 22, left: 42, right: 42, borderTopWidth: 0.5, borderTopColor: c.border, paddingTop: 7 },
-  footerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  footerLines: { flex: 1, paddingRight: 16 },
+  footer: { position: 'absolute', bottom: 22, left: 42, right: 42, borderTopWidth: 0.5, borderTopColor: c.border, paddingTop: 7, paddingRight: 70 },
   footerText: { fontSize: 6.8, color: c.faint, marginBottom: 2 },
+  footerPage: { position: 'absolute', top: 7, right: 0, fontSize: 6.8, color: c.faint },
 })
 
 function fmtNum(n: number, decimals = 2) {
@@ -215,10 +215,13 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
   const configured = winLines.length > 0 || svcLines.length > 0
   const showGroups = groups.length > 1 || !!groups[0]?.room
 
-  const section = (name: string, sum: number) => (
+  // how many parts the offer has: windows, work, anything else. With a single position in a single
+  // part its total is already under it and again in the summary, so the heading leaves the sum out.
+  const partCount = [winLines.length > 0, svcLines.length > 0, free.length > 0].filter(Boolean).length
+  const section = (name: string, sum: number, rows = 2) => (
     <View style={s.sectionHead} wrap={false} minPresenceAhead={260}>
       <Text style={s.sectionName}>{name}</Text>
-      <Text style={s.sectionSum}>{eur(sum)}</Text>
+      {partCount > 1 || rows > 1 ? <Text style={s.sectionSum}>{eur(sum)}</Text> : null}
     </View>
   )
   const tableHead = (
@@ -260,7 +263,8 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
     company.share_capital != null && `${T.shareCapital}: ${eur(company.share_capital)}` + (company.unpaid_capital ? ` (${T.unpaid}: ${eur(company.unpaid_capital)})` : ''),
   ].filter(Boolean).join(' · ') : ''
   const terms = lang === 'en' ? company.quote_terms_en : company.quote_terms
-  const termCells = ([[T.validity, dt(offer.valid_until)], [T.execution, offer.lead_time || '—'], [T.paymentTerms, offer.payment_terms || '—'], ...(offer.parity ? [[T.parity, offer.parity]] : [])] as [string, string][])
+  const termCells = ([[T.validity, dt(offer.valid_until)], [T.execution, offer.lead_time], [T.paymentTerms, offer.payment_terms], ...(offer.parity ? [[T.parity, offer.parity]] : [])] as [string, string | null][])
+    .filter(([, v]) => !!v && v !== '—') as [string, string][]
   let pos = 0
 
   return (
@@ -270,7 +274,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
         {company.logo_url ? <Image src={company.logo_url} style={s.logo} /> : null}
         <View style={s.parties}>
           <View style={s.partyLeft}>
-            <Text style={s.partyLabel}>{T.customerLabel}:</Text>
+            <Text style={s.partyLabel}>{T.customerLabel}</Text>
             <Text style={s.custName}>{customer.name}</Text>
             {addressLines(customer.address, true).map((x, i) => <Text key={i} style={s.custAddr}>{x}</Text>)}
             <View style={{ marginTop: 5 }}>
@@ -286,7 +290,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
             </View> : null}
           </View>
           <View style={s.partyRight}>
-            <Text style={s.partyLabel}>{T.supplierLabel}:</Text>
+            <Text style={s.partyLabel}>{T.supplierLabel}</Text>
             <Text style={s.compName}>{company.name}</Text>
             {addressLines(company.address, false).map((x, i) => <Text key={i} style={s.kv}>{x}</Text>)}
             <View style={{ marginTop: 4 }}>
@@ -311,14 +315,14 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
         </View>
         {offer.title ? <Text style={[s.kv, { marginBottom: 10 }]}>{offer.title}</Text> : null}
 
-        <View style={s.terms}>
+        {termCells.length > 0 && <View style={s.terms}>
           {termCells.map(([lbl, val]) => (
             <View key={lbl} style={[s.term, { flex: lbl === T.paymentTerms ? 1.7 : 1 }]}>
               <Text style={s.termLabel}>{lbl}</Text>
               <Text style={s.termValue}>{val}</Text>
             </View>
           ))}
-        </View>
+        </View>}
 
         {/* ── windows: one block each, drawing + every choice + its extras ── */}
         {winLines.length > 0 && <View>
@@ -344,7 +348,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
             // a position may continue on the next page, but its top, every extra and the total each stay whole
             return (
               <Fragment key={i}>
-                {i === 0 && section(T.windows, [...winLines, ...subLines].reduce((a, l) => a + l.total, 0))}
+                {i === 0 && section(T.windows, [...winLines, ...subLines].reduce((a, l) => a + l.total, 0), winLines.length)}
                 <>
                   <View wrap={false}>
                   <View style={s.segTop}>
@@ -413,14 +417,14 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
 
         {/* ── services computed from the windows: M1, M2 … ── */}
         {svcLines.length > 0 && <View style={{ marginTop: winLines.length ? 10 : 0 }}>
-          {section(T.services, svcLines.reduce((a, l) => a + l.total, 0))}
+          {section(T.services, svcLines.reduce((a, l) => a + l.total, 0), svcLines.length)}
           {tableHead}
           {svcLines.map((l, i) => tableRow(l, `M${i + 1}`, i))}
         </View>}
 
         {/* ── other items, by room ── */}
         {groups.length > 0 && <View style={{ marginTop: configured ? 16 : 0 }}>
-          {configured && section(T.others, free.reduce((a, l) => a + l.total, 0))}
+          {configured && section(T.others, free.reduce((a, l) => a + l.total, 0), free.length)}
           {tableHead}
           {groups.map((g, gi) => (
             <View key={gi}>
@@ -474,16 +478,12 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
         )}
 
         <View style={s.footer} fixed>
-          <View style={s.footerRow}>
-            <View style={s.footerLines}>
-              {seller ? <Text style={[s.footerText, { marginBottom: 4 }]}><Text style={{ fontWeight: 700 }}>{T.seller}: {seller.name}</Text>{seller.phone ? ` · ${T.phone}: ${seller.phone}` : ''}{seller.email ? ` · ${T.email}: ${seller.email}` : ''}</Text> : null}
-              <Text style={s.footerText}>{footerLeft}</Text>
-              {idLine ? <Text style={s.footerText}>{idLine}</Text> : null}
-              {legalLine ? <Text style={s.footerText}>{legalLine}</Text> : null}
-              {bankLine ? <Text style={s.footerText}>{bankLine}</Text> : null}
-            </View>
-            <Text style={s.footerText} render={({ pageNumber, totalPages }) => T.page(pageNumber, totalPages)} />
-          </View>
+          {seller ? <Text style={[s.footerText, { marginBottom: 4 }]}><Text style={{ fontWeight: 700 }}>{T.seller}: {seller.name}</Text>{seller.phone ? ` · ${T.phone}: ${seller.phone}` : ''}{seller.email ? ` · ${T.email}: ${seller.email}` : ''}</Text> : null}
+          <Text style={s.footerText}>{footerLeft}</Text>
+          {idLine ? <Text style={s.footerText}>{idLine}</Text> : null}
+          {legalLine ? <Text style={s.footerText}>{legalLine}</Text> : null}
+          {bankLine ? <Text style={s.footerText}>{bankLine}</Text> : null}
+          <Text style={s.footerPage} render={({ pageNumber, totalPages }) => T.page(pageNumber, totalPages)} />
         </View>
       </Page>
     </Document>
