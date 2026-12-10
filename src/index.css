@@ -271,9 +271,3 @@ input:-webkit-autofill:focus {
 .fen-enter      { animation: fen-enter .55s cubic-bezier(.22,.61,.36,1) both }
 .fen-enter-late { animation: fen-enter .55s cubic-bezier(.22,.61,.36,1) .09s both }
 @media (prefers-reduced-motion: reduce) { .fen-enter, .fen-enter-late { animation: none } }
-
-/* Moving between the public pages: the new page comes up gently instead of appearing whole.
-   Only the fade is animated, so nothing shifts under a reader who is already scrolling. */
-@keyframes fen-page-in { from { opacity: 0 } to { opacity: 1 } }
-.fen-page-in { animation: fen-page-in .42s cubic-bezier(.22,.61,.36,1) both }
-@media (prefers-reduced-motion: reduce) { .fen-page-in { animation: none } }

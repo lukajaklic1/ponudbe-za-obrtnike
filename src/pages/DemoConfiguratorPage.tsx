@@ -1,4 +1,4 @@
-import { useLayoutEffect, useEffect, useMemo } from 'react'
+import { useLayoutEffect, useEffect, useMemo, useRef } from 'react'
 import { ConfiguratorCore } from './ConfiguratorPage'
 import { vitreaDemoData } from '../lib/vitreaDemo'
 import { useLanguage } from '../hooks/useLanguage'
@@ -20,8 +20,20 @@ export default function DemoConfiguratorPage() {
   useEffect(() => { document.title = 'Konfigurator oken · Vitrea d.o.o. (demo)' }, [])
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [])
 
+  // The first touch of the demo brings the screen up under the navigation and leaves it there:
+  // from then on the wheel stays inside the screen (the frame keeps the scroll to itself), so the
+  // reader works the configurator instead of sliding the site past it.
+  const frameRef = useRef<HTMLDivElement>(null)
+  const settled = useRef(false)
+  function settle() {
+    if (settled.current || !frameRef.current) return
+    settled.current = true
+    const top = window.scrollY + frameRef.current.getBoundingClientRect().top - 72
+    window.scrollTo({ top, behavior: 'smooth' })
+  }
+
   return (
-    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
 
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
@@ -30,12 +42,12 @@ export default function DemoConfiguratorPage() {
         <section className="relative pt-14 sm:pt-20 pb-10 sm:pb-12">
           <div className={WRAP}>
             <Reveal>
-              <h1 className="text-center text-[38px] leading-[1.08] sm:text-[58px] sm:leading-[1.06] lg:text-[70px] lg:leading-[1.04] tracking-[-0.03em]" style={{ color: INK }}>
+              <h1 className="text-center text-[38px] leading-[1.16] sm:text-[56px] sm:leading-[1.14] lg:text-[66px] lg:leading-[1.12] tracking-[-0.028em]" style={{ color: INK }}>
                 {sl ? <>Preizkusite konfigurator<br />tako kot vaša stranka</> : <>Try the configurator<br />the way your customer will</>}
               </h1>
-              <p className={`mt-6 sm:mt-7 mx-auto max-w-[62ch] text-center ${LEAD}`} style={LEAD_STYLE}>
-                {sl ? 'Spodaj je konfigurator izmišljenega podjetja Vitrea d.o.o. Sestavite okno, izberite izvedbo in poglejte, kaj stranka vidi in kakšno ponudbo prejme.'
-                    : 'Below is the configurator of the made-up company Vitrea d.o.o. Build a window, choose how it opens and see what the customer sees and what offer they get.'}
+              <p className={`mt-7 sm:mt-8 mx-auto max-w-[58ch] text-center ${LEAD}`} style={LEAD_STYLE}>
+                {sl ? 'Sestavite okno in poglejte, kaj vaša stranka vidi in kakšno ponudbo prejme.'
+                    : 'Build a window and see what your customer sees and what offer they get.'}
               </p>
             </Reveal>
           </div>
@@ -46,7 +58,7 @@ export default function DemoConfiguratorPage() {
           <Reveal>
             {/* on a wide screen the frame stands still and the configurator scrolls inside it;
                 on a phone that would be a scroll within a scroll, so there the page simply carries on */}
-            <div className="rounded-[24px] bg-white overflow-hidden lg:h-[82vh] lg:max-h-[940px] lg:flex lg:flex-col" style={{ boxShadow: SHADOW }}>
+            <div ref={frameRef} onPointerDown={settle} className="rounded-[24px] bg-white overflow-hidden lg:h-[82vh] lg:max-h-[940px] lg:flex lg:flex-col" style={{ boxShadow: SHADOW }}>
               <div className="flex items-center gap-2 px-5 py-3.5 shrink-0" style={{ borderBottom: '1px solid rgba(4,24,24,0.08)' }}>
                 <span className="flex gap-1.5">
                   {['#ff5f57', '#febc2e', '#28c840'].map(c => <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />)}

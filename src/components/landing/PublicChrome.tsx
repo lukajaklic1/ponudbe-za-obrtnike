@@ -290,10 +290,10 @@ export function PageHero({ title, sub, wash = 760 }: { title: [string, string]; 
       <section className="relative pt-14 sm:pt-20 pb-12 sm:pb-16">
       <div className={WRAP}>
         <Reveal>
-          <h1 className="text-center text-[38px] leading-[1.08] sm:text-[58px] sm:leading-[1.06] lg:text-[70px] lg:leading-[1.04] tracking-[-0.03em]" style={{ color: INK }}>
+          <h1 className="text-center text-[38px] leading-[1.16] sm:text-[56px] sm:leading-[1.14] lg:text-[66px] lg:leading-[1.12] tracking-[-0.028em]" style={{ color: INK }}>
             {title[0]}<br />{title[1]}
           </h1>
-          <p className={`mt-6 sm:mt-7 mx-auto max-w-[62ch] text-center ${LEAD}`} style={LEAD_STYLE}>{sub}</p>
+          <p className={`mt-7 sm:mt-8 mx-auto max-w-[58ch] text-center ${LEAD}`} style={LEAD_STYLE}>{sub}</p>
         </Reveal>
       </div>
       </section>

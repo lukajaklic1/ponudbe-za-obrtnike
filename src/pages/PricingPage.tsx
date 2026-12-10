@@ -138,7 +138,7 @@ export default function PricingPage() {
   const monthly = (p: { month: number; year: number }) => billing === 'year' ? p.year : p.month
 
   return (
-    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
 
       {/* ══ hero: the same blue canvas as the landing page, with the plans standing in it ══ */}

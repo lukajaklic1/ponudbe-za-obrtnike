@@ -371,13 +371,46 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     } catch { /* storage off: nothing kept */ }
   }, [items, active, stage, contact, heard, openMap, reachedMap, doneKeys, services])
   /** a clean start: no windows, nothing remembered about them, the default services; the customer's contact details stay */
+  /**
+   * In the demo the configurator stands in a screen that scrolls on its own; on a supplier's own
+   * page it is the page that scrolls. Everything that moves the view asks here which one it is,
+   * so the view never jumps in both at once.
+   */
+  const rootRef = useRef<HTMLDivElement>(null)
+  function scrollBox(): HTMLElement | null {
+    let el: HTMLElement | null = rootRef.current?.parentElement ?? null
+    while (el) {
+      const o = getComputedStyle(el).overflowY
+      if (o === 'auto' || o === 'scroll') return el
+      el = el.parentElement
+    }
+    return null
+  }
+  /** back to the top of whichever one is scrolling */
+  function toTop() {
+    const b = scrollBox()
+    if (b) b.scrollTo({ top: 0, behavior: 'smooth' })
+    else window.scrollTo({ top: 0 })
+  }
+  /** bring a step into view, but only when it is not comfortably on screen already */
+  function bringIntoView(el: HTMLElement) {
+    const b = scrollBox()
+    if (b) {
+      const top = el.getBoundingClientRect().top - b.getBoundingClientRect().top
+      if (top < 0 || top > b.clientHeight * 0.6) b.scrollTo({ top: b.scrollTop + top - 16, behavior: 'smooth' })
+      return
+    }
+    const top = el.getBoundingClientRect().top
+    if (top < 0 || top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   function resetAll() {
     setItems([defaultItem(data)]); setActive(0); setStage('config'); setConsent(false); setOfferSnap(null); setResult(null); setError('')
     setOpenMap({}); setReachedMap({}); setDoneKeys({}); setHeard(''); setSeenReview(false)
     setServices(data.options.filter(o => isService(o) && o.is_default).map(o => o.id))
     setContact(c => ({ ...c, note: '' }))
     try { if (slug) localStorage.removeItem(draftKey(slug)) } catch { /* ignore */ }
-    window.scrollTo({ top: 0 })
+    toTop()
   }
   // start with one window (or the windows handed in when a quote position is edited)
   useEffect(() => { if (!items.length) setItems([defaultItem(data)]) }, [])
@@ -697,7 +730,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
       } catch (e) { console.error('offer pdf', e) }
     }
     setSending(false)
-    setResult(res); setStage('done'); window.scrollTo({ top: 0 })
+    setResult(res); setStage('done'); toTop()
   }
 
   /** the offer's lines: each window with its sills / shading as sub-positions, then the services */
@@ -966,7 +999,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   const firstOpen = items.findIndex(x => !isDone(x))
   const canFinish = items.every(sizeOk) && firstOpen < 0
   const finishNote = firstOpen >= 0 ? T.finishOpen(firstOpen + 1) : `${T.finishHint} ${!calc || endMode === 'enquiry' ? T.finishHintEnquiry : endMode === 'pdf' ? T.finishHintOffer : T.finishHintChoose}`
-  const finish = () => { setStage('review'); window.scrollTo({ top: 0 }) }
+  const finish = () => { setStage('review'); toTop() }
   /** a window's sizes show once the customer reached the size step (not on the first steps, before they chose anything) */
   const dimsOn = (x: ConfigItem) => editingExisting || stage !== 'config' || (x.key === it.key ? (unlockIdx < 0 || reached >= unlockIdx) : (reachedMap[x.key] ?? 0) >= (x.roof ? 1 : 2))
   const hiddenPriceText = (showLive || showRangeLive) && !pricesOn ? T.pricesAfterSize : priceMode === 'end' ? T.pricesAtEnd : T.pricesHidden
@@ -978,9 +1011,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     // scroll to the next step only when it is not already comfortably on screen (no jumping while the customer is still looking at the choices)
     if (id !== 'none') setTimeout(() => {
       const el = document.getElementById('step-' + id)
-      if (!el) return
-      const top = el.getBoundingClientRect().top
-      if (top < 0 || top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (el) bringIntoView(el)
     }, 120)
   }
   const groupLabel = group === 'roof' ? T.grpRoof : group === 'sliding' ? T.grpSliding : group === 'door' ? T.grpDoors : group === 'wall' ? T.grpWalls : group === 'windows' ? T.grpWindows : type?.name ?? ''
@@ -1089,12 +1120,12 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   }
 
   return (
-    <div className={cn('cfg-scope', internal ? 'text-gray-900' : cn('cfg-public bg-[#f5f5f6] text-gray-900', framed ? 'min-h-full' : 'min-h-screen'))} style={internal ? undefined : themeVars(data.company.theme)}>
+    <div ref={rootRef} className={cn('cfg-scope', internal ? 'text-gray-900' : cn('cfg-public bg-[#f5f5f6] text-gray-900', framed ? 'min-h-full' : 'min-h-screen'))} style={internal ? undefined : themeVars(data.company.theme)}>
       {/* Header */}
       {!internal && !hideHeader && <header className="fen-enter bg-white border-b border-gray-200 shadow-[0_1px_3px_rgba(16,24,40,0.06),0_1px_2px_rgba(16,24,40,0.03)] sticky top-0 z-30">
         <div className={cn('px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3', data.company.logo_size === 'l' ? 'h-[88px] sm:h-28' : data.company.logo_size === 's' ? 'h-12 sm:h-14' : 'h-16 sm:h-[72px]')}>
           <div className={cn('flex items-center gap-2.5 min-w-0', (stage === 'review' || stage === 'contact') && 'cursor-pointer')}
-            onClick={() => { if (stage === 'review' || stage === 'contact') { setStage('config'); window.scrollTo({ top: 0 }) } }}>
+            onClick={() => { if (stage === 'review' || stage === 'contact') { setStage('config'); toTop() } }}>
             {/* only the supplier's logo; without a logo its name stands in */}
             {demo
               ? <><Link to="/" aria-label="Fenestio" onClick={e => e.stopPropagation()} className="hover:opacity-80 transition-opacity"><AppLogo size="md" /></Link>
@@ -1737,7 +1768,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                         </div>
                         <div className="flex flex-col items-end gap-2 shrink-0">
                         <div className="flex items-center gap-2">
-                          <button type="button" onClick={() => { setActive(i); setStage('config'); window.scrollTo({ top: 0 }) }}
+                          <button type="button" onClick={() => { setActive(i); setStage('config'); toTop() }}
                             className="h-9 px-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-900 hover:border-gray-400 transition-colors inline-flex items-center gap-1.5"><Pencil className="w-3.5 h-3.5" />{isDone(x) ? T.editWindow : T.finishWindow}</button>
                           {items.length > 1 && <button type="button" onClick={() => setAskRemove(i)} title={T.remove} aria-label={`${T.remove} ${T.position} ${i + 1}`}
                             className="w-9 h-9 rounded-lg border border-gray-200 bg-white flex items-center justify-center text-[#5e5e5e] hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"><Trash2 className="w-4 h-4" /></button>}
@@ -1790,7 +1821,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                     </div>
                   </div>
                 })}
-                <button type="button" onClick={() => { addItem(false); setStage('config'); window.scrollTo({ top: 0 }) }}
+                <button type="button" onClick={() => { addItem(false); setStage('config'); toTop() }}
                   className="w-full h-12 rounded-xl border border-dashed border-gray-300 bg-white text-sm font-semibold text-gray-900 flex items-center justify-center gap-2 hover:border-gray-500 transition-colors"><Plus className="w-4 h-4" strokeWidth={2.5} />{T.addAnother}</button>
                 {/* installation and the other services chosen for the whole enquiry, listed under the windows */}
                 {serviceRows.length > 0 && <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
@@ -1862,7 +1893,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
           </div>
 
           {/* Summary column */}
-          <aside className="min-w-0 lg:sticky lg:top-[100px] space-y-3">
+          <aside className={cn('min-w-0 lg:sticky space-y-3', framed ? 'lg:top-4' : 'lg:top-[100px]')}>
             {stage === 'config' && <div className="bg-white border border-gray-200 rounded-xl p-5">
               <div className="flex justify-center py-2 overflow-hidden">
                 {roofSel ? <RoofWindowDrawing size={internal ? 200 : 270} opening={roofModel?.opening} photo />
@@ -1955,7 +1986,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                 <p className="text-xs text-[#7f7f7f] mt-2 text-center">{finishNote}</p>
               </>
               ) : stage === 'review' ? (<>
-                <button disabled={!canFinish} onClick={() => { setStage('contact'); window.scrollTo({ top: 0 }) }}
+                <button disabled={!canFinish} onClick={() => { setStage('contact'); toTop() }}
                   className="mt-4 w-full h-11 rounded-lg text-sm font-semibold text-white disabled:opacity-40 hover:opacity-90 transition-opacity" style={btn}>{T.toContact}</button>
                 {!canFinish && <p className="mt-3 rounded-lg bg-[#f5f6f8] px-3.5 py-3 text-[13px] leading-[1.55] text-[#5e5e5e]">{finishNote}</p>}
                 <button type="button" onClick={() => setAskStartOver(true)}

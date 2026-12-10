@@ -113,7 +113,7 @@ export default function LandingPage() {
   ]
 
   return (
-    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
 
       {/* ══ hero on the green ═════════════════════════════════════════ */}

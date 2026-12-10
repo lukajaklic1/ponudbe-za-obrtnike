@@ -9,7 +9,7 @@ export default function StartPage() {
   const sl = lang !== 'en'
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [])
   return (
-    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
       <PageHero
         title={sl ? ['Od registracije do prve ponudbe', 'v štirih preprostih korakih'] : ['From sign-up to your first quote', 'in four simple steps']}

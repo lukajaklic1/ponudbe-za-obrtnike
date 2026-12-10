@@ -9,7 +9,7 @@ export default function FeaturesPage() {
   const sl = lang !== 'en'
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [])
   return (
-    <div className="fen-public fen-page-in min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
+    <div className="fen-public min-h-screen bg-white" style={{ fontFamily: FONT, color: INK }}>
       <PublicNav sl={sl} setLang={setLang} />
       <PageHero
         title={sl ? ['Vse, kar potrebujete', 'za učinkovito prodajo oken'] : ['Everything you need', 'to sell windows effectively']}
