@@ -92,7 +92,6 @@ export default function UsersPage() {
         job_title: null,
         is_admin: inviteAsAdmin,
         permissions,
-        redirect_to: `${import.meta.env.VITE_APP_URL ?? window.location.origin}/accept-invite`,
       },
     })
     setInviting(false)

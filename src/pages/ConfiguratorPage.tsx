@@ -327,9 +327,13 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   // wood always has its natural colour first (no surcharge, the default); the other profiles do not
   const data = useMemo<ConfigData>(() => {
     const cat = rawData.builder?.colors
-    if (!rawData.builder || !cat?.wood?.length || cat.wood.some(c => c.look === 'wood:natural')) return rawData
+    if (!rawData.builder || !cat) return rawData
     const natural = { id: NATURAL_WOOD_ID, name: T.naturalWood, look: 'wood:natural', one: 0, both: 0 }
-    return { ...rawData, builder: { ...rawData.builder, colors: { ...cat, wood: [natural, ...cat.wood] } } }
+    const withNatural = (list?: typeof cat.wood) =>
+      !list?.length || list.some(c => c.look === 'wood:natural') ? list : [natural, ...list]
+    const wood = withNatural(cat.wood), woodAlu = withNatural(cat.wood_alu)
+    if (wood === cat.wood && woodAlu === cat.wood_alu) return rawData
+    return { ...rawData, builder: { ...rawData.builder, colors: { ...cat, ...(wood ? { wood } : {}), ...(woodAlu ? { wood_alu: woodAlu } : {}) } } }
   }, [rawData, T])
   const L = WL[lang]
   const internal = mode === 'internal'
@@ -908,6 +912,17 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     if (priced[0]) update({ system_id: priced[0].x.id })
   }
   const colorList = spec && sysNow ? data.builder?.colors?.[sysNow.material] ?? [] : []
+  /**
+   * A wood or wood-aluminium window is brown inside and, on a wood-aluminium one, metal outside:
+   * that is what it looks like before the customer chooses anything, rather than white on both sides.
+   */
+  const isWoodLook = (c?: { look?: string }) => !!c?.look?.startsWith('wood:')
+  const defaultOut = (list: typeof colorList) => (sysNow?.material === 'wood_alu'
+    ? list.find(c => /antracit|anthracite|siv|grey|gray/i.test(c.name)) ?? list.find(c => !isWoodLook(c)) ?? list[0]
+    : list[0])
+  const defaultIn = (list: typeof colorList) => (sysNow?.material === 'wood' || sysNow?.material === 'wood_alu'
+    ? list.find(isWoodLook) ?? list[0]
+    : list[0])
   const showBands = !!spec && !slidingKind(spec) && !!offer && allowedBands(spec.sashes, offer, bk(spec)).filter(k => allowedVariants(spec.sashes, offer, bk(spec)).some(v => v.band === k)).length > 1
   // micro-ventilation is a part on the sash, so it only exists where a sash tilts
   const tiltSashes = [...(it.spec?.main ?? []), ...(it.spec?.topFields ?? []), ...(it.spec?.bottomFields ?? [])]
@@ -980,7 +995,9 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   // what the drawing shows of the choices: outside colour of the frame, handle colour, sills, shading, screen
   const look = (() => {
     // on the inside colour step the drawing shows the inside
-    const out = colorList.find(c => c.id === (openStep === 'colorIn' ? it.colors?.in : it.colors?.out)) ?? colorList[0]
+    const out = openStep === 'colorIn'
+      ? colorList.find(c => c.id === it.colors?.in) ?? defaultIn(colorList)
+      : colorList.find(c => c.id === it.colors?.out) ?? defaultOut(colorList)
     const hnd = handleList.find(h => h.id === it.handle) ?? handleList[0]
     const shadeX = shadeList.find(x => x.id === it.shading?.shade)
     return {
@@ -998,7 +1015,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     }
   })()
   const materialSummary = matNow ? L.materials[matNow] : ''
-  const colorSummary = colorList.length ? `${T.colorOut}: ${(colorList.find(c => c.id === it.colors?.out) ?? colorList[0]).name} · ${T.colorIn}: ${(colorList.find(c => c.id === it.colors?.in) ?? colorList[0]).name}` : ''
+  const colorSummary = colorList.length ? `${T.colorOut}: ${(colorList.find(c => c.id === it.colors?.out) ?? defaultOut(colorList)).name} · ${T.colorIn}: ${(colorList.find(c => c.id === it.colors?.in) ?? defaultIn(colorList)).name}` : ''
   const sizeSummary = roofSel ? `${it.quantity} ${T.pcs}` : `${it.width ?? '—'} × ${it.height ?? '—'} mm${internal ? ` · ${it.quantity} ${T.pcs}` : ''}`
   const glassSummary = glassList.length ? (glassList.find(g => g.id === it.glass) ?? glassList[0]).name : ''
   const handleSummary = handleList.length ? (handleList.find(h => h.id === it.handle) ?? handleList[0]).name : ''
@@ -1376,7 +1393,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                 const sy = data.systems.find(x => x.id === it.system_id)
                 const list = sy ? data.builder?.colors?.[sy.material] ?? [] : []
                 if (list.length < 2) return null
-                const cur2 = { out: list.find(c => c.id === it.colors?.out)?.id ?? list[0].id, in: list.find(c => c.id === it.colors?.in)?.id ?? list[0].id }
+                const cur2 = { out: list.find(c => c.id === it.colors?.out)?.id ?? defaultOut(list).id, in: list.find(c => c.id === it.colors?.in)?.id ?? defaultIn(list).id }
                 // every colour shows its fixed surcharge against the base colour on that side, the chosen one too, so nothing moves
                 const base = { out: specPriceWith({ ...cur2, out: list[0].id }), in: specPriceWith({ ...cur2, in: list[0].id }) }
                 const row = (side: 'out' | 'in') => <div>

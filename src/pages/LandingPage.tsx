@@ -42,6 +42,8 @@ export default function LandingPage() {
   // the public page glides between anchors; the app keeps its instant jumps
   useEffect(() => {
     const root = document.documentElement
+    // coming from another page: start at the top, as the other pages do, and only then glide
+    if (!window.location.hash) window.scrollTo(0, 0)
     const before = root.style.scrollBehavior
     root.style.scrollBehavior = 'smooth'
     return () => { root.style.scrollBehavior = before }
@@ -482,16 +484,16 @@ function StepArt({ step, sl }: { step: number; sl: boolean }) {
 }
 
 /** What the app does, as its own page and as the section the landing page links to. */
-export function FeaturesSection({ sl }: { sl: boolean }) {
+export function FeaturesSection({ sl, hero }: { sl: boolean; hero?: boolean }) {
   return (
     <>
       <section id="funkcionalnosti" className="bg-white pt-0 pb-24 sm:pb-32 scroll-mt-24">
         <div className={WRAP}>
-          <Reveal><h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
+          {!hero && <Reveal><h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
             {sl ? 'Vse, kar potrebujete za učinkovito prodajo oken' : 'Everything you need to sell windows effectively'}
-          </h2></Reveal>
+          </h2></Reveal>}
 
-          <div className="mt-14 sm:mt-16">
+          <div className={hero ? '' : 'mt-14 sm:mt-16'}>
             <CrmStory lang={sl ? 'sl' : 'en'} />
           </div>
           <div className="mt-24 sm:mt-28 space-y-28 sm:space-y-36">
@@ -612,7 +614,7 @@ export function FeaturesSection({ sl }: { sl: boolean }) {
 }
 
 /** The four steps from signing up to selling. */
-export function StartSection({ sl }: { sl: boolean }) {
+export function StartSection({ sl, hero }: { sl: boolean; hero?: boolean }) {
   const steps: [typeof Check, string, string][] = [
     [UserPlus, sl ? 'Ustvarite račun v nekaj minutah' : 'Create your account in minutes', sl ? 'Registrirajte se brez kreditne kartice in začnite uporabljati Fenestio. Prvih 14 dni lahko brezplačno preizkusite vse funkcionalnosti platforme.' : 'Sign up without a credit card and start using Fenestio. For the first 14 days you can try every feature of the platform for free.'],
     [SlidersHorizontal, sl ? 'Nastavite izdelke, cenike in marže' : 'Set up products, price lists and margins', sl ? 'Dodajte svoje izdelke, materiale in nabavne cene ter določite doplačila in prodajne marže. Fenestio na podlagi vaših nastavitev samodejno izračunava prodajne cene.' : 'Add your products, materials and purchase prices, then set surcharges and margins. Fenestio works out selling prices automatically from your settings.'],
@@ -625,12 +627,12 @@ export function StartSection({ sl }: { sl: boolean }) {
       {/* ══ getting started: heading, then the three steps as grey cards on white ══ */}
       <section id="zacetek" className="scroll-mt-24 bg-white">
         <div className={`${WRAP} pt-8 sm:pt-10 pb-24 sm:pb-28`}>
-          <Reveal>
+          {!hero && <Reveal>
             <h2 className="text-center text-[34px] leading-[1.12] sm:text-[46px] sm:leading-[1.1] lg:text-[52px] tracking-[-0.028em]" style={{ color: INK }}>
               {sl ? 'Začnite v štirih preprostih korakih' : 'Get started in four simple steps'}
             </h2>
-          </Reveal>
-          <div className="mt-14 sm:mt-16 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          </Reveal>}
+          <div className={(hero ? '' : 'mt-14 sm:mt-16 ') + 'grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-6'}>
             {steps.map(([, title, text], i) => (
               <Reveal key={title} delay={i * 90} className="h-full">
                 <div className="h-full rounded-[24px] p-8 sm:p-10 lg:p-8 flex flex-col" style={{ backgroundColor: GREY_BAND }}>

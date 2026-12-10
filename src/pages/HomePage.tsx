@@ -71,8 +71,9 @@ export default function HomePage() {
   const lockedIds = lockedQuotes(rows ?? [], quota)
   const table = (filter: 'prep' | 'out', title: string, items: Row[], empty: string, Icon: typeof Inbox, dateLabel: string, dateOf: (q: Row) => string) => (
     <section className="h-full flex flex-col min-w-0">
-      {/* the heading stands above its table, not inside the box: the box holds the rows and nothing else */}
-      <h3 className="flex items-center gap-2 mb-3 px-0.5 text-[15px] font-semibold text-gray-900">
+      {/* the heading stands above its table, not inside the box: the box holds the rows and nothing else.
+          Its height is fixed, so an empty table without the Show all button still starts on the same line. */}
+      <h3 className="flex items-center gap-2 mb-3 px-0.5 min-h-[38px] text-[15px] font-semibold text-gray-900">
         {title}
         {rows !== null && <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md bg-[#f1f1f1] text-xs font-semibold text-[#5e5e5e] tabular-nums">{items.length}</span>}
         {items.length > 0 && <Link to={`/quotes?status=${filter}${qs}`}

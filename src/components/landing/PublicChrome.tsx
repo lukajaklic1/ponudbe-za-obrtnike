@@ -253,3 +253,24 @@ export function ClosingCall({ sl }: { sl: boolean }) {
     </section>
   )
 }
+
+/**
+ * The opening of a page that a nav link leads to: an eyebrow, the title over two lines and one
+ * sentence under it. It gives such a page the weight of the landing hero, so moving between the
+ * pages feels the same as arriving on the first one.
+ */
+export function PageHero({ eyebrow, title, sub }: { eyebrow: string; title: [string, string]; sub: string }) {
+  return (
+    <section className="bg-white pt-14 sm:pt-20 pb-12 sm:pb-16">
+      <div className={WRAP}>
+        <Reveal>
+          <p className="text-center text-[13px] sm:text-[14px] font-medium tracking-[0.08em] uppercase" style={{ color: 'rgba(4,24,24,0.5)' }}>{eyebrow}</p>
+          <h1 className="mt-5 text-center text-[38px] leading-[1.08] sm:text-[58px] sm:leading-[1.06] lg:text-[70px] lg:leading-[1.04] tracking-[-0.03em]" style={{ color: INK }}>
+            {title[0]}<br />{title[1]}
+          </h1>
+          <p className="mt-6 sm:mt-7 mx-auto max-w-[760px] text-center text-[17px] leading-[1.6] sm:text-[19px] sm:leading-[1.62]" style={{ color: MUTED }}>{sub}</p>
+        </Reveal>
+      </div>
+    </section>
+  )
+}

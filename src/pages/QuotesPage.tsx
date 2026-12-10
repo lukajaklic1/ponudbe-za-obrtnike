@@ -183,9 +183,42 @@ export default function QuotesPage() {
   const money = (n: number) => (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: company?.currency ?? 'EUR' })
 
 
+  /**
+   * Where a quote goes back to: one that came from the configurator is an enquiry again, one made
+   * here is a draft again. Dropping it on either of the first two columns means "start over", and
+   * what that means depends on where the quote came from.
+   */
+  const startStatus = (q: Row): QuoteStatus => (q.source === 'configurator' ? 'enquiry' : 'draft')
+
   // Dropped on another column: every change of status asks first (issuing then opens the editor, where the offer is made).
   function requestMove(q: Row, to: QuoteStatus) {
-    setPendingMove({ quote: q, to })
+    setPendingMove({ quote: q, to: to === 'enquiry' || to === 'draft' ? startStatus(q) : to })
+  }
+
+  /** what the question says for the column the card was dropped on */
+  function moveText(to: QuoteStatus): { title: string; message: string; confirm: string; danger?: boolean } {
+    switch (to) {
+      case 'enquiry': return sl
+        ? { title: 'Vrni med povpraševanja', message: 'Ponudbo vrnem na začetek, med povpraševanja?', confirm: 'Vrni med povpraševanja' }
+        : { title: 'Back to enquiries', message: 'Send this quote back to the enquiries?', confirm: 'Back to enquiries' }
+      case 'draft': return sl
+        ? { title: 'Vrni med osnutke', message: 'Ponudbo vrnem na začetek, med osnutke?', confirm: 'Vrni med osnutke' }
+        : { title: 'Back to drafts', message: 'Send this quote back to the drafts?', confirm: 'Back to drafts' }
+      case 'issued': return sl
+        ? { title: 'Odpri urejevalnik', message: 'Ponudbo je treba izdati v urejevalniku. Ga odprem?', confirm: 'Odpri urejevalnik' }
+        : { title: 'Open the editor', message: 'The offer is issued in the editor. Open it?', confirm: 'Open the editor' }
+      case 'sent': return sl
+        ? { title: s.markSentLabel, message: 'Ali ste ponudbo poslali stranki?', confirm: s.markSentLabel }
+        : { title: s.markSentLabel, message: 'Have you sent the offer to the customer?', confirm: s.markSentLabel }
+      case 'downloaded': return sl
+        ? { title: 'Označi kot preneseno', message: 'Je stranka ponudbo prenesla?', confirm: 'Označi kot preneseno' }
+        : { title: 'Mark as downloaded', message: 'Has the customer downloaded the offer?', confirm: 'Mark as downloaded' }
+      case 'measure': return sl
+        ? { title: 'Premakni v izmero', message: 'Ali želite ponudbo premakniti v izmero?', confirm: 'Premakni v izmero' }
+        : { title: 'Move to measurement', message: 'Move this offer to measurement?', confirm: 'Move to measurement' }
+      case 'lost': return { title: s.markRejected, message: s.confirmLost, confirm: s.markRejected, danger: true }
+      default: return { title: s.markAccepted, message: s.confirmWon, confirm: s.markAccepted }
+    }
   }
 
   async function moveQuote(q: Row, to: QuoteStatus) {
@@ -359,9 +392,10 @@ export default function QuotesPage() {
 
       <ConfirmDialog open={!!pendingMove} onClose={() => setPendingMove(null)}
         onConfirm={() => { if (pendingMove) { if (pendingMove.to === 'issued') navigate(`/quotes/${pendingMove.quote.id}/edit`); else moveQuote(pendingMove.quote, pendingMove.to) } setPendingMove(null) }}
-        title={pendingMove?.to === 'issued' ? (sl ? 'Odpri urejevalnik' : 'Open the editor') : pendingMove?.to === 'measure' ? (sl ? 'Premakni v izmero' : 'Move to measurement') : pendingMove?.to === 'sent' ? s.markSentLabel : pendingMove?.to === 'lost' ? s.markRejected : s.markAccepted}
-        message={`${pendingMove?.quote.quote_number ?? ''}: ${pendingMove?.to === 'issued' ? (sl ? 'Ponudbo je treba izdati v urejevalniku. Ga odprem?' : 'The offer is issued in the editor. Open it?') : pendingMove?.to === 'measure' ? (sl ? 'Ali želite ponudbo premakniti v izmero?' : 'Move this offer to measurement?') : pendingMove?.to === 'sent' ? (sl ? 'Ali ste ponudbo poslali stranki?' : 'Have you sent the offer to the customer?') : pendingMove?.to === 'lost' ? s.confirmLost : s.confirmWon}`}
-        confirmLabel={pendingMove?.to === 'issued' ? (sl ? 'Odpri urejevalnik' : 'Open the editor') : pendingMove?.to === 'measure' ? (sl ? 'Premakni v izmero' : 'Move to measurement') : pendingMove?.to === 'sent' ? s.markSentLabel : pendingMove?.to === 'lost' ? s.markRejected : s.markAccepted} danger={pendingMove?.to === 'lost'} />
+        title={pendingMove ? moveText(pendingMove.to).title : ''}
+        message={pendingMove ? `${pendingMove.quote.quote_number ?? ''}: ${moveText(pendingMove.to).message}` : ''}
+        confirmLabel={pendingMove ? moveText(pendingMove.to).confirm : ''}
+        danger={!!pendingMove && !!moveText(pendingMove.to).danger} />
     </div>
     </div>
   )

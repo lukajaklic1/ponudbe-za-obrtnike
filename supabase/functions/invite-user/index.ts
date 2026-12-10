@@ -3,7 +3,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const cors = {
-  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') ?? 'https://toolingdesk.com',
+  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') ?? 'https://ponudbe-za-obrtnike.vercel.app',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
@@ -19,8 +19,14 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   try {
-    const { email, is_admin, first_name, last_name, department_id, job_title, permissions, redirect_to } = await req.json()
-    if (!email) return json({ error: 'email required' }, 400)
+    const { email, is_admin, first_name, last_name, department_id, job_title, permissions } = await req.json()
+    // Where the invitation leads is ours to decide: a redirect taken from the request would carry
+    // the invitation's token to whatever address the caller named.
+    const origin = Deno.env.get('ALLOWED_ORIGIN') ?? 'https://ponudbe-za-obrtnike.vercel.app'
+    if (typeof email !== 'string' || email.length > 160 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return json({ error: 'email required' }, 400)
+    }
+    const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : null)
 
     const url = Deno.env.get('SUPABASE_URL')!
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -50,10 +56,10 @@ Deno.serve(async (req) => {
       token,
       invited_by: caller.id,
       is_admin: !!is_admin,
-      first_name: first_name ?? null,
-      last_name: last_name ?? null,
+      first_name: text(first_name, 100),
+      last_name: text(last_name, 100),
       department_id: department_id || null,
-      job_title: job_title ?? null,
+      job_title: text(job_title, 120),
       permissions: is_admin ? null : (permissions ?? null),
       status: 'pending',
     })
@@ -61,8 +67,7 @@ Deno.serve(async (req) => {
 
     // Send the Supabase invite email — append token to redirect URL so
     // AcceptInvitePage can pass it to accept_invitation(p_token)
-    const baseRedirect = redirect_to ?? Deno.env.get('ALLOWED_ORIGIN') ?? 'https://toolingdesk.com'
-    const redirectWithToken = `${baseRedirect}${baseRedirect.includes('?') ? '&' : '?'}token=${token}`
+    const redirectWithToken = `${origin}/accept-invite?token=${token}`
     const { error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: redirectWithToken,
     })
