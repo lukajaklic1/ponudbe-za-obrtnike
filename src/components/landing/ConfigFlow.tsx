@@ -23,8 +23,10 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
 /** the open step is this tall, a folded one this tall; the window onto them shows one fold and the step */
 const OPEN = 196
+const OPEN_SM = 214
 const ROW = 48
 const BODY = OPEN + ROW + 26
+const BODY_SM = OPEN_SM + ROW + 26
 
 /** what the pointer is aiming at, and whether it clicks when it gets there (ms inside the step) */
 type Target = 'pick' | 'w' | 'h' | 'next'
@@ -100,6 +102,16 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
   const startRef = useRef(0)
   const box = useRef<HTMLDivElement | null>(null)
   const [live, setLive] = useState(false)
+  // phone width: the drawing, the tiles and the type all step down a size
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)')
+    const on = () => setNarrow(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const open_h = narrow ? OPEN_SM : OPEN
+  const draw = narrow ? { box: { width: 104, height: 128 }, size: 94 } : { box: { width: 146, height: 158 }, size: 128 }
   const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   useEffect(() => {
@@ -210,29 +222,29 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
 
   const stepBody = (n: number) => {
     if (n === 0) return (
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
         {PRODUCTS.map((p, k) => (
-          <div key={p.k} data-t={k === 0 ? 'pick' : undefined} className="relative rounded-xl py-3 px-2 flex flex-col items-center gap-2 h-[150px] justify-center" style={tile(k === 0 && done(0))}>
+          <div key={p.k} data-t={k === 0 ? 'pick' : undefined} className="relative rounded-xl py-3 px-1.5 sm:px-2 flex flex-col items-center gap-2 h-[138px] sm:h-[150px] justify-center" style={tile(k === 0 && done(0))}>
             {picked(k === 0 && done(0))}
-            <WindowDrawing template={p.tpl} width={p.w} height={p.h} size={72} plain />
-            <span className="text-[12px] font-medium leading-4 text-center">{sl ? p.sl : p.en}</span>
+            <WindowDrawing template={p.tpl} width={p.w} height={p.h} size={narrow ? 60 : 72} plain />
+            <span className="text-[11px] sm:text-[12px] font-medium leading-4 text-center">{sl ? p.sl : p.en}</span>
           </div>
         ))}
       </div>
     )
     if (n === 1) return (
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
         {SASHES.map((s, k) => (
-          <div key={s.k} data-t={k === 1 ? 'pick' : undefined} className="relative rounded-xl py-3 px-2 flex flex-col items-center gap-2 h-[150px] justify-center" style={tile(k === 1 && done(1))}>
+          <div key={s.k} data-t={k === 1 ? 'pick' : undefined} className="relative rounded-xl py-3 px-1.5 sm:px-2 flex flex-col items-center gap-2 h-[138px] sm:h-[150px] justify-center" style={tile(k === 1 && done(1))}>
             {picked(k === 1 && done(1))}
-            <WindowDrawing template={s.tpl} width={s.w} height={1400} size={74} />
-            <span className="text-[12px] font-medium leading-4 text-center">{sl ? s.sl : s.en}</span>
+            <WindowDrawing template={s.tpl} width={s.w} height={1400} size={narrow ? 62 : 74} />
+            <span className="text-[11px] sm:text-[12px] font-medium leading-4 text-center">{sl ? s.sl : s.en}</span>
           </div>
         ))}
       </div>
     )
     if (n === 2) return (
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-5 items-center">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:gap-5 items-center">
         <div className="space-y-3">
           {([[sl ? 'Širina' : 'Width', w, 1150, 2600, 'w'], [sl ? 'Višina' : 'Height', h, 3200, 4900, 'h']] as const).map(([label, val, from, to, key]) => {
             const on = i === 2 && local >= from && local < to
@@ -249,40 +261,40 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
             )
           })}
         </div>
-        <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
-          <WindowDrawing template="double" width={Number(w) || 1200} height={Number(h) || 1000} size={128} frameColor={colour.hex} showDims />
+        <div className="flex items-center justify-center shrink-0" style={draw.box}>
+          <WindowDrawing template="double" width={Number(w) || 1200} height={Number(h) || 1000} size={draw.size} frameColor={colour.hex} showDims />
         </div>
       </div>
     )
     if (n === 3) return (
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-5 items-center">
-        <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:gap-5 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
           {COLOURS.map((c, k) => (
-            <div key={c.k} data-t={k === 1 ? 'pick' : undefined} className="relative rounded-xl p-2.5 flex items-center gap-2.5" style={tile(k === 1 && done(3))}>
-              <span className="w-8 h-8 rounded-lg shrink-0" style={{ backgroundColor: c.hex, border: `1px solid ${HAIR}` }} />
-              <span className="text-[12px] font-medium leading-4">{sl ? c.sl : c.en}</span>
+            <div key={c.k} data-t={k === 1 ? 'pick' : undefined} className="relative rounded-xl p-2 sm:p-2.5 flex items-center gap-2.5" style={tile(k === 1 && done(3))}>
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shrink-0" style={{ backgroundColor: c.hex, border: `1px solid ${HAIR}` }} />
+              <span className="text-[11.5px] sm:text-[12px] font-medium leading-4">{sl ? c.sl : c.en}</span>
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
-          <WindowDrawing template="double" width={1800} height={1400} size={128} frameColor={colour.hex} />
+        <div className="flex items-center justify-center shrink-0" style={draw.box}>
+          <WindowDrawing template="double" width={1800} height={1400} size={draw.size} frameColor={colour.hex} />
         </div>
       </div>
     )
     return (
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-5 items-center">
-        <div className="rounded-xl p-4" style={{ backgroundColor: SOFT }}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:gap-5 items-center">
+        <div className="rounded-xl p-3 sm:p-4" style={{ backgroundColor: SOFT }}>
           {([[sl ? 'Mere' : 'Size', '1800 × 1400 mm'],
              [sl ? 'Krili' : 'Sashes', sl ? 'Odpiranje in kip / odpiranje' : 'Tilt & turn / turn'],
              [sl ? 'Barva' : 'Colour', sl ? 'Antracit' : 'Antracit'],
              [sl ? 'Steklo' : 'Glass', sl ? 'Troslojno' : 'Triple']] as const).map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-4 py-1 text-[13px]">
+            <div key={k} className="flex items-baseline justify-between gap-3 py-1 text-[12px] sm:text-[13px]">
               <span style={{ color: MUTED }}>{k}</span><span className="font-medium">{v}</span>
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-center shrink-0" style={{ width: 146, height: 158 }}>
-          <WindowDrawing template="double" width={1800} height={1400} size={128} frameColor={colour.hex} showDims />
+        <div className="flex items-center justify-center shrink-0" style={draw.box}>
+          <WindowDrawing template="double" width={1800} height={1400} size={draw.size} frameColor={colour.hex} showDims />
         </div>
       </div>
     )
@@ -313,13 +325,13 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
         </div>
 
         {/* the steps, stacked: the ones behind are folded onto one line each */}
-        <div className="mt-4 overflow-hidden" style={{ height: BODY }}>
+        <div className="mt-4 overflow-hidden" style={{ height: narrow ? BODY_SM : BODY }}>
           <div style={{ transform: `translateY(${-shift}px)`, transition: `transform 460ms ${EASE}` }}>
             {SCENES.map((s, n) => {
               const open = n === i
               const past = n < i
               return (
-                <div key={s.id} className="rounded-xl" style={{ height: open ? OPEN : ROW, transition: `height 440ms ${EASE}` }}>
+                <div key={s.id} className="rounded-xl" style={{ height: open ? open_h : ROW, transition: `height 440ms ${EASE}` }}>
                   <div className="flex items-baseline justify-between gap-3" style={{ height: ROW - 14 }}>
                     <span className="text-[13px] font-medium truncate" style={{ color: open ? INK : past ? MUTED : FAINT, transition: 'color 400ms' }}>
                       {sl ? s.q.sl : s.q.en}

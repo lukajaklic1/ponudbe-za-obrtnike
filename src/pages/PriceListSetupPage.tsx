@@ -1464,10 +1464,14 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
           {/* 3. hardware, glass, labour, margin */}
           {/* 4. colours of the profiles, per material */}
           <Step n={4} title={T.s4} hint={T.s4hint}
-            preview={MATERIALS.filter(m => matOn[m]).flatMap(m => (pricing.colors?.[m] ?? []).slice(0, 8).map(c => {
-              const spec = parseColor(c.look)
-              return spec ? <ColorSwatch key={m + c.id} spec={spec} size={20} rounded={6} /> : null
-            })).filter(Boolean)}>
+            preview={(() => {
+              const all = MATERIALS.filter(m => matOn[m]).flatMap(m => (pricing.colors?.[m] ?? []).map(c => {
+                const spec = parseColor(c.look)
+                return spec ? <ColorSwatch key={m + c.id} spec={spec} size={20} rounded={6} /> : null
+              })).filter(Boolean)
+              const shown = all.slice(0, 12)
+              return all.length > shown.length ? [...shown, <Chip key="more">+{all.length - shown.length}</Chip>] : shown
+            })()}>
             <div className="space-y-2">
               {MATERIALS.filter(m => matOn[m]).map(m => {
                 const list = pricing.colors?.[m] ?? []
@@ -2247,7 +2251,7 @@ function Step({ n, title, hint, preview, children }: { n: number; title: string;
 /** one small piece of what a step holds, shown on the closed card */
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-[3px] rounded-lg border border-[#e4e4e7] bg-white text-xs font-medium text-[#52525b] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e4e4e7] bg-white text-[12.5px] font-medium text-[#52525b] whitespace-nowrap">
       {children}
     </span>
   )
@@ -2260,21 +2264,22 @@ function CollapsibleStep({ n, title, hint, preview, children }: { n: number; tit
   return (
     <section className={cn('bg-white rounded-xl border transition-colors', open ? 'border-gray-300' : 'border-gray-200')}>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className="w-full flex items-start gap-3 p-5 text-left">
-        <span className="w-6 h-6 rounded-full bg-gray-900 text-white text-xs font-semibold flex items-center justify-center shrink-0">{n}</span>
+        className="w-full flex items-start gap-4 p-5 sm:p-6 text-left">
+        <span className="w-7 h-7 rounded-full bg-gray-900 text-white text-[12px] font-semibold flex items-center justify-center shrink-0 mt-px">{n}</span>
         <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-          <p className="text-xs font-medium text-[#6b6b6b] mt-1 max-w-3xl">{hint}</p>
-          {/* closed, the card still shows what is set up inside it: the colours, the profiles, the glass */}
-          {!open && preview && <div className="mt-3 flex flex-wrap items-center gap-1.5">{preview}</div>}
+          <h2 className="text-[15px] font-semibold text-gray-900 leading-6">{title}</h2>
+          {/* open, the step explains itself; closed, it shows what is set up inside it */}
+          {open
+            ? <p className="text-[13px] leading-[1.6] text-[#6b6b6b] mt-1.5 max-w-[68ch]">{hint}</p>
+            : preview && <div className="mt-3.5 flex flex-wrap items-center gap-2">{preview}</div>}
         </div>
-        <span className={cn('shrink-0 inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border text-sm font-medium transition-colors',
+        <span className={cn('shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border text-sm font-medium transition-colors',
           open ? 'border-[#101112] bg-[#101112] text-white' : 'border-gray-300 bg-white text-gray-900 hover:border-gray-400')}>
-          {open ? (sl ? 'Skrij' : 'Hide') : <><Pencil className="w-3.5 h-3.5" />{sl ? 'Uredi' : 'Edit'}</>}
+          {open ? (sl ? 'Skrij' : 'Hide') : <><Pencil className="w-3.5 h-3.5" /><span className="hidden sm:inline">{sl ? 'Uredi' : 'Edit'}</span></>}
           <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', open && 'rotate-180')} />
         </span>
       </button>
-      {open && <div className="px-5 pb-5 border-t border-gray-100 pt-5">{children}</div>}
+      {open && <div className="px-5 sm:px-6 pb-6 border-t border-gray-100 pt-5">{children}</div>}
     </section>
   )
 }

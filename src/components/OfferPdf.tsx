@@ -13,14 +13,19 @@ Font.register({
   ],
 })
 
-// the same quiet palette as the app: near-black text, grey labels, soft borders, no colour
+// the same quiet palette as the app: near-black text, grey labels, no colour.
+// the rules are black and crisp, like a printed offer: weight tells them apart, never a washed-out grey
 const c = {
   text: '#101112',
   muted: '#101112',
   faint: '#101112',
-  border: '#e3e5e8',
+  border: '#101112',
   white: '#ffffff',
 }
+/** the three rules the document is drawn with */
+const RULE = 1.4   // the document's own divisions: the title, the total
+const LINE = 0.8   // a section or a table heading
+const HAIR = 0.4   // between the lines of a list
 
 const s = StyleSheet.create({
   page: { fontFamily: 'Roboto', fontSize: 9, color: c.text, paddingHorizontal: 42, paddingTop: 32, paddingBottom: 80, backgroundColor: c.white, lineHeight: 1.35 },
@@ -37,7 +42,7 @@ const s = StyleSheet.create({
   partyLabel: { fontSize: 6.8, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 },
   k: { fontWeight: 700 },
   kv: { fontSize: 8, lineHeight: 1.35 },
-  docRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 6, marginBottom: 10, borderBottomWidth: 1.2, borderBottomColor: c.text },
+  docRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 6, marginBottom: 10, borderBottomWidth: RULE, borderBottomColor: c.text },
   docTitle: { fontSize: 17, fontWeight: 700, letterSpacing: 0.5 },
   docNumber: { fontWeight: 400 },
   docDate: { fontSize: 10 },
@@ -46,21 +51,21 @@ const s = StyleSheet.create({
 
   // validity, execution time and payment terms: a quiet strip of label over value between two hairlines.
   // a framed row of rounded boxes reads as a web app; a document carries its terms as type, not as furniture
-  terms: { flexDirection: 'row', borderTopWidth: 0.5, borderTopColor: c.border, borderBottomWidth: 0.5, borderBottomColor: c.border, paddingVertical: 7, marginTop: 2, marginBottom: 16 },
+  terms: { flexDirection: 'row', borderTopWidth: LINE, borderTopColor: c.border, borderBottomWidth: LINE, borderBottomColor: c.border, paddingVertical: 8, marginTop: 2, marginBottom: 18 },
   term: { flex: 1, paddingRight: 16 },
   termLabel: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 2.5 },
   termValue: { fontSize: 8.5, fontWeight: 700, lineHeight: 1.3 },
 
   // ── a section: windows, services, other items ──
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 4, marginBottom: 6, borderBottomWidth: 0.5, borderBottomColor: c.text },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 5, marginBottom: 2, borderBottomWidth: LINE, borderBottomColor: c.text },
   sectionName: { fontSize: 7.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1.2 },
   sectionSum: { fontSize: 7.5, fontWeight: 700, letterSpacing: 0.3 },
 
   winPos: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 },
   winTitle: { fontSize: 10.5, fontWeight: 700 },
-  specRow: { flexDirection: 'row', paddingVertical: 2.6, borderBottomWidth: 0.5, borderBottomColor: c.border },
-  specLabel: { width: 96, fontSize: 8, color: c.muted },
-  specValue: { flex: 1, fontSize: 8.5 },
+  specRow: { flexDirection: 'row', paddingVertical: 1.6 },
+  specLabel: { width: 92, fontSize: 8, color: c.muted },
+  specValue: { flex: 1, fontSize: 8.5, fontWeight: 700 },
 
   subDetail: { fontSize: 7.5, color: c.muted, marginTop: 1.5, lineHeight: 1.4 },
 
@@ -76,22 +81,22 @@ const s = StyleSheet.create({
   cardPic: { width: 116, height: 116, objectFit: 'contain' },
   cardPrice: { fontSize: 10, fontWeight: 700 },
   extrasLabel: { fontSize: 6.8, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.7, marginTop: 9, marginBottom: 1 },
-  extra: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5, borderTopWidth: 0.5, borderTopColor: c.border },
+  extra: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: HAIR, borderTopColor: c.border },
   extraPicBox: { width: 26, height: 26, marginRight: 10, alignItems: 'center', justifyContent: 'center' },
   extraPic: { width: 26, height: 26, objectFit: 'contain' },
   extraName: { fontSize: 8.5, fontWeight: 700 },
   extraPrice: { fontSize: 8.5, fontWeight: 700 },
   // the money column: every amount on the page ends at the same right margin
   money: { width: 96, alignItems: 'flex-end' },
-  cardFoot: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'baseline', paddingTop: 6, marginTop: 3, borderTopWidth: 0.5, borderTopColor: c.text },
+  cardFoot: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'baseline', paddingTop: 6, marginTop: 6, borderTopWidth: LINE, borderTopColor: c.text },
   cardTotal: { fontSize: 11, fontWeight: 700, width: 96, textAlign: 'right' },
 
   amountSub: { fontSize: 7.5, color: c.muted, marginTop: 1 },
 
   // ── table for services and other items ──
-  th: { flexDirection: 'row', paddingVertical: 5, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: c.border },
-  thText: { fontSize: 7, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 6, paddingHorizontal: 6, borderBottomWidth: 0.5, borderBottomColor: c.border },
+  th: { flexDirection: 'row', paddingVertical: 5, paddingHorizontal: 6, borderTopWidth: LINE, borderTopColor: c.border, borderBottomWidth: LINE, borderBottomColor: c.border },
+  thText: { fontSize: 7, color: c.muted, textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: 700 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 6, paddingHorizontal: 6, borderBottomWidth: HAIR, borderBottomColor: c.border },
   colPos: { width: 26 },
   colName: { flex: 1, paddingRight: 8 },
   colQty: { width: 44, textAlign: 'right' },
@@ -103,19 +108,19 @@ const s = StyleSheet.create({
   cell: { fontSize: 8.5 },
   itemName: { fontSize: 8.5 },
   itemDesc: { fontSize: 7.5, color: c.muted, marginTop: 1.5, lineHeight: 1.4 },
-  groupHead: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, paddingHorizontal: 6, marginTop: 6, borderBottomWidth: 0.5, borderBottomColor: c.border },
+  groupHead: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, paddingHorizontal: 6, marginTop: 6, borderBottomWidth: HAIR, borderBottomColor: c.border },
   groupName: { fontSize: 7.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 },
 
   // ── totals ──
-  totals: { marginTop: 18, alignSelf: 'flex-end', width: 260 },
-  totLine: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
+  totals: { marginTop: 20, alignSelf: 'flex-end', width: 276 },
+  totLine: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3.5, borderBottomWidth: HAIR, borderBottomColor: c.border },
   totLabel: { fontSize: 8.5, color: c.muted },
-  totValue: { fontSize: 8.5 },
-  grand: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', borderTopWidth: 1.5, borderTopColor: c.text, marginTop: 6, paddingTop: 8 },
+  totValue: { fontSize: 8.5, fontWeight: 700 },
+  grand: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', borderTopWidth: RULE, borderTopColor: c.text, borderBottomWidth: RULE, borderBottomColor: c.text, marginTop: 4, paddingTop: 7, paddingBottom: 7 },
   grandLabel: { fontSize: 9.5, fontWeight: 700, letterSpacing: 0.4 },
-  grandValue: { fontSize: 16, fontWeight: 700 },
+  grandValue: { fontSize: 15, fontWeight: 700 },
 
-  notesBox: { marginTop: 20, borderTopWidth: 0.5, borderTopColor: c.border, paddingTop: 10 },
+  notesBox: { marginTop: 22, borderTopWidth: LINE, borderTopColor: c.border, paddingTop: 10 },
   notesText: { fontSize: 8.5, lineHeight: 1.6 },
   termsBox: { marginTop: 18 },
   termsText: { fontSize: 7.5, color: c.muted, lineHeight: 1.55 },
@@ -123,9 +128,9 @@ const s = StyleSheet.create({
   termsBullet: { flexDirection: 'row', paddingLeft: 2 },
   termsDot: { width: 9, fontSize: 7.5, color: c.muted, lineHeight: 1.55 },
 
-  footer: { position: 'absolute', bottom: 22, left: 42, right: 42, borderTopWidth: 0.5, borderTopColor: c.border, paddingTop: 7, paddingRight: 70 },
+  footer: { position: 'absolute', bottom: 22, left: 42, right: 42, borderTopWidth: LINE, borderTopColor: c.border, paddingTop: 7, paddingRight: 70 },
   footerText: { fontSize: 6.8, color: c.faint, marginBottom: 2 },
-  footerPage: { position: 'absolute', top: 7, right: 0, fontSize: 6.8, color: c.faint },
+  footerPage: { position: 'absolute', top: 7, right: 0, width: 170, textAlign: 'right', fontSize: 6.8, color: c.faint },
 })
 
 function fmtNum(n: number, decimals = 2) {
@@ -483,7 +488,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
           {idLine ? <Text style={s.footerText}>{idLine}</Text> : null}
           {legalLine ? <Text style={s.footerText}>{legalLine}</Text> : null}
           {bankLine ? <Text style={s.footerText}>{bankLine}</Text> : null}
-          <Text style={s.footerPage} render={({ pageNumber, totalPages }) => T.page(pageNumber, totalPages)} />
+          <Text style={s.footerPage} render={({ pageNumber, totalPages }) => `${offer.number} · ${T.page(pageNumber, totalPages)}`} />
         </View>
       </Page>
     </Document>

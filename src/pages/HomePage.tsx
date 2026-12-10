@@ -92,10 +92,10 @@ export default function HomePage() {
             <p className="text-sm text-[#6b6b6b]">{empty}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto"><table className="w-full min-w-[380px] sm:min-w-0 text-sm font-medium">
+          <div className="overflow-x-auto"><table className="w-full text-sm font-medium">
             <thead className="bg-gray-50 border-b border-gray-200"><tr>
               <th className="w-full px-4 py-3 text-left text-xs font-medium text-gray-500">{sl ? 'Stranka' : 'Customer'}</th>
-              <th className="px-2 py-3 text-left text-xs font-medium text-gray-500 whitespace-nowrap">{t.common.status}</th>
+              <th className="hidden sm:table-cell px-2 py-3 text-left text-xs font-medium text-gray-500 whitespace-nowrap">{t.common.status}</th>
               <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 whitespace-nowrap">{t.od.totalNet}</th>
             </tr></thead>
             <tbody className="divide-y divide-gray-200">
@@ -105,12 +105,13 @@ export default function HomePage() {
                       two tables side by side have no room for five, and something was always cut off */}
                   <td className="w-full max-w-0 px-4 py-3">
                     <div className="text-gray-900 truncate">{q.customers?.name ?? '—'}</div>
-                    <div className="flex items-center gap-1.5 text-xs text-[#6b6b6b] mt-0.5">
+                    <div className="flex items-center gap-1.5 text-xs text-[#6b6b6b] mt-1">
                       {lockedIds.has(q.id) && <Lock className="w-3 h-3 shrink-0 text-[#8a6100]" />}
+                      <span className="sm:hidden shrink-0"><QuoteStatusBadge status={q.status as QuoteStatus} label={t.qp.status[q.status as QuoteStatus]} /></span>
                       <span className="truncate">{q.quote_number} · {dateLabel.toLowerCase()} {day(dateOf(q))}</span>
                     </div>
                   </td>
-                  <td className="px-2 py-3 whitespace-nowrap"><QuoteStatusBadge status={q.status as QuoteStatus} label={t.qp.status[q.status as QuoteStatus]} /></td>
+                  <td className="hidden sm:table-cell px-2 py-3 whitespace-nowrap"><QuoteStatusBadge status={q.status as QuoteStatus} label={t.qp.status[q.status as QuoteStatus]} /></td>
                   <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-gray-900">{money(q.total_net)}</td>
                 </tr>
               ))}
