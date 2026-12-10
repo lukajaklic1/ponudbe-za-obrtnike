@@ -5,8 +5,9 @@ import { useLanguage } from '../hooks/useLanguage'
 import { authError } from '../lib/authError'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
-import { Check } from 'lucide-react'
+import { Check, Mail } from 'lucide-react'
 import { termsConsent } from '../lib/terms'
+import Captcha, { CAPTCHA_KEY } from '../components/ui/Captcha'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
@@ -18,6 +19,10 @@ export default function RegisterPage() {
   const [error, setError] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [loading, setLoading] = useState(false)
+  // the captcha, when one is configured, and the screen that says to go and read the e-mail
+  const [captcha, setCaptcha] = useState('')
+  const [captchaRound, setCaptchaRound] = useState(0)
+  const [confirmSent, setConfirmSent] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -28,10 +33,46 @@ export default function RegisterPage() {
     setLoading(true)
     // what was accepted travels with the account from the first moment; it is written to the person's
     // own row as soon as that row exists (the first step of the onboarding)
-    const { error } = await supabase.auth.signUp({ email, password, options: { data: termsConsent() } })
-    if (error) { setError(authError(error.message, lang === 'sl')); setLoading(false); return }
+    if (CAPTCHA_KEY && !captcha) { setError(lang === 'sl' ? 'Potrdite, da niste robot' : 'Confirm that you are not a robot'); setLoading(false); return }
+    const { data, error } = await supabase.auth.signUp({
+      email, password,
+      options: { data: termsConsent(), ...(captcha ? { captchaToken: captcha } : {}) },
+    })
+    if (error) {
+      setError(authError(error.message, lang === 'sl'))
+      setCaptcha(''); setCaptchaRound(n => n + 1)
+      setLoading(false); return
+    }
+    // the e-mail has to be confirmed first: there is no session yet, so there is nowhere to go
+    if (!data.session) { setConfirmSent(true); setLoading(false); return }
     navigate('/onboarding')
   }
+
+  // Supabase is set to confirm the address: the account exists but cannot be used until they click
+  if (confirmSent) return (
+    <div className="relative isolate min-h-screen bg-white flex flex-col">
+      <AuthGradient />
+      <div className="flex justify-center pt-10"><AppLogo size="md" showName /></div>
+      <div className="flex-1 flex flex-col items-center justify-center px-4 -mt-10">
+        <div className="w-full max-w-sm text-center">
+          <div className="mx-auto w-11 h-11 rounded-full bg-[#f1f1f1] flex items-center justify-center">
+            <Mail className="w-5 h-5 text-[#3f3f46]" />
+          </div>
+          <h1 className="mt-5 text-2xl font-semibold text-gray-900">
+            {lang === 'sl' ? 'Preverite e-pošto' : 'Check your e-mail'}
+          </h1>
+          <p className="mt-2 text-[15px] leading-6 text-[#3f3f46]">
+            {lang === 'sl'
+              ? `Na ${email} smo poslali povezavo za potrditev. Ko jo potrdite, nadaljujete z nastavitvijo podjetja.`
+              : `We sent a confirmation link to ${email}. Once you confirm it, you carry on setting up your company.`}
+          </p>
+          <Link to="/login" className="mt-7 inline-flex h-10 items-center rounded-lg bg-[#101112] px-5 text-sm font-medium text-white hover:bg-[#2c2d30] transition-colors">
+            {lang === 'sl' ? 'Na prijavo' : 'To the login'}
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <div className="relative isolate min-h-screen bg-white flex flex-col">
@@ -90,6 +131,8 @@ export default function RegisterPage() {
             </label>
 
             {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>}
+
+            <Captcha onToken={setCaptcha} resetKey={captchaRound} />
 
             <button type="submit" disabled={loading || !agreed}
               className="w-full bg-[#101112] text-white rounded-lg py-2.5 text-sm font-medium hover:bg-[#2c2d30] disabled:opacity-60 disabled:cursor-not-allowed transition-colors mt-1">

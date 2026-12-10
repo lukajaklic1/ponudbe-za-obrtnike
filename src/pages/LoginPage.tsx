@@ -4,6 +4,7 @@ import { supabase, isDemo } from '../lib/supabase'
 import { DEMO_EMAIL, DEMO_PASSWORD, resetDemo } from '../lib/demoClient'
 import { useLanguage } from '../hooks/useLanguage'
 import { authError } from '../lib/authError'
+import Captcha, { CAPTCHA_KEY } from '../components/ui/Captcha'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
 
@@ -18,13 +19,22 @@ export default function LoginPage() {
       ? 'Vaše podjetje je bilo deaktivirano. Za ponovni dostop se obrnite na podporo.'
       : '')
   const [loading, setLoading] = useState(false)
+  const [captcha, setCaptcha] = useState('')
+  const [captchaRound, setCaptchaRound] = useState(0)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setError(authError(error.message, lang === 'sl')); setLoading(false); return }
+    if (CAPTCHA_KEY && !captcha) { setError(lang === 'sl' ? 'Potrdite, da niste robot' : 'Confirm that you are not a robot'); setLoading(false); return }
+    const { error } = await supabase.auth.signInWithPassword({
+      email, password, ...(captcha ? { options: { captchaToken: captcha } } : {}),
+    })
+    if (error) {
+      setError(authError(error.message, lang === 'sl'))
+      setCaptcha(''); setCaptchaRound(n => n + 1)
+      setLoading(false); return
+    }
     const { data: isSuperAdmin } = await supabase.rpc('is_super_admin')
     if (!isSuperAdmin) {
       // a company that has been switched off lets nobody in, and says why rather than bouncing them
@@ -92,6 +102,7 @@ export default function LoginPage() {
 
             {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>}
 
+            <Captcha onToken={setCaptcha} resetKey={captchaRound} />
             <button type="submit" disabled={loading}
               className="w-full bg-[#101112] text-white rounded-lg py-2.5 text-sm font-medium hover:bg-[#2c2d30] disabled:opacity-60 disabled:cursor-not-allowed transition-colors mt-1">
               {loading ? a.signingIn : a.signIn}

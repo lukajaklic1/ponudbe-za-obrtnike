@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from '../hooks/useLanguage'
 import { authError } from '../lib/authError'
+import Captcha from '../components/ui/Captcha'
 import AppLogo from '../components/ui/AppLogo'
 import AuthGradient from '../components/ui/AuthGradient'
 import { ArrowLeft, Mail } from 'lucide-react'
@@ -12,6 +13,7 @@ export default function ForgotPasswordPage() {
   const a = t.auth
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
+  const [captcha, setCaptcha] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
 
@@ -21,6 +23,7 @@ export default function ForgotPasswordPage() {
     setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
+      ...(captcha ? { captchaToken: captcha } : {}),
     })
     setLoading(false)
     if (error) { setError(authError(error.message, lang === 'sl')); return }
@@ -64,6 +67,7 @@ export default function ForgotPasswordPage() {
 
                 {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">{error}</p>}
 
+                <Captcha onToken={setCaptcha} />
                 <button type="submit" disabled={loading}
                   className="w-full bg-[#101112] text-white rounded-lg py-2.5 text-sm font-medium hover:bg-[#2c2d30] disabled:opacity-60 disabled:cursor-not-allowed transition-colors mt-1">
                   {loading ? a.sendingReset : a.sendResetLink}

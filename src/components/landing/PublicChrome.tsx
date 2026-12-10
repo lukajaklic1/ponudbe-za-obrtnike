@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, Globe, Menu, X } from 'lucide-react'
 import AppLogo from '../ui/AppLogo'
+import { entityLines } from '../../lib/legalEntity'
 
 /* ── tokens ─────────────────────────────────────────────────────────── */
 export const INK = '#041818'
@@ -223,7 +224,12 @@ export function PublicFooter({ sl, setLang }: { sl: boolean; setLang: (l: 'sl' |
             </div>
           ))}
         </div>
-        <div className="mt-20 pt-7 flex flex-wrap items-center justify-between gap-4 text-[14px]" style={{ borderTop: '1px solid rgba(255,255,255,0.14)' }}>
+        {/* who the provider is: the law wants this on the site, not only in the terms */}
+        <div className="mt-20 pt-7 text-[13.5px] leading-6" style={{ borderTop: '1px solid rgba(255,255,255,0.14)', color: 'rgba(255,255,255,0.62)' }}>
+          <p className="font-medium" style={{ color: 'rgba(255,255,255,0.86)' }}>{sl ? 'Ponudnik storitve' : 'Service provider'}</p>
+          <p className="mt-1.5 max-w-[760px]">{entityLines(sl).join(' · ')}</p>
+        </div>
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-4 text-[14px]">
           <span>© {new Date().getFullYear()} Fenestio. {sl ? 'Vse pravice pridržane.' : 'All rights reserved.'}</span>
           <LangMenu lang={sl ? 'sl' : 'en'} setLang={setLang} onDark footer />
         </div>

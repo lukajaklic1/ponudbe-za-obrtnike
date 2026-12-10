@@ -1,6 +1,10 @@
+import { useEffect } from 'react'
+import ErrorBoundary from './components/ErrorBoundary'
+import { watchForErrors } from './lib/report'
 import BetaBar from './components/ui/BetaBar'
 import FeaturesPage from './pages/FeaturesPage'
 import StartPage from './pages/StartPage'
+import SuperAdminErrorsPage from './pages/SuperAdminErrorsPage'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './hooks/useAuth'
@@ -48,7 +52,9 @@ function SA({ children }: { children: React.ReactNode }) {
 }
 
 export default function Root() {
+  useEffect(() => { watchForErrors() }, [])
   return (
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
@@ -79,6 +85,7 @@ export default function Root() {
             <Route path="/super-admin/companies/:id" element={<SA><SuperAdminCompanyPage /></SA>} />
             <Route path="/super-admin/users"     element={<SA><SuperAdminUsersPage /></SA>} />
             <Route path="/super-admin/billing"   element={<SA><SuperAdminBillingPage /></SA>} />
+            <Route path="/super-admin/errors"    element={<SA><SuperAdminErrorsPage /></SA>} />
 
             {/* Protected company app */}
             <Route path="/home"                  element={<App><HomePage /></App>} />
@@ -107,5 +114,6 @@ export default function Root() {
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
+    </ErrorBoundary>
   )
 }

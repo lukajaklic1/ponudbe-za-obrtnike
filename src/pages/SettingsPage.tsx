@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Select from '../components/ui/Select'
-import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon, Languages, Trash2 } from 'lucide-react'
+import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon, Languages, Trash2, Download } from 'lucide-react'
 import { Navigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cn } from '../lib/cn'
@@ -349,6 +349,7 @@ export default function SettingsPage() {
       </fieldset>
 
       {/* outside the fieldset: this one is not a setting, and read-only access must not reach it */}
+      {isAdmin && !readOnly && <ExportData sl={lang !== 'en'} />}
       {isAdmin && !readOnly && <DeleteAccount sl={lang !== 'en'} />}
       </div>
     </div>
@@ -530,6 +531,44 @@ function Subscription({ company, sl }: { company: Company; sl: boolean }) {
           </tbody>
         </table></div>
       </div>}
+    </div>
+  )
+}
+
+
+/**
+ * The company's own data in one file, on the spot. It is theirs: the law gives them the right to
+ * take it with them (GDPR, article 20), and it is the honest answer to "what happens if we leave".
+ */
+function ExportData({ sl }: { sl: boolean }) {
+  const [busy, setBusy] = useState(false)
+
+  async function download() {
+    setBusy(true)
+    const { data, error } = await supabase.rpc('export_my_company')
+    setBusy(false)
+    if (error || !data) { toast(sl ? 'Izvoza ni bilo mogoče pripraviti' : 'The export could not be prepared', 'error'); return }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `fenestio-podatki-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <h2 className="text-base font-semibold text-gray-900">{sl ? 'Izvoz podatkov' : 'Export your data'}</h2>
+      <p className="mt-1.5 text-sm leading-6 text-[#5e5e5e]">
+        {sl ? 'Prenesite vse podatke svojega podjetja v eni datoteki: podjetje, uporabniki, stranke, ponudbe s postavkami, cenik in računi.'
+            : 'Download everything your company has in one file: the company, its users, customers, quotes with their lines, the price list and the invoices.'}
+      </p>
+      <button type="button" onClick={() => void download()} disabled={busy}
+        className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 disabled:opacity-50 transition-colors">
+        <Download className="w-4 h-4" />
+        {busy ? (sl ? 'Pripravljam…' : 'Preparing…') : (sl ? 'Prenesi podatke' : 'Download data')}
+      </button>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { entityLines } from '../lib/legalEntity'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../hooks/useLanguage'
 import AppLogo from '../components/ui/AppLogo'
@@ -76,8 +77,7 @@ export default function TermsPage() {
         <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 mb-6 text-sm text-gray-600 dark:text-gray-400 space-y-1">
           <div><strong>{sl ? 'Različica:' : 'Version:'}</strong> 1.0</div>
           <div><strong>{sl ? 'Datum začetka veljavnosti:' : 'Effective date:'}</strong> {sl ? '8. avgust 2026' : '8 August 2026'}</div>
-          <div><strong>{sl ? 'Ponudnik:' : 'Provider:'}</strong> TCE, d.o.o.</div>
-          <div><strong>{sl ? 'Kontakt:' : 'Contact:'}</strong> info@tce.si</div>
+          <div><strong>{sl ? 'Ponudnik:' : 'Provider:'}</strong> {entityLines(sl).join(' · ')}</div>
           <div><strong>{sl ? 'Storitev:' : 'Service:'}</strong> Fenestio</div>
         </div>
 
