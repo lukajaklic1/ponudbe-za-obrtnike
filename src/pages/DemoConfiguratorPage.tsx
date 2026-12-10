@@ -39,11 +39,12 @@ export default function DemoConfiguratorPage() {
       <div className="relative overflow-hidden -mt-16 sm:-mt-20 pt-16 sm:pt-20 bg-white">
         <BlueWash height={1100} />
 
-        <section className="relative pt-14 sm:pt-20 pb-10 sm:pb-12">
+        <section className="relative pt-12 sm:pt-24 lg:pt-28 pb-12 sm:pb-16">
           <div className={WRAP}>
             <Reveal>
-              <h1 className="text-center text-[38px] leading-[1.16] sm:text-[56px] sm:leading-[1.14] lg:text-[66px] lg:leading-[1.12] tracking-[-0.028em]" style={{ color: INK }}>
-                {sl ? <>Preizkusite konfigurator<br />tako kot vaša stranka</> : <>Try the configurator<br />the way your customer will</>}
+              <h1 className="text-center text-[31px] leading-[1.2] sm:text-[52px] sm:leading-[1.14] lg:text-[62px] lg:leading-[1.12] tracking-[-0.028em]" style={{ color: INK }}>
+                {sl ? <>Preizkusite konfigurator<span className="hidden sm:inline"><br /></span><span className="sm:hidden"> </span>tako kot vaša stranka</>
+                    : <>Try the configurator<span className="hidden sm:inline"><br /></span><span className="sm:hidden"> </span>the way your customer will</>}
               </h1>
               <p className={`mt-7 sm:mt-8 mx-auto max-w-[58ch] text-center ${LEAD}`} style={LEAD_STYLE}>
                 {sl ? 'Sestavite okno in poglejte, kaj vaša stranka vidi in kakšno ponudbo prejme.'

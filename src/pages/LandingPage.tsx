@@ -128,7 +128,7 @@ export default function LandingPage() {
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.72) 46%, #ffffff 86%)' }} />
         <section className={`relative ${WRAP} min-h-[92vh] flex items-center pt-10 sm:pt-14 pb-[112px] sm:pb-[132px]`}>
           <div className="w-full grid gap-14 xl:grid-cols-[minmax(0,760px)_minmax(0,1fr)] xl:gap-20 xl:items-center">
-            <div>
+            <Reveal>
               <span className="inline-flex items-center px-5 sm:px-7 py-2 sm:py-2.5 rounded-full text-[15px] sm:text-[17px] leading-6 font-medium"
                 style={{ color: INK, border: '1px solid #7fb0ef', backgroundColor: 'rgba(255,255,255,0.90)' }}>
                 {sl ? 'Platforma za ponudnike oken' : 'The platform for window suppliers'}
@@ -147,7 +147,7 @@ export default function LandingPage() {
                   {sl ? 'Oglejte si konfigurator' : 'See the configurator'}<ArrowRight className="w-[18px] h-[18px]" />
                 </Link>
               </div>
-            </div>
+            </Reveal>
 
             <div className="relative w-full max-w-[560px] xl:ml-auto">
               <ConfigFlow lang={sl ? 'sl' : 'en'} controls onScene={setSlide} />

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import ErrorBoundary from './components/ErrorBoundary'
 import { watchForErrors } from './lib/report'
 import BetaBar from './components/ui/BetaBar'
 import FeaturesPage from './pages/FeaturesPage'
 import StartPage from './pages/StartPage'
 import SuperAdminErrorsPage from './pages/SuperAdminErrorsPage'
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './hooks/useAuth'
 import { LanguageProvider } from './hooks/useLanguage'
@@ -51,31 +51,6 @@ function SA({ children }: { children: React.ReactNode }) {
   return <SuperAdminLayout>{children}</SuperAdminLayout>
 }
 
-/**
-  * The move from one page to another.
-  *
-  * React Router swaps the page the instant a link is clicked, which leaves a blink of empty white
-  * before the new page has anything on screen. So the page that is leaving is faded out first and
-  * only then replaced: the address changes at once, the rendered page a breath later. The new page
-  * mounts while the view is still down, scrolls itself to the top, and comes up.
-  */
-function PageFade({ children }: { children: React.ReactNode }) {
-  const location = useLocation()
-  const [shown, setShown] = useState(location)
-  const [leaving, setLeaving] = useState(false)
-  useEffect(() => {
-    if (location.pathname === shown.pathname) { setShown(location); return }
-    setLeaving(true)
-    const t = setTimeout(() => { setShown(location); setLeaving(false) }, 150)
-    return () => clearTimeout(t)
-  }, [location, shown.pathname])
-  return (
-    <div style={{ opacity: leaving ? 0 : 1, transition: `opacity ${leaving ? 150 : 260}ms ease` }}>
-      <Routes location={shown}>{children}</Routes>
-    </div>
-  )
-}
-
 export default function Root() {
   useEffect(() => { watchForErrors() }, [])
   return (
@@ -86,7 +61,7 @@ export default function Root() {
           <LanguageProvider>
           <Toaster />
           <BetaBar />
-          <PageFade>
+          <Routes>
             {/* Public */}
             <Route path="/"                 element={<LandingPage />} />
             <Route path="/login"            element={<LoginPage />} />
@@ -134,7 +109,7 @@ export default function Root() {
             <Route path="/settings/translations" element={<App><TranslationsPage /></App>} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
-          </PageFade>
+          </Routes>
           </LanguageProvider>
         </AuthProvider>
       </BrowserRouter>
