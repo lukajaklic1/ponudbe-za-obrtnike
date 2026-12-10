@@ -767,7 +767,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     return buildSnapshot({
       quote_number: res.quote_number, title: '', valid_until: res.valid_until ?? null, lead_time: null, payment_terms: co.default_payment_terms ?? null, parity: null,
       contact_person: person || null, contact_email: contact.email || null, contact_phone: contact.phone || null,
-      notes: T.pdfNote, site_address: site || null, discount_pct: 0, advance_discount_pct: co.advance_discount_pct ?? null,
+      notes: demo ? `${lang === 'en' ? 'DEMO — a sample offer from Vitrea Ltd, a made-up company. The prices are made up and the offer is not legally binding.' : 'DEMO — vzorčna ponudba izmišljenega podjetja Vitrea d.o.o. Cene so izmišljene, ponudba ni pravno zavezujoča.'}\n${T.pdfNote}` : T.pdfNote,
+      site_address: site || null, discount_pct: 0, advance_discount_pct: co.advance_discount_pct ?? null,
     } as any, {
       name: contact.customer_type === 'company' && contact.company_name.trim() ? contact.company_name.trim() : person, vat_number: contact.customer_type === 'company' ? contact.vat_number || null : null,
       address: site || null,
@@ -1127,7 +1128,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
           <div className={cn('flex items-center gap-2.5 min-w-0', (stage === 'review' || stage === 'contact') && 'cursor-pointer')}
             onClick={() => { if (stage === 'review' || stage === 'contact') { setStage('config'); toTop() } }}>
             {/* only the supplier's logo; without a logo its name stands in */}
-            {demo
+            {demo && !framed
               ? <><Link to="/" aria-label="Fenestio" onClick={e => e.stopPropagation()} className="hover:opacity-80 transition-opacity"><AppLogo size="md" /></Link>
                   <span className="inline-flex items-center h-6 px-2 rounded-md bg-[#f1f1f1] text-xs font-semibold text-[#5e5e5e]">Demo</span></>
               : data.company.logo_url

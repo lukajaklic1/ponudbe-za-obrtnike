@@ -65,12 +65,11 @@ export default function DemoConfiguratorPage() {
                   {['#ff5f57', '#febc2e', '#28c840'].map(c => <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c }} />)}
                 </span>
                 <span className="mx-auto rounded-full px-4 py-1 text-[12.5px] font-medium" style={{ backgroundColor: '#f4f5f7', color: 'rgba(4,24,24,0.62)' }}>
-                  vitrea.si/konfigurator
+                  demo.vitrea.si/konfigurator
                 </span>
               </div>
               <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain">
-                <ConfiguratorCore data={data} slug="vitrea-demo" demo hideHeader framed
-                  notice="Demo: Vitrea d.o.o. je izmišljeno podjetje. Cene so izmišljene, ponudba ni pravno veljavna." />
+                <ConfiguratorCore data={data} slug="vitrea-demo" demo framed />
               </div>
             </div>
           </Reveal>

@@ -55,7 +55,7 @@ export function vitreaDemoData(): ConfigData {
 
   return {
     company: {
-      name: 'Vitrea d.o.o.', logo_url: '/demo/vitrea-logo.svg', email: null, phone: null, currency: 'EUR', accent: '#266df0',
+      name: 'Vitrea d.o.o.', logo_url: '/demo/vitrea-logo.svg', email: 'info@vitrea.si', phone: '041 555 XXX', currency: 'EUR', accent: '#266df0',
       intro: null,
       show_prices: true, vat_rate: 22, area: null, price_mode: 'live', end_mode: 'pdf', logo_size: 'm', theme: null,
     },
