@@ -35,7 +35,6 @@ const TXT = {
     slugTaken: 'Spletni naslov je že zaseden, izberite drugo ime.',
     slugTakenTitle: 'Spletni naslov je že zaseden',
     slugTakenText: 'Spletni naslov § je že zaseden. Prosimo, da izberete drugo ime spletne strani za vaš konfigurator. Predlogi:',
-    slugTakenPick: 'Kliknite predlog ali vpišite svoje ime.',
     slugChangeHint: 'Ko naslov spremenite in shranite, stara povezava preneha delovati.§Konfigurator je dostopen na novi povezavi.',
     status: 'Stanje konfiguratorja', published: 'Objavljen', notPublished: 'Ni objavljen',
     publishedHint: 'Stranke lahko dostopajo do konfiguratorja prek spodnje povezave, kjer lahko oddajo povpraševanje ali pridobijo ponudbo.',
@@ -65,7 +64,6 @@ const TXT = {
     slugTaken: 'This web address is already taken, choose another name.',
     slugTakenTitle: 'This web address is already taken',
     slugTakenText: 'The web address § is already taken. Please choose another name for your configurator page. Suggestions:',
-    slugTakenPick: 'Click a suggestion or type your own name.',
     slugChangeHint: 'Once you change the address and save, the old link stops working.§The configurator is available at the new link.',
     status: 'Configurator status', published: 'Published', notPublished: 'Not published',
     publishedHint: 'Customers can use the link below to open the configurator, send an enquiry or get a quote.',
@@ -234,7 +232,6 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
               {slugIdeas(taken, company.address_city).map(s => <button key={s} type="button" onClick={() => { setForm(f => ({ ...f, slug: s })); setTaken(null) }}
                 className="h-8 px-2.5 rounded-lg border border-[#e7bdb8] bg-white text-[13px] font-medium text-[#912018] hover:bg-[#fdeceb] transition-colors break-all">/k/{s}</button>)}
             </div>
-            <p className="text-xs text-[#a1554c] mt-2">{T.slugTakenPick}</p>
           </div>
         </div>}
         {slugOk && savedSlug && form.slug !== savedSlug && <p className="basis-full text-xs font-medium text-[#6b6b6b]">{T.slugChangeHint.split("§").map((s: string) => <span key={s} className="block">{s}</span>)}</p>}

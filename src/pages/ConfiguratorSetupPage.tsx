@@ -52,7 +52,6 @@ const TXT = {
     slugInvalid: 'Povezava: 3–40 znakov, male črke, številke in vezaji', slugTaken: 'Spletni naslov je že zaseden, izberite drugo ime.',
     slugTakenTitle: 'Spletni naslov je že zaseden',
     slugTakenText: 'Spletni naslov § je že zaseden. Prosimo, da izberete drugo ime spletne strani za vaš konfigurator. Predlogi:',
-    slugTakenPick: 'Kliknite predlog ali vpišite svoje ime.',
     finishPrices: 'Zaključite cenik', backToApp: 'Nazaj v aplikacijo', publishCta: 'Objavite konfigurator',
     skipPublish: 'Nadaljujte brez objave', skipPublishHint: 'Konfigurator lahko objavite kadar koli pozneje na strani Objava.',
     priceDoneTitle: 'Vaš konfigurator je pripravljen',
@@ -106,7 +105,6 @@ const TXT = {
     slugInvalid: 'Link: 3–40 chars, lowercase letters, digits and dashes', slugTaken: 'This web address is already taken, choose another name.',
     slugTakenTitle: 'This web address is already taken',
     slugTakenText: 'The web address § is already taken. Please choose another name for your configurator page. Suggestions:',
-    slugTakenPick: 'Click a suggestion or type your own name.',
     finishPrices: 'Finish the price list', backToApp: 'Back to the app', publishCta: 'Publish the configurator',
     skipPublish: 'Continue without publishing', skipPublishHint: 'You can publish the configurator later, any time, on the Objava page.',
     priceDoneTitle: 'Your configurator is ready',
@@ -393,7 +391,6 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
             {slugIdeas(taken, c.address_city).map(s => <button key={s} type="button" onClick={() => { setSlug(s); setTaken(null) }}
               className="h-8 px-2.5 rounded-lg border border-[#e7bdb8] bg-white text-[13px] font-medium text-[#912018] hover:bg-[#fdeceb] transition-colors break-all">/k/{s}</button>)}
           </div>
-          <p className="text-xs text-[#a1554c] mt-2">{T.slugTakenPick}</p>
         </div>
       </div>}
       <p className="text-sm text-[#52525b] mt-2">{T.publishHint}</p>
