@@ -228,6 +228,8 @@ class Query implements PromiseLike<{ data: any; error: any; count?: number }> {
   not(c: string, op: string, v: any) { this.filters.push(r => op === 'is' ? (r[c] ?? null) !== v : r[c] !== v); return this }
   gte(c: string, v: any) { this.filters.push(r => r[c] >= v); return this }
   lte(c: string, v: any) { this.filters.push(r => r[c] <= v); return this }
+  gt(c: string, v: any) { this.filters.push(r => r[c] > v); return this }
+  lt(c: string, v: any) { this.filters.push(r => r[c] < v); return this }
   ilike(c: string, v: string) { const re = new RegExp('^' + v.replace(/%/g, '.*') + '$', 'i'); this.filters.push(r => re.test(String(r[c] ?? ''))); return this }
   order(col: string, opts?: { ascending?: boolean }) { this.orders.push({ col, asc: opts?.ascending !== false }); return this }
   limit(n: number) { this.lim = n; return this }

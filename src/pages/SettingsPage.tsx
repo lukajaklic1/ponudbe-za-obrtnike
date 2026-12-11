@@ -220,7 +220,7 @@ export default function SettingsPage() {
             <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; if (f) uploadLogo(f); e.target.value = '' }} />
           </div>
-          {isAdmin && <SaveRow loading={saving === 'profile'} onClick={() => save('profile', ['name', 'email', 'phone', 'tax_id', 'address_street', 'address_city', 'address_postal_code', 'address_country', 'legal_form', 'registration_number', 'registry_authority', 'share_capital', 'unpaid_capital', 'website'])} label={t.common.save} />}
+          {isAdmin && !readOnly && <SaveRow loading={saving === 'profile'} onClick={() => save('profile', ['name', 'email', 'phone', 'tax_id', 'address_street', 'address_city', 'address_postal_code', 'address_country', 'legal_form', 'registration_number', 'registry_authority', 'share_capital', 'unpaid_capital', 'website'])} label={t.common.save} />}
         </Section>
 
         {/* Quote settings */}
@@ -272,7 +272,7 @@ export default function SettingsPage() {
             </div>}
           </div>
 
-          {isAdmin && <SaveRow loading={saving === 'quote'} onClick={() => save('quote', ['currency', 'quote_prefix', 'quote_counter', 'default_valid_days', 'default_parity', 'advance_discount_pct', 'vat_payer', 'vat_exempt_note', 'default_seller_id'])} label={t.common.save} />}
+          {isAdmin && !readOnly && <SaveRow loading={saving === 'quote'} onClick={() => save('quote', ['currency', 'quote_prefix', 'quote_counter', 'default_valid_days', 'default_parity', 'advance_discount_pct', 'vat_payer', 'vat_exempt_note', 'default_seller_id'])} label={t.common.save} />}
         </Section>
 
         {/* Payment terms — the company's list; one is preselected on new quotes */}
@@ -318,7 +318,7 @@ export default function SettingsPage() {
             <Input id="bank_iban" label="IBAN" {...field('bank_iban')} />
             <Input id="bank_bic" label={x.bic} {...field('bank_bic')} />
           </div>
-          {isAdmin && <SaveRow loading={saving === 'bank'} onClick={() => save('bank', ['bank_name', 'bank_iban', 'bank_bic'])} label={t.common.save} />}
+          {isAdmin && !readOnly && <SaveRow loading={saving === 'bank'} onClick={() => save('bank', ['bank_name', 'bank_iban', 'bank_bic'])} label={t.common.save} />}
         </Section>
 
         {/* General terms */}
@@ -327,16 +327,16 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-4">
             <div>
               <label className={LABEL}>{s.quoteTermsSl}</label>
-              <TermsEditor lang={lang === 'en' ? 'en' : 'sl'} disabled={!isAdmin} value={form.quote_terms ?? ''}
+              <TermsEditor lang={lang === 'en' ? 'en' : 'sl'} disabled={!isAdmin || readOnly} value={form.quote_terms ?? ''}
                 onChange={v => setForm(f => ({ ...f, quote_terms: v }))} />
             </div>
             <div>
               <label className={LABEL}>{s.quoteTermsEn}</label>
-              <TermsEditor lang={lang === 'en' ? 'en' : 'sl'} disabled={!isAdmin} value={form.quote_terms_en ?? ''}
+              <TermsEditor lang={lang === 'en' ? 'en' : 'sl'} disabled={!isAdmin || readOnly} value={form.quote_terms_en ?? ''}
                 onChange={v => setForm(f => ({ ...f, quote_terms_en: v }))} />
             </div>
           </div>
-          {isAdmin && <SaveRow loading={saving === 'terms'} onClick={() => save('terms', ['quote_terms', 'quote_terms_en'])} label={t.common.save} />}
+          {isAdmin && !readOnly && <SaveRow loading={saving === 'terms'} onClick={() => save('terms', ['quote_terms', 'quote_terms_en'])} label={t.common.save} />}
         </Section>
 
         {/* English names of everything in the price list (what an English quote will say) */}

@@ -1483,8 +1483,9 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       )}
 
       {/* what happened to this quote */}
-      {tab === 'overview' && isSaved && id && company &&
-        <QuoteHistory quoteId={id} companyId={company.id} lang={sl ? 'sl' : 'en'} statusLabels={s.status} refreshKey={historyKey} />}
+      {tab === 'overview' && isSaved && id && company && <div className="mt-8 xl:mt-12 border-t border-gray-200 pt-8">
+        <QuoteHistory quoteId={id} companyId={company.id} lang={sl ? 'sl' : 'en'} statusLabels={s.status} refreshKey={historyKey} />
+      </div>}
 
       {/* Window configurator over the whole page */}
       {cfgOpen && cfg && (

@@ -645,13 +645,13 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   }
   function pickWall(n: number) {
     const was = spec?.kind === 'wall' && spec.sashes === n
-    update({ roof: null, spec: fitOffer(was ? spec! : makeWallSpec(n)), type_id: '', system_id: sysFor('wall'), width: was ? it.width : wallWidth(n), height: spec?.kind === 'wall' ? it.height : 2200 })
+    update({ sills: null, roof: null, spec: fitOffer(was ? spec! : makeWallSpec(n)), type_id: '', system_id: sysFor('wall'), width: was ? it.width : wallWidth(n), height: spec?.kind === 'wall' ? it.height : 2200 })
   }
   function pickDoor(n: number) {
     const wasDoor = spec?.kind === 'door'
     const cur = wasDoor ? spec! : makeDoorSpec(n)
     const shaped = fitOffer(reshapeSpec(cur, n, cur.top, 'none'))
-    update({ roof: null, spec: wasDoor && spec!.sashes === n ? shaped : popularSpec(shaped, offer), type_id: '', system_id: sysFor('door'), width: wasDoor && spec!.sashes === n ? it.width : doorWidth(n), height: wasDoor ? it.height : 2200 })
+    update({ sills: null, roof: null, spec: wasDoor && spec!.sashes === n ? shaped : popularSpec(shaped, offer), type_id: '', system_id: sysFor('door'), width: wasDoor && spec!.sashes === n ? it.width : doorWidth(n), height: wasDoor ? it.height : 2200 })
   }
   // the opening is chosen after the version, so a new version starts with the usual opening again
   function pickBand(top: Band, bottom: Band) { if (spec) setSpec(popularSpec(fitOffer(reshapeSpec(spec, spec.sashes, top, bottom)), offer)) }
@@ -931,6 +931,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
 
   // ── the configurator goes step by step: product, sashes, profile, colour, size and opening, equipment, services
   const group = roofSel ? 'roof' : spec ? (spec.kind === 'sliding' ? 'sliding' : spec.kind === 'door' ? 'door' : spec.kind === 'wall' ? 'wall' : 'windows') : 'type:' + it.type_id
+  // sills belong under a window; a door or a sliding wall has none
+  const sillsFit = group !== 'door' && group !== 'wall'
   const firstWall = offer ? [...(offer.wallSashes ?? [2, 3, 4])].sort().find(n => allowedCombos(n, offer, 'wall').length) ?? null : null
   const sysNow = data.systems.find(x => x.id === it.system_id)
   // material first (PVC, aluminium, wood …), then the profiles of that material
@@ -974,8 +976,8 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     ...(colorList.length >= 2 ? ['colorOut', 'colorIn'] : []),
     ...(spec && (glassList.length > 1 || (internal && spacerList.length > 1)) ? ['glass'] : []),
     ...(spec && (handleList.length > 1 || (internal && tiltSashes > 0)) ? ['handle'] : []),
-    ...(spec && sillList.some(x => x.side === 'outer') ? ['sillOut'] : []),
-    ...(spec && sillList.some(x => x.side === 'inner') ? ['sillIn'] : []),
+    ...(sillsFit && spec && sillList.some(x => x.side === 'outer') ? ['sillOut'] : []),
+    ...(sillsFit && spec && sillList.some(x => x.side === 'inner') ? ['sillIn'] : []),
     ...(internal && spec && trimList.length > 0 ? ['trim'] : []),
     ...(spec && shadeList.length > 0 ? ['shading'] : []),
     ...(!roofSel && extraGroups.length > 0 ? ['extras'] : []),

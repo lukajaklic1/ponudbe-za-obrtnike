@@ -14,6 +14,8 @@ interface CompanyState {
   isAdmin: boolean
   /** a super admin is looking into a company that is not theirs: everything is read-only */
   readOnly: boolean
+  /** a super admin has a company open from the panel (their own included): the way back must stay in sight */
+  adminView: boolean
   hasPerm: (module: UserPermission['module'], action: PermAction) => boolean
   refetch: () => void
 }
@@ -34,6 +36,7 @@ export function useCompany(): CompanyState {
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
   const [readOnly, setReadOnly] = useState(false)
+  const [adminView, setAdminView] = useState(false)
 
   useEffect(() => {
     const on = () => setTick(t => t + 1)
@@ -64,6 +67,8 @@ export function useCompany(): CompanyState {
           const viewId = adminViewId()
           const viewing = !!prof.is_super_admin && !!viewId && viewId !== prof.company_id
           setReadOnly(viewing)
+          // their own company is theirs to change; it is still a visit from the panel, and it says so
+          setAdminView(!!prof.is_super_admin && !!viewId)
           const [{ data: compData }, { data: permData }] = await Promise.all([
             supabase.from('companies').select('*').eq('id', viewing ? viewId : prof.company_id).single(),
             supabase.from('user_permissions').select('*').eq('user_id', prof.id),
@@ -104,5 +109,5 @@ export function useCompany(): CompanyState {
 
   // while looking into a company, count as its admin so every screen opens; the actions are taken away
   // one by one (readOnly below, and hasPerm above), and the database refuses a write in any case
-  return { company, profile, loading, isAdmin: isAdmin || readOnly, readOnly, hasPerm, refetch: notifyCompanyChanged }
+  return { company, profile, loading, isAdmin: isAdmin || readOnly, readOnly, adminView, hasPerm, refetch: notifyCompanyChanged }
 }

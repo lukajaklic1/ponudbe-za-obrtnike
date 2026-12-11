@@ -271,3 +271,15 @@ input:-webkit-autofill:focus {
 .fen-enter      { animation: fen-enter .55s cubic-bezier(.22,.61,.36,1) both }
 .fen-enter-late { animation: fen-enter .55s cubic-bezier(.22,.61,.36,1) .09s both }
 @media (prefers-reduced-motion: reduce) { .fen-enter, .fen-enter-late { animation: none } }
+
+/* A super admin looking into another company: every screen opens, nothing in it can be typed into.
+   The database allows them SELECT and nothing else; this is what that looks like on screen. */
+.view-only input,
+.view-only textarea,
+.view-only select,
+.view-only [contenteditable='true'] {
+  pointer-events: none !important;
+  background-color: #fafafa !important;
+  color: #6b7280 !important;
+  caret-color: transparent !important;
+}

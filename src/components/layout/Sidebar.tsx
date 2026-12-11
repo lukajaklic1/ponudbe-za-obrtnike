@@ -65,7 +65,7 @@ interface SidebarProps {
 export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   const { toggle } = useSidebarCollapse()
   const { signOut } = useAuth()
-  const { company, profile, hasPerm, readOnly } = useCompany()
+  const { company, profile, hasPerm, readOnly, adminView } = useCompany()
   const { lang, setLang, t } = useLanguage()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState<string[]>(readCollapsed)
@@ -203,7 +203,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
       </div>
 
       {/* A super admin keeps their own pages above, and picks whose app they are looking at */}
-      {readOnly && (
+      {adminView && (
         <>
           <nav className="px-2 pt-2 flex flex-col gap-0.5">
             {SA_NAV.map(({ to, icon: Icon, label }) => (
@@ -217,7 +217,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
             <CompanyPicker currentId={company?.id} currentName={company?.name} />
             <button type="button" onClick={() => leaveCompany()}
               className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 h-7 rounded-lg text-xs font-medium text-gray-500 hover:bg-[#f1f1f1] hover:text-gray-900 transition-colors">
-              <X className="w-3.5 h-3.5" />Zapri predogled
+              <X className="w-3.5 h-3.5" />Nazaj v nadzorno ploščo
             </button>
           </div>
         </>

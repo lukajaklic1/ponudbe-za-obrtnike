@@ -58,6 +58,7 @@ const TXT = {
     choiceNote: 'Konfigurator lahko objavite tudi pozneje v aplikaciji.',
     doneTitle: 'Konfigurator je objavljen', doneHint: 'Stranke ga lahko odprejo na vaši povezavi. Vse nastavitve konfiguratorja najdete na eni strani in jih lahko kadar koli uredite.',
     openCfg: 'Odprite konfigurator', toApp: 'Na domačo stran',
+    openCfgNote: 'Konfigurator se odpre v novem zavihku, tukaj pa vas pospremimo na domačo stran aplikacije.',
     linkStep: 'Kako povezati konfigurator s svojo spletno stranjo?',
     linkStepHint: "Na svoji spletni strani ustvarite gumb z besedilom, na primer »Pridobite ponudbo v 5 minutah«, »Pridobite ponudbo« ali »Oddajte povpraševanje«. Kopirajte spodnjo povezavo do konfiguratorja in jo nastavite kot ciljno povezavo gumba. Ob kliku na gumb bodo stranke samodejno preusmerjene na vaš konfigurator.",
     linkStepMore: "Povezavo lahko vključite tudi v navigacijski meni, nogo spletne strani, e-poštna sporočila ali objave na družbenih omrežjih.",
@@ -107,6 +108,7 @@ const TXT = {
     choiceNote: 'You can also publish the configurator later in the app.',
     doneTitle: 'Your configurator is published', doneHint: 'Customers can open it at your link. Every configurator setting is on one page, and you can edit it any time.',
     openCfg: 'Open the configurator', toApp: 'Go to the home page',
+    openCfgNote: 'The configurator opens in a new tab, and this tab takes you to the home page of the app.',
     linkStep: 'How do you connect the configurator to your website?',
     linkStepHint: "On your website create a button with text such as \"Get a quote in 5 minutes\", \"Get a quote\" or \"Send an enquiry\". Copy the configurator link below and set it as the button's target. Clicking the button takes your customers straight to your configurator.",
     linkStepMore: "You can also put the link in your navigation menu, in the footer, in e-mails or in social media posts.",
@@ -416,7 +418,8 @@ function CfgDone({ T, company, onApp }: { T: TT; company: Company; onApp: () => 
     </div>}
     <div className="flex flex-wrap justify-center gap-2 mt-8">
       <Button variant="secondary" onClick={onApp}>{T.toApp}</Button>
-      {path && <a href={path} target="_blank" rel="noreferrer"><Button className="gap-1.5">{T.openCfg}<ExternalLink className="w-4 h-4" /></Button></a>}
+      {path && <Button className="gap-1.5" onClick={() => { window.open(path, '_blank', 'noopener'); onApp() }}>{T.openCfg}<ExternalLink className="w-4 h-4" /></Button>}
     </div>
+    {path && <p className="text-xs leading-5 text-[#6b6b6b] mt-3">{T.openCfgNote}</p>}
   </div>
 }

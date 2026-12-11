@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { trimImage } from '../lib/trimImage'
 import { THEME_FONTS, THEME_DEFAULTS } from '../lib/configuratorTheme'
 import { Navigate } from 'react-router-dom'
-import { Globe, ExternalLink, Copy, Upload, Image as ImageIcon, Lock } from 'lucide-react'
+import { Globe, ExternalLink, Copy, Upload, Image as ImageIcon, Lock, AlertTriangle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -32,7 +32,10 @@ const TXT = {
     cfgSlug: 'Naslov strani',
     cfgAccent: 'Barva gumbov', copy: 'Kopiraj', copied: 'Kopirano',
     open: 'Odpri', slugInvalid: 'Naslov: 3–40 znakov, male črke, številke in vezaji',
-    slugTaken: 'Ta naslov je že zaseden', slugChangeHint: 'Ko naslov spremenite in shranite, stara povezava preneha delovati.§Konfigurator je dostopen na novi povezavi.',
+    slugTaken: 'Ta naslov je že zaseden',
+    slugTakenTitle: 'To ime povezave je že v uporabi',
+    slugTakenText: 'Povezavo »§« uporablja drug ponudnik, zato je ni mogoče shraniti. Vpišite drugo ime — pomaga, če dodate kraj ali dejavnost, na primer »§-ljubljana« ali »§-okna« — in shranite znova.',
+    slugChangeHint: 'Ko naslov spremenite in shranite, stara povezava preneha delovati.§Konfigurator je dostopen na novi povezavi.',
     status: 'Stanje konfiguratorja', published: 'Objavljen', notPublished: 'Ni objavljen',
     publishedHint: 'Stranke lahko dostopajo do konfiguratorja prek spodnje povezave, kjer lahko oddajo povpraševanje ali pridobijo ponudbo.',
     linkStep: 'Kako povezati konfigurator s svojo spletno stranjo?',
@@ -58,7 +61,10 @@ const TXT = {
     cfgSlug: 'Page address',
     cfgAccent: 'Button colour', copy: 'Copy', copied: 'Copied',
     open: 'Open', slugInvalid: 'Address: 3–40 chars, lowercase letters, digits and dashes',
-    slugTaken: 'This address is already taken', slugChangeHint: 'Once you change the address and save, the old link stops working.§The configurator is available at the new link.',
+    slugTaken: 'This address is already taken',
+    slugTakenTitle: 'That link name is already in use',
+    slugTakenText: 'The link “§” belongs to another supplier, so it cannot be saved. Pick another name — adding your town or trade helps, for example “§-ljubljana” or “§-windows” — and save again.',
+    slugChangeHint: 'Once you change the address and save, the old link stops working.§The configurator is available at the new link.',
     status: 'Configurator status', published: 'Published', notPublished: 'Not published',
     publishedHint: 'Customers can use the link below to open the configurator, send an enquiry or get a quote.',
     linkStep: 'How do you connect the configurator to your website?',
@@ -143,6 +149,8 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
   // a value equal to null/default is removed so only real changes are stored
   const setThemeValue = (k: string, v: string | null) => setForm(f => { const t = { ...f.theme }; if (v === null || (k === 'font' ? v === 'default' : v.toLowerCase() === (THEME_DEFAULTS as Record<string, string>)[k])) delete t[k]; else t[k] = v; return { ...f, theme: t } })
   const slugOk = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/.test(form.slug)
+  // the link name someone else already has; cleared as soon as a different one is typed
+  const [taken, setTaken] = useState<string | null>(null)
 
   // each card saves only its own settings
   async function save(part: 'status' | 'mode' | 'look' | 'area') {
@@ -163,7 +171,12 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
     setSaving(part)
     const { error } = await supabase.from('companies').update(patch as any).eq('id', company.id)
     setSaving(null)
-    if (error) { toast.error(error.code === '23505' ? T.slugTaken : error.message); return }
+    if (error) {
+      // a taken link is not a passing message: it stays under the field until the name is changed
+      if (error.code === '23505') { setTaken(form.slug); toast.error(T.slugTaken) } else toast.error(error.message)
+      return
+    }
+    setTaken(null)
     toast.success(T.saved); onSaved()
   }
   function copy(text: string) { navigator.clipboard.writeText(text).then(() => toast.success(T.copied)) }
@@ -194,7 +207,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
       <div className="basis-full flex flex-wrap items-center gap-2">
         <div className={cn('flex-1 min-w-0 flex items-center rounded-lg border bg-gray-50 text-sm overflow-hidden', slugOk ? 'border-gray-200' : 'border-red-400')}>
           <span className="pl-3 text-[#6b6b6b] shrink-0 hidden sm:inline">{window.location.origin}/k/</span>
-          <input value={form.slug} disabled={!canEdit} onChange={e => setForm({ ...form, slug: slugify(e.target.value) })} aria-label={T.cfgSlug}
+          <input value={form.slug} disabled={!canEdit} onChange={e => { setTaken(null); setForm({ ...form, slug: slugify(e.target.value) }) }} aria-label={T.cfgSlug}
             className="flex-1 min-w-0 bg-transparent px-1 sm:pl-0 sm:pr-3 py-2 text-gray-900 font-medium focus:outline-none" />
         </div>
         {savedSlug && <>
@@ -202,6 +215,13 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
           <a href={savedUrl} target="_blank" rel="noreferrer"><Button variant="secondary" className="gap-1.5"><ExternalLink className="w-4 h-4" />{T.open}</Button></a>
         </>}
         {!slugOk && <p className="basis-full text-xs font-medium text-red-600">{T.slugInvalid}</p>}
+        {taken && <div className="basis-full flex items-start gap-2.5 rounded-xl border border-[#f3c6c2] bg-[#fdf4f3] px-4 py-3">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[#b42318]" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#b42318]">{T.slugTakenTitle}</p>
+            <p className="text-sm leading-5 text-[#912018] mt-0.5">{T.slugTakenText.split('§').reduce((acc: string, part: string, i: number) => i === 0 ? part : acc + taken + part, '')}</p>
+          </div>
+        </div>}
         {slugOk && savedSlug && form.slug !== savedSlug && <p className="basis-full text-xs font-medium text-[#6b6b6b]">{T.slugChangeHint.split("§").map((s: string) => <span key={s} className="block">{s}</span>)}</p>}
       </div>
       {/* the one step that happens outside Fenestio: the link has to go on their own website */}

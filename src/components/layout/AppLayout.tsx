@@ -8,6 +8,7 @@ import { onboardingOf, needsCfgSetup } from '../../pages/OnboardingPage'
 import { adminViewId, leaveCompany } from '../../lib/adminView'
 import { planBlocked, daysLeft } from '../../lib/plans'
 import Sidebar from './Sidebar'
+import { cn } from '../../lib/cn'
 import AppLogo from '../ui/AppLogo'
 
 interface SidebarContextValue {
@@ -19,7 +20,7 @@ export const useSidebarCollapse = () => useContext(SidebarContext)
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { session, loading, isPasswordRecovery, signOut } = useAuth()
-  const { company, loading: companyLoading, readOnly } = useCompany()
+  const { company, loading: companyLoading, readOnly, adminView } = useCompany()
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -90,12 +91,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* looking into a company from the admin panel: say so on every screen, and offer the way out */}
-          {readOnly && <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-[#fef3cd] border-b border-[#f0dfa0] text-[#8a6100]">
+          {adminView && <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-[#fef3cd] border-b border-[#f0dfa0] text-[#8a6100]">
             <Eye className="w-4 h-4 shrink-0" />
-            <span className="text-sm font-medium truncate">Predogled podjetja <span className="font-semibold">{company.name}</span> · samo za branje</span>
+            <span className="text-sm font-medium truncate min-w-0">
+              {readOnly
+                ? <>Predogled podjetja <span className="font-semibold">{company.name}</span> · samo za branje</>
+                : <>Vaše podjetje <span className="font-semibold">{company.name}</span> · odprto iz nadzorne plošče</>}
+            </span>
             <button type="button" onClick={() => leaveCompany()}
               className="ml-auto shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-sm font-medium hover:bg-[#f7e7b4] transition-colors">
-              <X className="w-3.5 h-3.5" />Zapri predogled
+              <X className="w-3.5 h-3.5" /><span className="hidden sm:inline">Nazaj v nadzorno ploščo</span><span className="sm:hidden">Nazaj</span>
             </button>
           </div>}
           {!readOnly && company && <SubscriptionLine company={company} />}
@@ -109,7 +114,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <AppLogo size="sm" />
           </header>
 
-          <main className="flex-1 overflow-y-auto">
+          <main className={cn('flex-1 overflow-y-auto', readOnly && 'view-only')}>
             {children}
           </main>
         </div>
