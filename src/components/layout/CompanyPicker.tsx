@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import { enterCompany } from '../../lib/adminView'
+import { enterCompany, leaveCompany } from '../../lib/adminView'
 
 interface Row { id: string; name: string }
 
@@ -9,7 +9,7 @@ interface Row { id: string; name: string }
  * Which company the super admin is looking at. Typing filters the list, because once there are more than a
  * handful of customers, scrolling a plain select to find one is the slowest part of answering a support call.
  */
-export default function CompanyPicker({ currentId, currentName }: { currentId?: string; currentName?: string }) {
+export default function CompanyPicker({ currentId, currentName, ownId }: { currentId?: string; currentName?: string; ownId?: string | null }) {
   const [rows, setRows] = useState<Row[]>([])
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -52,12 +52,18 @@ export default function CompanyPicker({ currentId, currentName }: { currentId?: 
               className="w-full h-8 pl-8 pr-2 text-sm focus:outline-none" />
           </div>
           <div className="max-h-64 overflow-y-auto py-1">
+            <button type="button" onClick={() => leaveCompany()}
+              className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-[#f6f6f6] transition-colors">
+              Brez podjetja
+            </button>
+            <div className="my-1 border-t border-gray-100" />
             {list.length === 0 && <p className="px-3 py-2 text-sm text-[#9a9a9a]">Ni zadetkov</p>}
             {list.map(r => (
               <button key={r.id} type="button" onClick={() => enterCompany(r.id)}
-                className={`w-full text-left px-3 py-1.5 text-sm truncate transition-colors ${
+                className={`w-full flex items-center gap-2 text-left px-3 py-1.5 text-sm transition-colors ${
                   r.id === currentId ? 'bg-[#f1f1f1] font-semibold text-gray-900' : 'text-gray-700 hover:bg-[#f6f6f6]'}`}>
-                {r.name}
+                <span className="flex-1 truncate">{r.name}</span>
+                {r.id === ownId && <span className="shrink-0 inline-flex items-center px-[6px] py-[2px] rounded-md text-[11px] font-semibold bg-[#e5eeff] text-[#215bcf]">Vaše podjetje</span>}
               </button>
             ))}
           </div>

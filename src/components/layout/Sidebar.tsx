@@ -214,11 +214,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
             ))}
           </nav>
           <div className="px-2 pt-3">
-            <CompanyPicker currentId={company?.id} currentName={company?.name} />
-            <button type="button" onClick={() => leaveCompany()}
-              className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 h-7 rounded-lg text-xs font-medium text-gray-500 hover:bg-[#f1f1f1] hover:text-gray-900 transition-colors">
-              <X className="w-3.5 h-3.5" />Nazaj v nadzorno ploščo
-            </button>
+            <CompanyPicker currentId={company?.id} currentName={company?.name} ownId={profile?.company_id} />
           </div>
         </>
       )}

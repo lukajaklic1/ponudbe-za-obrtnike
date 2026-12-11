@@ -1,11 +1,11 @@
 import { useState, useEffect, createContext, useContext } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { Menu, Eye, X, Lock, AlertTriangle } from 'lucide-react'
+import { Menu, Eye, Lock, AlertTriangle } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import { useCompany } from '../../hooks/useCompany'
 import { onboardingOf, needsCfgSetup } from '../../pages/OnboardingPage'
-import { adminViewId, leaveCompany } from '../../lib/adminView'
+import { adminViewId } from '../../lib/adminView'
 import { planBlocked, daysLeft } from '../../lib/plans'
 import Sidebar from './Sidebar'
 import { cn } from '../../lib/cn'
@@ -94,14 +94,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {adminView && <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-[#fef3cd] border-b border-[#f0dfa0] text-[#8a6100]">
             <Eye className="w-4 h-4 shrink-0" />
             <span className="text-sm font-medium truncate min-w-0">
-              {readOnly
-                ? <>Predogled podjetja <span className="font-semibold">{company.name}</span> · samo za branje</>
-                : <>Vaše podjetje <span className="font-semibold">{company.name}</span> · odprto iz nadzorne plošče</>}
+              Predogled podjetja <span className="font-semibold">{company.name}</span>{readOnly ? ' · samo za branje' : ' · vaše podjetje, urejanje je mogoče'}
             </span>
-            <button type="button" onClick={() => leaveCompany()}
-              className="ml-auto shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-sm font-medium hover:bg-[#f7e7b4] transition-colors">
-              <X className="w-3.5 h-3.5" /><span className="hidden sm:inline">Nazaj v nadzorno ploščo</span><span className="sm:hidden">Nazaj</span>
-            </button>
           </div>}
           {!readOnly && company && <SubscriptionLine company={company} />}
           <header className="lg:hidden flex items-center gap-3 px-4 py-3 bg-white border-b border-gray-200 shrink-0">
