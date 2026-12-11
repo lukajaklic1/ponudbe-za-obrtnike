@@ -32,9 +32,9 @@ const TXT = {
     cfgSlug: 'Naslov strani',
     cfgAccent: 'Barva gumbov', copy: 'Kopiraj', copied: 'Kopirano',
     open: 'Odpri', slugInvalid: 'Naslov: 3–40 znakov, male črke, številke in vezaji',
-    slugTaken: 'Ta naslov je že zaseden',
-    slugTakenTitle: 'To ime povezave je že v uporabi',
-    slugTakenText: 'Povezava § je že zasedena, zato je ni bilo mogoče shraniti. Vsak ponudnik ima svojo povezavo, zato izberite drugo ime — dodajte kraj, dejavnost ali številko. Predlogi:',
+    slugTaken: 'Spletni naslov je že zaseden, izberite drugo ime.',
+    slugTakenTitle: 'Spletni naslov je že zaseden',
+    slugTakenText: 'Spletni naslov § je že zaseden. Prosimo, da izberete drugo ime spletne strani za vaš konfigurator. Predlogi:',
     slugTakenPick: 'Kliknite predlog ali vpišite svoje ime.',
     slugChangeHint: 'Ko naslov spremenite in shranite, stara povezava preneha delovati.§Konfigurator je dostopen na novi povezavi.',
     status: 'Stanje konfiguratorja', published: 'Objavljen', notPublished: 'Ni objavljen',
@@ -62,9 +62,9 @@ const TXT = {
     cfgSlug: 'Page address',
     cfgAccent: 'Button colour', copy: 'Copy', copied: 'Copied',
     open: 'Open', slugInvalid: 'Address: 3–40 chars, lowercase letters, digits and dashes',
-    slugTaken: 'This address is already taken',
-    slugTakenTitle: 'That link name is already in use',
-    slugTakenText: 'The link § is taken, so it could not be saved. Every supplier has their own link, so pick another name — add your town, your trade or a number. Suggestions:',
+    slugTaken: 'This web address is already taken, choose another name.',
+    slugTakenTitle: 'This web address is already taken',
+    slugTakenText: 'The web address § is already taken. Please choose another name for your configurator page. Suggestions:',
     slugTakenPick: 'Click a suggestion or type your own name.',
     slugChangeHint: 'Once you change the address and save, the old link stops working.§The configurator is available at the new link.',
     status: 'Configurator status', published: 'Published', notPublished: 'Not published',
@@ -213,7 +213,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
         </p>
       </div>}
       <div className="basis-full flex flex-wrap items-center gap-2">
-        <div className={cn('flex-1 min-w-0 flex items-center rounded-lg border bg-gray-50 text-sm overflow-hidden', slugOk ? 'border-gray-200' : 'border-red-400')}>
+        <div className={cn('flex-1 min-w-0 flex items-center rounded-lg border bg-gray-50 text-sm overflow-hidden', slugOk && !taken ? 'border-gray-200' : 'border-red-400')}>
           <span className="pl-3 text-[#6b6b6b] shrink-0 hidden sm:inline">{window.location.origin}/k/</span>
           <input value={form.slug} disabled={!canEdit} onChange={e => { setTaken(null); setForm({ ...form, slug: slugify(e.target.value) }) }} aria-label={T.cfgSlug}
             className="flex-1 min-w-0 bg-transparent px-1 sm:pl-0 sm:pr-3 py-2 text-gray-900 font-medium focus:outline-none" />

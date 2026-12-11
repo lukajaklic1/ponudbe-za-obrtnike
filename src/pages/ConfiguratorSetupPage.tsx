@@ -49,9 +49,9 @@ const TXT = {
     howTitle: 'Nastavitve delovanja konfiguratorja', howHint: 'Izberite eno od spodnjih opcij, ki bo definirala delovanje vašega konfiguratorja.', areaTitle: 'Območje montaže',
     areaHint: 'Izberite regije, v katerih izvajate montažo. Če ne izberete nobene, velja vsa Slovenija. Stranka izven območja lahko pošlje povpraševanje brez montaže.',
     linkTitle: 'Povezava do konfiguratorja', publish: 'Konfigurator objavite takoj', publishHint: 'Stranke ga lahko odprejo na tej povezavi. Pozneje ga lahko skrijete.',
-    slugInvalid: 'Povezava: 3–40 znakov, male črke, številke in vezaji', slugTaken: 'Ta povezava je že zasedena, izberite drugo.',
-    slugTakenTitle: 'To povezavo že uporablja nekdo drug',
-    slugTakenText: 'Povezava § je že zasedena, zato konfiguratorja ni bilo mogoče objaviti. Vsak ponudnik ima svojo povezavo, zato izberite drugo ime — dodajte kraj, dejavnost ali številko. Predlogi:',
+    slugInvalid: 'Povezava: 3–40 znakov, male črke, številke in vezaji', slugTaken: 'Spletni naslov je že zaseden, izberite drugo ime.',
+    slugTakenTitle: 'Spletni naslov je že zaseden',
+    slugTakenText: 'Spletni naslov § je že zaseden. Prosimo, da izberete drugo ime spletne strani za vaš konfigurator. Predlogi:',
     slugTakenPick: 'Kliknite predlog ali vpišite svoje ime.',
     finishPrices: 'Zaključite cenik', backToApp: 'Nazaj v aplikacijo', publishCta: 'Objavite konfigurator',
     priceDoneTitle: 'Vaš konfigurator je pripravljen',
@@ -102,9 +102,9 @@ const TXT = {
     howTitle: 'How the configurator works for customers', howHint: 'Choose one of the options below to define your configurator.', areaTitle: 'Installation area',
     areaHint: 'Choose the regions where you install. If none is chosen, all of Slovenia applies. A customer outside the area can still send an enquiry without installation.',
     linkTitle: 'Configurator link', publish: 'Publish the configurator now', publishHint: 'Customers can open it at this link. You can hide it later.',
-    slugInvalid: 'Link: 3–40 chars, lowercase letters, digits and dashes', slugTaken: 'This link is taken, choose another one.',
-    slugTakenTitle: 'Someone else already uses this link',
-    slugTakenText: 'The link § is taken, so the configurator could not be published. Every supplier has their own link, so pick another name — add your town, your trade or a number. Suggestions:',
+    slugInvalid: 'Link: 3–40 chars, lowercase letters, digits and dashes', slugTaken: 'This web address is already taken, choose another name.',
+    slugTakenTitle: 'This web address is already taken',
+    slugTakenText: 'The web address § is already taken. Please choose another name for your configurator page. Suggestions:',
     slugTakenPick: 'Click a suggestion or type your own name.',
     finishPrices: 'Finish the price list', backToApp: 'Back to the app', publishCta: 'Publish the configurator',
     priceDoneTitle: 'Your configurator is ready',
@@ -371,7 +371,7 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
       </div>
     </Card>
     <Card title={T.linkTitle}>
-      <div className={cn('flex items-center rounded-lg border bg-white text-sm overflow-hidden', slugOk ? 'border-gray-300' : 'border-red-400')}>
+      <div className={cn('flex items-center rounded-lg border bg-white text-sm overflow-hidden', slugOk && !taken ? 'border-gray-300' : 'border-red-400')}>
         <span className="pl-3 text-[#6b6b6b] shrink-0 hidden sm:inline">{window.location.origin}/k/</span>
         <input value={slug} onChange={e => { setTaken(null); setSlug(slugify(e.target.value)) }} aria-label={T.linkTitle} className="flex-1 min-w-0 bg-transparent px-3 sm:pl-0 py-2 text-gray-900 font-medium focus:outline-none" />
       </div>
