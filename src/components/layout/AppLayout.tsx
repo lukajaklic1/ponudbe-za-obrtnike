@@ -48,7 +48,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (isSuperAdmin && !adminViewId()) return <Navigate to="/super-admin" replace />
 
   // a cancelled subscription whose date has passed: the app closes, the data stays where it is
-  if (company && !readOnly && planBlocked(company)) {
+  if (company && !adminView && planBlocked(company)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f5f5f6] px-4">
         <div className="max-w-[460px] w-full rounded-xl border border-[#e4e4e7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-8 text-center">
@@ -63,7 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   // a new company first goes through the guided set-up (the super admin looks at what is there instead)
-  if (!company || (!readOnly && onboardingOf(company)?.done === false)) return <Navigate to="/onboarding" replace />
+  if (!company || (!adminView && onboardingOf(company)?.done === false)) return <Navigate to="/onboarding" replace />
   // the first time, the configurator is set up step by step; afterwards its pages show everything at once
   if (needsCfgSetup(company) && ['/configurator', '/publish'].some(p => pathname === p || pathname.startsWith(p + '/'))) return <Navigate to="/setup/configurator" replace />
 
@@ -94,10 +94,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {adminView && <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-[#fef3cd] border-b border-[#f0dfa0] text-[#8a6100]">
             <Eye className="w-4 h-4 shrink-0" />
             <span className="text-sm font-medium truncate min-w-0">
-              Predogled podjetja <span className="font-semibold">{company.name}</span>{readOnly ? ' · samo za branje' : ' · vaše podjetje, urejanje je mogoče'}
+              Predogled podjetja <span className="font-semibold">{company.name}</span>{readOnly ? ' · samo za branje' : ' · vaše podjetje'}
             </span>
           </div>}
-          {!readOnly && company && <SubscriptionLine company={company} />}
+          {!adminView && company && <SubscriptionLine company={company} />}
           <header className="lg:hidden flex items-center gap-3 px-4 py-3 bg-white border-b border-gray-200 shrink-0">
             <button
               onClick={() => setSidebarOpen(true)}

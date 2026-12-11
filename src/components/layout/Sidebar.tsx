@@ -219,8 +219,8 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
         </>
       )}
 
-      {/* Company pill */}
-      {company && !readOnly && (
+      {/* Company pill: in a view from the admin panel the picker above already names the company */}
+      {company && !adminView && (
         <div className="px-3 pt-3 pb-1">
           <div className="flex items-center gap-2 px-2.5 py-1 bg-white rounded-md border border-gray-200">
             <Building2 className="w-4 h-4 text-gray-400 shrink-0" />
