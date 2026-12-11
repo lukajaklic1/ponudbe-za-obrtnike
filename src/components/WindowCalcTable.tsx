@@ -29,7 +29,7 @@ export default function WindowCalcTable({ calc, lang, saved }: { calc: WindowCal
       {/* the sizes first: profile widths, then every field's opening, sash and pane, so the lengths below can be checked */}
       {!!calc.dims?.length && <div className="mb-3 rounded-lg border border-gray-200 bg-white px-3 py-2">
         <div className="text-xs font-medium text-[#5e5e5e] mb-1">{T.dims}</div>
-        <dl className="grid grid-cols-[minmax(110px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs leading-5 tabular-nums">
+        <dl className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] sm:grid-cols-[minmax(110px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs leading-5 tabular-nums">
           {calc.dims.map((x, i) => <div key={i} className="contents"><dt className="text-gray-900">{x.label}</dt><dd className="text-[#5e5e5e]">{x.how}</dd></div>)}
         </dl>
       </div>}

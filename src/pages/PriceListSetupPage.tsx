@@ -1318,7 +1318,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                           </div>
                           <div className="flex-1 min-w-0 divide-y divide-gray-200/70">
                             {/* name and description */}
-                            <div className="pb-5 grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">
+                            <div className="pb-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">
                               <div className="flex flex-col gap-1">
                                 <label className="text-xs font-medium text-[#6b6b6b]">{T.matName}</label>
                                 <input value={p.name} placeholder={T.matNamePh} onChange={e => setProfile(p.key, { name: e.target.value })} disabled={!canEdit} className="w-full rounded-lg border border-gray-300 hover:border-gray-400 bg-white px-3 py-2 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:border-[#101112]" />
@@ -1343,7 +1343,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                             <div className="py-5">
                               <div className="text-base font-semibold tracking-[-0.01em] text-gray-900">{T.widths}</div>
                               <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5 mb-3">{T.widthsHint}</p>
-                              <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                                 {([['frame_w', T.frameW, T.frameWHint, 70], ['sash_w', T.sashW, T.sashWHint, 78], ['mullion_w', T.mullionW, T.mullionWHint, 82], ['overlap_mm', T.overlapW, T.overlapWHint, 8]] as const).map(([k, label, hint, def]) => (
                                   <div key={k}>
                                     <NumberInput label={label} unit="mm" value={p[k]} onValue={v => setProfile(p.key, { [k]: v ?? def })} decimals={0} />
@@ -1951,7 +1951,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                                         <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.bevelCostHint}</p>
                                       </div>
                                     </div>}
-                                    {x.box && <div className="mt-3 ml-[28px] grid sm:grid-cols-2 gap-4 max-w-[660px]">
+                                    {x.box && <div className="mt-3 ml-[28px] grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-[660px]">
                                       <div>
                                         <NumberInput label={T.boxH} unit="mm" value={x.box_h ?? 0} onValue={v => set(x.id, { box_h: v ?? 0 })} />
                                         <p className="text-xs leading-5 text-[#6b6b6b] mt-1.5">{T.boxHHint}</p>
@@ -2251,7 +2251,7 @@ function Step({ n, title, hint, preview, children }: { n: number; title: string;
 /** one small piece of what a step holds, shown on the closed card */
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e4e4e7] bg-white text-[12.5px] font-medium text-[#52525b] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#e4e4e7] bg-white text-[12.5px] font-medium text-[#52525b] whitespace-nowrap max-w-full overflow-hidden text-ellipsis">
       {children}
     </span>
   )

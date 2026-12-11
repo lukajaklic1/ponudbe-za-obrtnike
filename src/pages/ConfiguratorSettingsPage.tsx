@@ -283,7 +283,7 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
             {THEME_FONTS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
           </select>
         </div>
-        <div className="grid sm:grid-cols-3 gap-3 mt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
           {([['bg', 'Ozadje strani'], ['button', 'Gumbi in izbrane možnosti'], ['ink', 'Naslovi in glavno besedilo'], ['muted', 'Sivo besedilo'], ['border', 'Obrobe']] as const).map(([k, label]) => (
             <div key={k} className="flex flex-col gap-1">
               <span className="text-sm font-medium text-gray-900">{label}</span>

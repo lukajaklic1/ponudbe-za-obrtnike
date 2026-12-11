@@ -306,7 +306,7 @@ function AccountStep({ T, company, profile, saveRef }: { T: TT; company: Company
   }
   const miss = (v: string) => tried && !v.trim() ? ' ' : undefined
   return <Card>
-    <div className="grid sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div className="sm:col-span-2"><Input id="ob-company" label={T.companyName} requiredMark autoFocus placeholder="Okna Novak d.o.o." value={f.company} error={miss(f.company)} onChange={e => setF({ ...f, company: e.target.value })} /></div>
       <Input id="ob-first" label={T.firstName} requiredMark placeholder="Janez" value={f.first} error={miss(f.first)} onChange={e => setF({ ...f, first: e.target.value })} />
       <Input id="ob-last" label={T.lastName} requiredMark placeholder="Novak" value={f.last} error={miss(f.last)} onChange={e => setF({ ...f, last: e.target.value })} />
@@ -383,7 +383,7 @@ function CompanyStep({ part, T, company, email, saveRef, onSaved }: { part: 'leg
   }
   return <div className="space-y-8">
     {legal && <Card>
-      <div className="grid sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
           <label className={LABEL}>{T.legalForm}<span style={{ color: '#b42318' }} aria-hidden> *</span></label>
           <Select className="h-[37.6px]" value={f.legal_form ?? ''} placeholder={T.select} onChange={v => setF(x => ({ ...x, legal_form: (v || null) as Company['legal_form'] }))}
@@ -404,7 +404,7 @@ function CompanyStep({ part, T, company, email, saveRef, onSaved }: { part: 'leg
       </div>
     </Card>}
     {!legal && <Card>
-      <div className="grid sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2"><Input id="ob-street" label={T.street} requiredMark value={f.address_street} error={err('address_street')} onChange={set('address_street')} /></div>
         <Input id="ob-postal" label={T.postal} requiredMark value={f.address_postal_code} error={err('address_postal_code')} onChange={postal} />
         <Input id="ob-city" label={T.city} requiredMark value={f.address_city} error={err('address_city')} onChange={set('address_city')} />
@@ -470,7 +470,7 @@ function QuotesStep({ T, company, saveRef }: { T: TT; company: Company; saveRef:
   }
   return <div className="space-y-8">
     <Card icon={Receipt} title={T.quotesTitle}>
-      <div className="grid sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className={LABEL}>{T.currency}<span style={{ color: '#b42318' }} aria-hidden> *</span></label>
           <Select className="h-[37.6px]" value={f.currency} onChange={v => setF(x => ({ ...x, currency: v }))}
@@ -523,7 +523,7 @@ function BankStep({ part, T, company, saveRef }: { part: 'bank' | 'terms'; T: TT
   }
   return <div className="space-y-8">
     {bank && <Card>
-      <div className="grid sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2"><Input id="ob-iban" label={T.iban} requiredMark error={tried && !f.bank_iban.trim() ? ' ' : undefined} placeholder="SI56 0000 0000 0000 000" value={f.bank_iban} onChange={set('bank_iban')} /></div>
         <Input id="ob-bank" label={T.bank} value={f.bank_name} onChange={set('bank_name')} />
         <Input id="ob-bic" label={T.bic} value={f.bank_bic} onChange={set('bank_bic')} />
@@ -589,7 +589,7 @@ function DoneStep({ T, onApp, onSetup }: { T: TT; onApp: () => void; onSetup: ()
     <div className="w-12 h-12 rounded-full bg-[#dbfce7] text-[#267a47] flex items-center justify-center mx-auto"><Check className="w-6 h-6" strokeWidth={2.5} /></div>
     <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-gray-900 mt-6">{T.doneTitle}</h1>
     <p className="text-[15px] leading-6 text-[#3f3f46] mt-2 max-w-[520px] mx-auto">{T.doneHint}</p>
-    <div role="radiogroup" className="grid sm:grid-cols-2 gap-3 mt-10">
+    <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-10">
       {option('cfg', Settings2, T.setupCfg, T.setupCfgHint, T.recommended)}
       {option('home', House, T.toApp, T.toAppHint)}
     </div>

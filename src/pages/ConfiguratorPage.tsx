@@ -1292,7 +1292,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
 
               {renderStep('size', roofSel ? T.qtyTitle : spec?.kind === 'door' ? T.stepSizeDoor : spec?.kind === 'wall' ? T.stepSizeWall : T.stepSizeWindow, sizeSummary, <>
 <Sub>
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {!roofSel && <MmInput label={T.width} value={it.width} onChange={v => update({ width: v, ...(it.sashWidths && it.width && v ? { sashWidths: it.sashWidths.map(x => Math.round(x * v / it.width!)) } : {}) })} min={range.min_width} max={range.max_width} rangeLabel={T.range} />}
                   {!roofSel && <MmInput label={T.height} value={it.height} onChange={v => update({ height: v })} min={range.min_height} max={range.max_height} rangeLabel={T.range} />}
                   {!roofSel && <div className="sm:col-span-2 rounded-lg bg-[#f4f4f5] px-3.5 py-2.5 text-xs leading-5 text-[#5e5e5e]">{T.hSize}</div>}
@@ -1333,7 +1333,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                   })}
                 </div>
               </Sub>}
-              {spec && (spec.top !== 'none' || spec.bottom !== 'none') && <div className="grid sm:grid-cols-2 gap-3">
+              {spec && (spec.top !== 'none' || spec.bottom !== 'none') && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {spec && spec.top !== 'none' && <MmInput label={T.topHeight} value={Math.round((it.height ?? 0) * spec.topRatio)} onChange={v => v && it.height && setSpec({ ...spec, topRatio: clamp(v / it.height, 0.1, 0.5) })} min={Math.round((it.height ?? 0) * 0.1)} max={Math.round((it.height ?? 0) * 0.5)} rangeLabel={T.range} />}
                   {spec && spec.bottom !== 'none' && <MmInput label={T.bottomHeight} value={Math.round((it.height ?? 0) * spec.bottomRatio)} onChange={v => v && it.height && setSpec({ ...spec, bottomRatio: clamp(v / it.height, 0.1, 0.5) })} min={Math.round((it.height ?? 0) * 0.1)} max={Math.round((it.height ?? 0) * 0.5)} rangeLabel={T.range} />}
               </div>}
@@ -1386,7 +1386,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
 
               {renderStep('profile', `${T.cProfile} ${ofN}`, profileSummary, <>
 {!roofSel && <Sub>
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(() => {
                     // price of the same window in every profile; the cheapest is the base
                     const bases = Object.fromEntries(matSystems.map(s => [s.id, spec ? specBase(it, s.id) : basePrice(data.prices.find(x => x.system_id === s.id && x.type_id === type!.id), it.width ?? 0, it.height ?? 0)]))
@@ -1429,7 +1429,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                 // every colour shows its fixed surcharge against the base colour on that side, the chosen one too, so nothing moves
                 const base = { out: specPriceWith({ ...cur2, out: list[0].id }), in: specPriceWith({ ...cur2, in: list[0].id }) }
                 const row = (side: 'out' | 'in') => <div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
                     {list.map(c => {
                       const on = cur2[side] === c.id
                       const lookSpec = parseColor(c.look)
@@ -1654,7 +1654,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                   })}
                   {it.shading?.shade && <div>
                     <SubHead title={T.shadeColor} hint={T.shadeColorHint} />
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
                       {shadeColors.map(c => {
                         const on = shadeColorOf(shadeColors, it.shading?.color).id === c.id
                         return <button key={c.id} type="button" onClick={() => update({ shading: { ...(it.shading ?? {}), color: c.id } })}
@@ -1787,7 +1787,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                         const without = x.spec && !x.roof ? d.rows.filter(([k, v]) => picked.has(k) && v === T.none).map(([k]) => k) : []
                         return <>
                           <div className="mt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-start justify-between gap-2 sm:gap-4">
-                          <dl className="grid grid-cols-[minmax(96px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm flex-1 min-w-0">
+                          <dl className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] sm:grid-cols-[minmax(96px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm flex-1 min-w-0">
                             {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-[#5e5e5e]">{k}</dt><dd className="font-medium text-gray-900">{v}</dd></div>)}
                             {x.sashWidths && <div className="contents"><dt className="text-[#5e5e5e]">{T.sashWidths}</dt><dd className="font-medium text-gray-900">{x.sashWidths.map(w => `${w} mm`).join(' · ')}</dd></div>}
                           </dl>
@@ -1846,7 +1846,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                     className={cn('h-9 px-4 rounded-lg text-sm font-semibold transition-colors', contact.customer_type === k ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900')}>
                     {k === 'person' ? T.person : T.company}</button>)}
                 </div>
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {contact.customer_type === 'company' && <>
                     <Field label={T.companyName} value={contact.company_name} onChange={v => setContact({ ...contact, company_name: v })} autoComplete="organization" />
                     <Field label={T.vatNo} value={contact.vat_number} onChange={v => setContact({ ...contact, vat_number: v })} />
@@ -1895,7 +1895,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
 
           {/* Summary column */}
           <aside className={cn('min-w-0 lg:sticky space-y-3', framed ? 'lg:top-4' : 'lg:top-[100px]')}>
-            {stage === 'config' && <div className="bg-white border border-gray-200 rounded-xl p-5">
+            {stage === 'config' && <div className="hidden lg:block bg-white border border-gray-200 rounded-xl p-5">
               <div className="flex justify-center py-2 overflow-hidden">
                 {roofSel ? <RoofWindowDrawing size={internal ? 200 : 270} opening={roofModel?.opening} photo />
                   : spec ? <SpecDrawing spec={spec} width={it.width ?? 0} height={it.height ?? 0} size={internal ? 220 : 290} showDims={dimsOn(it)} frameColor={look.frame} extras={look.extras} plain={drawPlain} photo />
@@ -2040,7 +2040,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
       {/* phones: the price stays in sight while configuring (the summary is far down under the steps) */}
       {!internal && stage === 'config' && <>
         <div className="lg:hidden h-20" />
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 px-4 py-3 flex items-center gap-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <div className={cn('lg:hidden inset-x-0 z-30 bg-white border-t border-gray-200 px-4 py-3 flex items-center gap-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]', framed ? 'sticky bottom-0 -mt-20' : 'fixed bottom-0')}>
           <div className="flex-1 min-w-0">
             <div className="text-xs font-medium text-[#5e5e5e]">{T.gross}</div>
             <div className="text-lg font-bold text-gray-900 tabular-nums">{show ? money(totals.gross, cur) : showRange ? priceRange(totals.gross) : '—'}</div>

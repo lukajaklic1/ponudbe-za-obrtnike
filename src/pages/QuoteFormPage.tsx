@@ -1102,7 +1102,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
                         </div>
                       </div>
                     </div>
-                    <dl className="mt-2 grid grid-cols-[minmax(110px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+                    <dl className="mt-2 grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] sm:grid-cols-[minmax(110px,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                       {(() => {
                         // what has a line of its own below (sill, shading, insect screen, its colour) is not repeated here, as on the configurator
                         const subs = subsOf(l).map(x => subCfg(x)!)

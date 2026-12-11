@@ -394,7 +394,7 @@ export default function LandingPage() {
                 return (
                   <div key={x.q} style={{ borderBottom: `1px solid ${HAIR}` }}>
                     <button type="button" onClick={() => setOpenFaq(open ? null : i)} aria-expanded={open}
-                      className="w-full flex items-center justify-between gap-6 py-6 text-left">
+                      className="w-full flex items-center justify-between gap-4 sm:gap-6 py-6 text-left">
                       <span className="text-[19px] sm:text-[20px] leading-7 tracking-[-0.01em]" style={{ color: INK }}>{x.q}</span>
                       <Plus className="w-5 h-5 shrink-0 transition-transform duration-300" strokeWidth={1.6} style={{ color: INK, transform: open ? 'rotate(45deg)' : 'none' }} />
                     </button>

@@ -236,7 +236,7 @@ export default function PricingPage() {
               <table className="w-full min-w-[560px] sm:min-w-[640px] text-left">
                 <thead>
                   <tr>
-                    <th className="py-6 pr-4 w-[150px] sm:w-[40%] text-[15px] sm:text-[16px] font-medium" style={{ borderBottom: `1px solid ${HAIR}` }}>{sl ? 'Funkcionalnosti' : 'Features'}</th>
+                    <th className="sticky left-0 z-10 bg-white py-6 pr-4 w-[150px] sm:w-[40%] text-[15px] sm:text-[16px] font-medium" style={{ borderBottom: `1px solid ${HAIR}` }}>{sl ? 'Funkcionalnosti' : 'Features'}</th>
                     {plans.map((p, i) => (
                       <th key={p.name} className="py-6 px-4 text-center align-bottom" style={{ borderBottom: `1px solid ${HAIR}` }}>
                         <span className="block text-[20px] font-medium tracking-[-0.01em]">{p.name}</span>
@@ -254,7 +254,7 @@ export default function PricingPage() {
                       </tr>
                       {rows.map(([label, v]) => (
                         <tr key={label} style={{ borderTop: `1px solid ${HAIR}` }}>
-                          <td className="py-4 pr-4 text-[15px] sm:text-[17px]" style={{ fontWeight: 450 }}>{label}</td>
+                          <td className="sticky left-0 z-10 bg-white py-4 pr-4 text-[15px] sm:text-[17px]" style={{ fontWeight: 450 }}>{label}</td>
                           {[0, 1, 2].map(n => (
                             <td key={n} className="py-4 px-4 text-center text-[16px]" style={n === 1 ? { backgroundColor: 'rgba(238,244,253,0.7)' } : undefined}>
                               {Array.isArray(v)
@@ -316,7 +316,7 @@ export default function PricingPage() {
                 return (
                   <div key={x.q} style={{ borderBottom: `1px solid ${HAIR}` }}>
                     <button type="button" onClick={() => setOpenFaq(open ? null : i)} aria-expanded={open}
-                      className="w-full flex items-center justify-between gap-6 py-6 text-left">
+                      className="w-full flex items-center justify-between gap-4 sm:gap-6 py-6 text-left">
                       <span className="text-[19px] sm:text-[20px] leading-7 tracking-[-0.01em]">{x.q}</span>
                       <Plus className="w-5 h-5 shrink-0 transition-transform duration-300" strokeWidth={1.6} style={{ transform: open ? 'rotate(45deg)' : 'none' }} />
                     </button>

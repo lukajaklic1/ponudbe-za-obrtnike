@@ -318,7 +318,7 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
             {THEME_FONTS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
           </select>
         </div>
-        <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
           {T.colours.map(([k, label]) => <div key={k}>
             <div className="text-sm font-semibold text-gray-900 mb-2">{label}</div>
             <div className="flex items-center gap-2">
@@ -381,7 +381,7 @@ function PriceDone({ T, onPublish, onApp }: { T: TT; onPublish: () => void; onAp
     <div className="w-12 h-12 rounded-full bg-[#dbfce7] text-[#267a47] flex items-center justify-center mx-auto"><Check className="w-6 h-6" strokeWidth={2.5} /></div>
     <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-gray-900 mt-6">{T.priceDoneTitle}</h1>
     <p className="text-[15px] leading-6 text-[#3f3f46] mt-2 max-w-[520px] mx-auto">{T.priceDoneHint}</p>
-    <div role="radiogroup" className="grid sm:grid-cols-2 gap-3 mt-10">
+    <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-10">
       {option('publish', Globe, T.choicePublish, T.choicePublishHint)}
       {option('home', House, T.choiceHome, T.choiceHomeHint)}
     </div>
