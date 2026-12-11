@@ -34,7 +34,8 @@ const TXT = {
     open: 'Odpri', slugInvalid: 'Naslov: 3–40 znakov, male črke, številke in vezaji',
     slugTaken: 'Ta naslov je že zaseden',
     slugTakenTitle: 'To ime povezave je že v uporabi',
-    slugTakenText: 'Povezavo »§« uporablja drug ponudnik, zato je ni mogoče shraniti. Vpišite drugo ime — pomaga, če dodate kraj ali dejavnost, na primer »§-ljubljana« ali »§-okna« — in shranite znova.',
+    slugTakenText: 'Povezava § je že zasedena, zato je ni bilo mogoče shraniti. Vsak ponudnik ima svojo povezavo, zato izberite drugo ime — dodajte kraj, dejavnost ali številko. Predlogi:',
+    slugTakenPick: 'Kliknite predlog ali vpišite svoje ime.',
     slugChangeHint: 'Ko naslov spremenite in shranite, stara povezava preneha delovati.§Konfigurator je dostopen na novi povezavi.',
     status: 'Stanje konfiguratorja', published: 'Objavljen', notPublished: 'Ni objavljen',
     publishedHint: 'Stranke lahko dostopajo do konfiguratorja prek spodnje povezave, kjer lahko oddajo povpraševanje ali pridobijo ponudbo.',
@@ -63,7 +64,8 @@ const TXT = {
     open: 'Open', slugInvalid: 'Address: 3–40 chars, lowercase letters, digits and dashes',
     slugTaken: 'This address is already taken',
     slugTakenTitle: 'That link name is already in use',
-    slugTakenText: 'The link “§” belongs to another supplier, so it cannot be saved. Pick another name — adding your town or trade helps, for example “§-ljubljana” or “§-windows” — and save again.',
+    slugTakenText: 'The link § is taken, so it could not be saved. Every supplier has their own link, so pick another name — add your town, your trade or a number. Suggestions:',
+    slugTakenPick: 'Click a suggestion or type your own name.',
     slugChangeHint: 'Once you change the address and save, the old link stops working.§The configurator is available at the new link.',
     status: 'Configurator status', published: 'Published', notPublished: 'Not published',
     publishedHint: 'Customers can use the link below to open the configurator, send an enquiry or get a quote.',
@@ -92,6 +94,12 @@ export default function ConfiguratorSettingsPage() {
   </div>
 }
 
+/** names to offer when the one they chose is taken: their town, their trade, and a number */
+function slugIdeas(base: string, city?: string | null): string[] {
+  const town = slugify(city ?? '')
+  const out = [town && `${base}-${town}`, `${base}-okna`, `${base}-1`].filter(Boolean) as string[]
+  return [...new Set(out)].filter(s => s.length <= 40).slice(0, 3)
+}
 function slugify(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
 }
@@ -219,7 +227,14 @@ function ConfiguratorSettings({ T, canEdit, company, onSaved }: { T: TT; canEdit
           <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[#b42318]" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[#b42318]">{T.slugTakenTitle}</p>
-            <p className="text-sm leading-5 text-[#912018] mt-0.5">{T.slugTakenText.split('§').reduce((acc: string, part: string, i: number) => i === 0 ? part : acc + taken + part, '')}</p>
+            <p className="text-sm leading-5 text-[#912018] mt-0.5">
+              {T.slugTakenText.split('§').map((part: string, i: number) => i === 0 ? part : <span key={i}><span className="font-semibold break-all">{window.location.host}/k/{taken}</span>{part}</span>)}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {slugIdeas(taken, company.address_city).map(s => <button key={s} type="button" onClick={() => { setForm(f => ({ ...f, slug: s })); setTaken(null) }}
+                className="h-8 px-2.5 rounded-lg border border-[#e7bdb8] bg-white text-[13px] font-medium text-[#912018] hover:bg-[#fdeceb] transition-colors break-all">/k/{s}</button>)}
+            </div>
+            <p className="text-xs text-[#a1554c] mt-2">{T.slugTakenPick}</p>
           </div>
         </div>}
         {slugOk && savedSlug && form.slug !== savedSlug && <p className="basis-full text-xs font-medium text-[#6b6b6b]">{T.slugChangeHint.split("§").map((s: string) => <span key={s} className="block">{s}</span>)}</p>}

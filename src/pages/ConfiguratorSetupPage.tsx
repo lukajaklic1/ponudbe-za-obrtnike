@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink, Globe, House, Copy, Lock } from 'lucide-react'
+import { Check, ArrowRight, ArrowLeft, LogOut, ExternalLink, Globe, House, Copy, Lock, AlertTriangle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useCompany } from '../hooks/useCompany'
@@ -50,6 +50,9 @@ const TXT = {
     areaHint: 'Izberite regije, v katerih izvajate montažo. Če ne izberete nobene, velja vsa Slovenija. Stranka izven območja lahko pošlje povpraševanje brez montaže.',
     linkTitle: 'Povezava do konfiguratorja', publish: 'Konfigurator objavite takoj', publishHint: 'Stranke ga lahko odprejo na tej povezavi. Pozneje ga lahko skrijete.',
     slugInvalid: 'Povezava: 3–40 znakov, male črke, številke in vezaji', slugTaken: 'Ta povezava je že zasedena, izberite drugo.',
+    slugTakenTitle: 'To povezavo že uporablja nekdo drug',
+    slugTakenText: 'Povezava § je že zasedena, zato konfiguratorja ni bilo mogoče objaviti. Vsak ponudnik ima svojo povezavo, zato izberite drugo ime — dodajte kraj, dejavnost ali številko. Predlogi:',
+    slugTakenPick: 'Kliknite predlog ali vpišite svoje ime.',
     finishPrices: 'Zaključite cenik', backToApp: 'Nazaj v aplikacijo', publishCta: 'Objavite konfigurator',
     priceDoneTitle: 'Vaš konfigurator je pripravljen',
     priceDoneHint: 'Fenestio lahko na podlagi vnesenih podatkov samodejno izračuna cene vaših izdelkov. Konfigurator lahko objavite za svoje stranke ali začnete samostojno pripravljati ponudbe.',
@@ -100,6 +103,9 @@ const TXT = {
     areaHint: 'Choose the regions where you install. If none is chosen, all of Slovenia applies. A customer outside the area can still send an enquiry without installation.',
     linkTitle: 'Configurator link', publish: 'Publish the configurator now', publishHint: 'Customers can open it at this link. You can hide it later.',
     slugInvalid: 'Link: 3–40 chars, lowercase letters, digits and dashes', slugTaken: 'This link is taken, choose another one.',
+    slugTakenTitle: 'Someone else already uses this link',
+    slugTakenText: 'The link § is taken, so the configurator could not be published. Every supplier has their own link, so pick another name — add your town, your trade or a number. Suggestions:',
+    slugTakenPick: 'Click a suggestion or type your own name.',
     finishPrices: 'Finish the price list', backToApp: 'Back to the app', publishCta: 'Publish the configurator',
     priceDoneTitle: 'Your configurator is ready',
     priceDoneHint: 'From the data you entered Fenestio can price your products automatically. You can publish the configurator for your customers or start making quotes yourself.',
@@ -129,6 +135,12 @@ const PRICE_STEPS: number[][] = [[1], [2], [3], [10], [5], [4], [6], [7], [8], [
 const PRICE_N = PRICE_STEPS.length
 const CHOICE = PRICE_N, PUBLISH = PRICE_N + 1, DONE = PRICE_N + 2
 
+/** names to offer when the one they chose is taken: their town, their trade, and a number */
+function slugIdeas(base: string, city?: string | null): string[] {
+  const town = slugify(city ?? '')
+  const out = [town && `${base}-${town}`, `${base}-okna`, `${base}-1`].filter(Boolean) as string[]
+  return [...new Set(out)].filter(s => s.length <= 40).slice(0, 3)
+}
 function slugify(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
 }
@@ -267,6 +279,8 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
   // the look and the second language belong to the higher plans; the wizard says so and moves on
   const brand = can(company.plan, 'branding')
   const [slug, setSlug] = useState(company.configurator_slug ?? slugify(company.name))
+  // the link name another supplier already holds; stays under the field until a different one is typed
+  const [taken, setTaken] = useState<string | null>(null)
   const [cfgLang, setCfgLang] = useState<'sl' | 'en'>(c.configurator_theme?.lang === 'en' ? 'en' : 'sl')
   const [langSwitch, setLangSwitch] = useState(c.configurator_theme?.lang_switch !== 'off')
   // look: font and colours (only what differs from the default is stored), logo size
@@ -287,7 +301,11 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
       configurator_accent: look.button ?? THEME_DEFAULTS.button,
       configurator_theme: Object.keys(theme).length ? theme : null, configurator_enabled: true, updated_at: new Date().toISOString(),
     } as never).eq('id', company.id)
-    if (error) { toast.error(error.code === '23505' ? T.slugTaken : error.message); return false }
+    if (error) {
+      if (error.code === '23505') { setTaken(slug); toast.error(T.slugTaken) } else toast.error(error.message)
+      return false
+    }
+    setTaken(null)
     return true
   }
   return <div className="space-y-8">
@@ -355,9 +373,23 @@ function PublishStep({ T, company, saveRef }: { T: TT; company: Company; saveRef
     <Card title={T.linkTitle}>
       <div className={cn('flex items-center rounded-lg border bg-white text-sm overflow-hidden', slugOk ? 'border-gray-300' : 'border-red-400')}>
         <span className="pl-3 text-[#6b6b6b] shrink-0 hidden sm:inline">{window.location.origin}/k/</span>
-        <input value={slug} onChange={e => setSlug(slugify(e.target.value))} aria-label={T.linkTitle} className="flex-1 min-w-0 bg-transparent px-3 sm:pl-0 py-2 text-gray-900 font-medium focus:outline-none" />
+        <input value={slug} onChange={e => { setTaken(null); setSlug(slugify(e.target.value)) }} aria-label={T.linkTitle} className="flex-1 min-w-0 bg-transparent px-3 sm:pl-0 py-2 text-gray-900 font-medium focus:outline-none" />
       </div>
       {!slugOk && <p className="text-xs font-medium text-red-600 mt-1">{T.slugInvalid}</p>}
+      {taken && <div className="mt-2.5 flex items-start gap-2.5 rounded-xl border border-[#f3c6c2] bg-[#fdf4f3] px-4 py-3">
+        <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[#b42318]" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[#b42318]">{T.slugTakenTitle}</p>
+          <p className="text-sm leading-5 text-[#912018] mt-0.5">
+            {T.slugTakenText.split('§').map((part: string, i: number) => i === 0 ? part : <span key={i}><span className="font-semibold break-all">{window.location.host}/k/{taken}</span>{part}</span>)}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {slugIdeas(taken, c.address_city).map(s => <button key={s} type="button" onClick={() => { setSlug(s); setTaken(null) }}
+              className="h-8 px-2.5 rounded-lg border border-[#e7bdb8] bg-white text-[13px] font-medium text-[#912018] hover:bg-[#fdeceb] transition-colors break-all">/k/{s}</button>)}
+          </div>
+          <p className="text-xs text-[#a1554c] mt-2">{T.slugTakenPick}</p>
+        </div>
+      </div>}
       <p className="text-sm text-[#52525b] mt-2">{T.publishHint}</p>
     </Card>
   </div>
