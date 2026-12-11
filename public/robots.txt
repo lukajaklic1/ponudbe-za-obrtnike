@@ -1,0 +1,21 @@
+# Fenestio
+User-agent: *
+Allow: /
+
+# the app itself and every customer's configurator are of no use in a search index
+Disallow: /home
+Disallow: /quotes
+Disallow: /customers
+Disallow: /configurator
+Disallow: /publish
+Disallow: /users
+Disallow: /settings
+Disallow: /dashboard
+Disallow: /onboarding
+Disallow: /setup
+Disallow: /super-admin
+Disallow: /accept-invite
+Disallow: /reset-password
+Disallow: /forgot-password
+
+Sitemap: https://www.fenestio.com/sitemap.xml
