@@ -54,6 +54,7 @@ const TXT = {
     slugTakenText: 'Spletni naslov § je že zaseden. Prosimo, da izberete drugo ime spletne strani za vaš konfigurator. Predlogi:',
     slugTakenPick: 'Kliknite predlog ali vpišite svoje ime.',
     finishPrices: 'Zaključite cenik', backToApp: 'Nazaj v aplikacijo', publishCta: 'Objavite konfigurator',
+    skipPublish: 'Nadaljujte brez objave', skipPublishHint: 'Konfigurator lahko objavite kadar koli pozneje na strani Objava.',
     priceDoneTitle: 'Vaš konfigurator je pripravljen',
     priceDoneHint: 'Fenestio lahko na podlagi vnesenih podatkov samodejno izračuna cene vaših izdelkov. Konfigurator lahko objavite za svoje stranke ali začnete samostojno pripravljati ponudbe.',
     choicePublish: 'Objavite konfigurator', choicePublishHint: 'Prilagodite nastavitve konfiguratorja in omogočite strankam samostojno konfiguracijo izdelkov ter pridobivanje ponudb.', choicePublishCta: 'Nadaljujte z objavo konfiguratorja',
@@ -107,6 +108,7 @@ const TXT = {
     slugTakenText: 'The web address § is already taken. Please choose another name for your configurator page. Suggestions:',
     slugTakenPick: 'Click a suggestion or type your own name.',
     finishPrices: 'Finish the price list', backToApp: 'Back to the app', publishCta: 'Publish the configurator',
+    skipPublish: 'Continue without publishing', skipPublishHint: 'You can publish the configurator later, any time, on the Objava page.',
     priceDoneTitle: 'Your configurator is ready',
     priceDoneHint: 'From the data you entered Fenestio can price your products automatically. You can publish the configurator for your customers or start making quotes yourself.',
     choicePublish: 'Publish the configurator', choicePublishHint: 'Adjust the configurator settings and let customers configure products and get quotes on their own.', choicePublishCta: 'Continue to publishing the configurator',
@@ -253,10 +255,14 @@ export default function ConfiguratorSetupPage() {
                 : <PublishStep key="publish" T={T} company={company} saveRef={saveRef} />}
             </div>
 
-            <div className="flex items-center justify-between gap-3 mt-10">
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-10">
               {step > 0 ? <Button variant="ghost" disabled={busy} onClick={() => go(step === PUBLISH ? CHOICE : step - 1)} className="h-10 px-3 -ml-3 gap-1.5"><ArrowLeft className="w-4 h-4" />{T.back}</Button> : <span />}
-              <Button loading={busy} onClick={next} className="h-10 px-6 gap-1.5">{step === PUBLISH ? T.publishCta : step === PRICE_N - 1 ? T.finishPrices : T.next}{step !== PUBLISH && <ArrowRight className="w-4 h-4" />}</Button>
+              <div className="flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:flex-col-reverse max-sm:items-stretch">
+                {step === PUBLISH && <Button variant="secondary" disabled={busy} onClick={() => navigate('/home')} className="h-10 px-4 max-sm:w-full">{T.skipPublish}</Button>}
+                <Button loading={busy} onClick={next} className={cn("h-10 px-6 gap-1.5", step === PUBLISH && "max-sm:w-full")}>{step === PUBLISH ? T.publishCta : step === PRICE_N - 1 ? T.finishPrices : T.next}{step !== PUBLISH && <ArrowRight className="w-4 h-4" />}</Button>
+              </div>
             </div>
+            {step === PUBLISH && <p className="text-xs leading-5 text-[#6b6b6b] mt-2.5 sm:text-right">{T.skipPublishHint}</p>}
           </div>}
       </main>
     </div>
