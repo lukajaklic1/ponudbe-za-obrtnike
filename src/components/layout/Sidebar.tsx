@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { QUOTES_CHANGED, NEW_ENQUIRY_STATUSES, markEnquiriesSeen } from '../../lib/newEnquiry'
 import {
@@ -20,8 +20,8 @@ import { GREY } from '../ui/QuoteStatusBadge'
 const LIVE_BLUE = { backgroundColor: '#e5eeff', color: '#215bcf' }
 import { leaveCompany } from '../../lib/adminView'
 import CompanyPicker from './CompanyPicker'
-import { useSubscription } from '../../lib/subscription'
-import { SidebarPlanCard } from '../subscription/PlanCards'
+import { useSubscription, viewOf, planName, days, toneInk, openPlanPicker } from '../../lib/subscription'
+
 
 /** the super admin's own pages, kept above the company's while they look into one */
 const SA_NAV = [
@@ -69,6 +69,17 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   const { signOut } = useAuth()
   const { company, profile, hasPerm, readOnly, adminView } = useCompany()
   const { sub } = useSubscription(adminView ? company?.id : null, !rail)
+  const plan = (() => {
+    if (!sub) return null
+    const v = viewOf(sub)
+    const left = sub.days_left ?? 0
+    if (v.tone === 'red') return { label: 'Poteklo', color: '#b42318', upgrade: true }
+    if (sub.request) return { label: `${v.trial ? 'Brezplačno' : planName(sub.plan)} · paket v obdelavi`, color: '#1d4fb8', upgrade: false }
+    if (v.trial) return left <= 7
+      ? { label: `Brezplačno · še ${left} ${days(left)}`, color: toneInk[v.tone], upgrade: true }
+      : { label: 'Brezplačno', color: '#6b6b6b', upgrade: true }
+    return { label: planName(sub.plan), color: '#6b6b6b', upgrade: sub.plan !== 'enterprise' }
+  })()
   const { lang, setLang, t } = useLanguage()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState<string[]>(readCollapsed)
@@ -278,15 +289,22 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
           </div>
         </div>
 
-        {sub && <SidebarPlanCard sub={sub} canChoose={!!profile?.is_admin && !readOnly} />}
-        <div className="flex items-center gap-3 px-3 py-2">
+        <div className="flex items-center gap-2.5 px-3 py-2">
           <Avatar tone="brand" name={profile ? `${profile.first_name} ${profile.last_name}` : '?'} size={28} />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-gray-900 truncate">
               {profile ? `${profile.first_name} ${profile.last_name}` : '-'}
             </p>
-            <p className="text-xs font-medium text-[#6b6b6b] truncate">{profile?.is_admin ? 'Skrbnik' : 'Uporabnik'}</p>
+            {plan
+              ? <Link to="/settings#narocnina" className="block text-xs font-medium truncate hover:underline" style={{ color: plan.color }}>{plan.label}</Link>
+              : <p className="text-xs font-medium text-[#6b6b6b] truncate">{profile?.is_admin ? 'Skrbnik' : 'Uporabnik'}</p>}
           </div>
+          {plan?.upgrade && profile?.is_admin && !readOnly && (
+            <button type="button" onClick={openPlanPicker}
+              className="shrink-0 h-7 px-3 rounded-full border border-gray-300 bg-white text-xs font-semibold text-gray-900 hover:bg-[#f6f6f6] transition-colors">
+              Nadgradite
+            </button>
+          )}
           <button onClick={handleSignOut} className="text-gray-500 hover:text-gray-900 transition-colors" title={t.nav.signOut}>
             <LogOut className="w-4 h-4" />
           </button>
