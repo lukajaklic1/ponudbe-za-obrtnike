@@ -294,6 +294,8 @@ function AccountStep({ T, company, profile, saveRef }: { T: TT; company: Company
       if (error) { toast.error(error.message); return false }
       // the row exists only now, so this is the first moment the accepted terms can be written to it
       await writeTermsConsent()
+      // tells Fenestio a company has signed up; never holds up the sign-up if it fails
+      if (import.meta.env.VITE_SUPABASE_URL) supabase.functions.invoke('notify-registration', { body: {} }).catch(() => {})
       return true
     }
     const [a, b] = await Promise.all([

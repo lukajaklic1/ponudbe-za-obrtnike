@@ -6,6 +6,8 @@ import { toast } from '../components/ui/Toast'
 import { enterCompany } from '../lib/adminView'
 import Button from '../components/ui/Button'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
+import DangerDelete from '../components/ui/DangerDelete'
+import { purgeCompanyFiles } from '../lib/purgeFiles'
 import { PLANS, PLAN_STATUS, PlanBadge, companyWarning, WARNING_STYLE, quotaOf, usersQuotaOf, usedThisMonth, usedPrevMonth } from '../lib/plans'
 import type { AuditRow, Invoice } from '../lib/superAdmin'
 import { AUDIT_ACTIONS, INVOICE_STATUS, invoiceState, money, day, dayTime } from '../lib/superAdmin'
@@ -349,6 +351,27 @@ export default function SuperAdminCompanyPage() {
             </table></div>
           </Card>
         </div>
+
+        {company.plan_status !== 'deleted' && <div className="mt-8 rounded-xl border border-gray-200 bg-white p-5">
+          <DangerDelete
+            companyName={company.name}
+            phrase="Izbriši račun"
+            title="Izbris podjetja"
+            intro="Trajno izbrišite podjetje, njegove uporabnike in vse podatke. Izdani računi Fenestia ostanejo."
+            warnTitle="Izbrišejo se vse ponudbe, stranke, ceniki, priloge in uporabniški računi"
+            warnText="Uporabite na zahtevo stranke. Podjetje ostane v seznamu kot izbrisano."
+            button="Izbriši podjetje"
+            confirmButton="Razumem, izbriši podjetje"
+            onDelete={async () => {
+              await purgeCompanyFiles(company.id)
+              const { error } = await supabase.rpc('admin_delete_company', { p_company: company.id, p_company_name: company.name, p_confirm: 'Izbriši račun' })
+              if (error) return (error as { message?: string }).message || 'Podjetja ni bilo mogoče izbrisati.'
+              toast.success(`Podjetje ${company.name} je izbrisano.`)
+              window.location.href = '/super-admin/companies'
+              return null
+            }}
+          />
+        </div>}
       </div>
 
       <ConfirmDialog

@@ -618,9 +618,29 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
   const canAddFiles = !readOnly
   const canDeleteFiles = !readOnly   // while editing (any status); the review page is view/download only
 
+  // only documents and pictures, small enough, and not without end: the storage refuses the rest too
+  const OK_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+  const MAX_FILE = 10 * 1024 * 1024
+  const MAX_PER_QUOTE = 20
   function addFiles(list: FileList | null) {
     if (!list) return
-    const files = Array.from(list)
+    const sl = lang !== 'en'
+    const files = Array.from(list).filter(file => {
+      const ext = file.name.toLowerCase().split('.').pop() ?? ''
+      if (!OK_TYPES.includes(file.type) || !['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+        toast.error(sl ? `${file.name}: dovoljeni so samo PDF, JPG, PNG in WebP.` : `${file.name}: only PDF, JPG, PNG and WebP are allowed.`); return false
+      }
+      if (file.size > MAX_FILE) {
+        toast.error(sl ? `${file.name}: datoteka je večja od 10 MB.` : `${file.name}: the file is larger than 10 MB.`); return false
+      }
+      return true
+    })
+    const room = MAX_PER_QUOTE - attachments.length - newFiles.length
+    if (files.length > room) {
+      toast.error(sl ? `Ponudba ima lahko največ ${MAX_PER_QUOTE} prilog.` : `A quote can have at most ${MAX_PER_QUOTE} attachments.`)
+      files.splice(Math.max(0, room))
+    }
+    if (!files.length) return
     if (id) uploadFiles(id, files)
     else setNewFiles(f => [...f, ...files])
   }
@@ -633,7 +653,13 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
     for (const file of files) {
       const path = `${company.id}/quotes/${quoteId}/${Date.now()}_${safeFileName(file.name)}`
       const { error } = await supabase.storage.from('quotations').upload(path, file)
-      if (error) { toast.error(`${file.name}: ${error.message}`); continue }
+      if (error) {
+        // over the company's storage, or a type the bucket refuses
+        const msg = /row-level security|policy/i.test(error.message)
+          ? (lang !== 'en' ? 'Prostor za priloge je poln (300 MB). Izbrišite starejše priloge.' : 'Attachment storage is full (300 MB). Delete older attachments.')
+          : error.message
+        toast.error(`${file.name}: ${msg}`); continue
+      }
       const { data, error: dbErr } = await supabase.from('quote_attachments').insert({
         company_id: company.id, quote_id: quoteId, quote_item_id: null, file_name: file.name,
         file_size: file.size, storage_path: path, thumb_path: null, kind: 'other', uploaded_by: uid,
@@ -1060,7 +1086,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
               <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-50/40 transition-colors w-full">
                 <UploadCloud className="w-4 h-4 text-gray-400 shrink-0" />
                 <span className="text-sm text-gray-500">{uploading ? o.uploading : o.attachHint}</span>
-                <input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple className="hidden" disabled={uploading}
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple className="hidden" disabled={uploading}
                   onChange={e => { addFiles(e.target.files); e.target.value = '' }} />
               </label>
             )}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Select from '../components/ui/Select'
-import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon, Languages, Trash2, Download } from 'lucide-react'
+import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon, Languages, Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cn } from '../lib/cn'
@@ -19,6 +19,8 @@ import { trimImage } from '../lib/trimImage'
 import TermsEditor from '../components/ui/TermsEditor'
 import { useSubscription } from '../lib/subscription'
 import { SubscriptionCard } from '../components/subscription/PlanCards'
+import DangerDelete from '../components/ui/DangerDelete'
+import { purgeCompanyFiles } from '../lib/purgeFiles'
 import NoAccess from '../components/ui/NoAccess'
 
 const LBL = {
@@ -48,7 +50,7 @@ const LABEL = 'block text-xs font-medium text-[#52525b] mb-1'
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HRK']
 
 export default function SettingsPage() {
-  const { company, loading, refetch, isAdmin, readOnly } = useCompany()
+  const { company, loading, refetch, isAdmin, readOnly, profile } = useCompany()
   const { t, lang } = useLanguage()
   const s = t.qp
   const o = t.od
@@ -352,7 +354,7 @@ export default function SettingsPage() {
 
       {/* outside the fieldset: this one is not a setting, and read-only access must not reach it */}
       {isAdmin && !readOnly && <ExportData sl={lang !== 'en'} />}
-      {isAdmin && !readOnly && <DeleteAccount sl={lang !== 'en'} />}
+      {profile?.is_owner && !readOnly && company && <DeleteAccount company={company} />}
       </div>
     </div>
     </div>
@@ -377,77 +379,30 @@ function SaveRow({ loading, onClick, label }: { loading: boolean; onClick: () =>
 }
 
 /**
- * Deleting the account: the words have to be typed out, and then asked once more, because nothing of
- * it can be brought back. The database does the deleting; this only asks.
+ * Deleting the account: only the owner, and only after typing the company's name and the phrase.
+ * The files go first (the storage API), then the database removes the rest in one go.
  */
-function DeleteAccount({ sl }: { sl: boolean }) {
-  const PHRASE = 'delete my account'
-  const [open, setOpen] = useState(false)
-  const [typed, setTyped] = useState('')
-  const [sure, setSure] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const ready = typed.trim().toLowerCase() === PHRASE
-
-  async function remove() {
-    setBusy(true)
-    const { error } = await supabase.rpc('delete_my_company', { p_confirm: PHRASE })
-    if (error) {
-      setBusy(false)
-      toast(sl ? 'Računa ni bilo mogoče izbrisati' : 'The account could not be deleted', 'error')
-      return
-    }
-    await supabase.auth.signOut()
-    window.location.href = '/'
-  }
-
+function DeleteAccount({ company }: { company: Company }) {
   return (
-    <div className="bg-white rounded-xl border border-[#f1c9c9] overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-[#f6e0e0] bg-[#fdf6f6]">
-        <Trash2 className="w-[18px] h-[18px] text-[#b42318] shrink-0" strokeWidth={1.75} />
-        <h2 className="text-base font-semibold text-[#b42318]">{sl ? 'Izbris računa' : 'Delete account'}</h2>
-      </div>
-      <div className="p-5">
-        <p className="text-sm leading-6 text-[#5e5e5e] max-w-[70ch]">
-          {sl
-            ? 'Izbris odstrani vaše podjetje in vse njegove podatke: ponudbe, povpraševanja, stranke, cenike, priloge in uporabniške račune. Konfigurator preneha delovati, prijava ni več mogoča. Tega dejanja ni mogoče razveljaviti in podatkov ni mogoče obnoviti.'
-            : 'Deleting removes your company and all of its data: quotes, enquiries, customers, price lists, attachments and user accounts. The configurator stops working and nobody can sign in again. This cannot be undone and the data cannot be restored.'}
-        </p>
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-gray-900">
-            {sl ? <>Za nadaljevanje v polje natipkajte <span className="font-semibold">delete my account</span></> : <>To continue, type <span className="font-semibold">delete my account</span> in the field</>}
-          </label>
-          <input value={typed} onChange={e => setTyped(e.target.value)} placeholder="delete my account" autoComplete="off"
-            className="mt-2 h-10 w-full max-w-sm px-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#f1c9c9] focus:border-[#b42318]" />
-        </div>
-        <button type="button" disabled={!ready} onClick={() => { setSure(false); setOpen(true) }}
-          className="mt-4 h-10 px-4 rounded-lg bg-[#b42318] text-white text-sm font-semibold hover:bg-[#9a1d14] disabled:opacity-40 disabled:hover:bg-[#b42318] transition-colors">
-          {sl ? 'Izbriši račun in vse podatke' : 'Delete the account and all data'}
-        </button>
-      </div>
-
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">{sl ? 'Ste popolnoma prepričani?' : 'Are you absolutely sure?'}</h3>
-            <p className="mt-2 text-sm leading-6 text-[#5e5e5e]">
-              {sl
-                ? 'Tega dejanja ni mogoče razveljaviti, vaših podatkov pa ni mogoče obnoviti.'
-                : 'This action is not reversible, and your data cannot be restored.'}
-            </p>
-            <label className="mt-4 flex items-start gap-2.5 text-sm text-gray-900">
-              <input type="checkbox" checked={sure} onChange={e => setSure(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300" />
-              <span>{sl ? 'Razumem, da bodo podjetje in vsi podatki trajno izbrisani.' : 'I understand that the company and all of its data will be permanently deleted.'}</span>
-            </label>
-            <div className="mt-6 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>{sl ? 'Prekliči' : 'Cancel'}</Button>
-              <button type="button" disabled={!sure || busy} onClick={remove}
-                className="h-10 px-4 rounded-lg bg-[#b42318] text-white text-sm font-semibold hover:bg-[#9a1d14] disabled:opacity-40 transition-colors">
-                {busy ? (sl ? 'Brišem …' : 'Deleting …') : (sl ? 'Da, izbriši vse' : 'Yes, delete everything')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+    <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <DangerDelete
+        companyName={company.name}
+        phrase="Izbriši moj račun"
+        title="Izbris računa"
+        intro="Trajno izbrišite svoj račun, podjetje in vse njegove podatke."
+        warnTitle="Z izbrisom računa se izbrišejo tudi vse ponudbe, stranke, ceniki in priloge"
+        warnText="Če želite podatke obdržati, jih pred izbrisom prenesite z gumbom za izvoz zgoraj."
+        button="Izbriši račun"
+        confirmButton="Razumem, izbriši moj račun"
+        onDelete={async () => {
+          await purgeCompanyFiles(company.id)
+          const { error } = await supabase.rpc('delete_my_company', { p_company_name: company.name, p_confirm: 'Izbriši moj račun' })
+          if (error) return (error as { hint?: string }).hint || 'Računa ni bilo mogoče izbrisati. Poskusite znova.'
+          await supabase.auth.signOut()
+          window.location.href = '/'
+          return null
+        }}
+      />
     </div>
   )
 }
