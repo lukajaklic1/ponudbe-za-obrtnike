@@ -1,3 +1,4 @@
+import NoAccess from '../components/ui/NoAccess'
 import { useEffect, useState } from 'react'
 import { PageHeader } from '../components/ui/PageHeader'
 import { LayoutDashboard, Search, X, Send, Trophy, XCircle, Percent, ChevronDown } from 'lucide-react'
@@ -116,7 +117,7 @@ interface CustomerStat {
 }
 
 export default function DashboardPage() {
-  const { company } = useCompany()
+  const { company, hasPerm, loading: permLoading } = useCompany()
   const { t, lang } = useLanguage()
   const cur = company?.currency ?? 'EUR'
   const money = (n: number) => (n ?? 0).toLocaleString('de-DE', { style: 'currency', currency: cur, maximumFractionDigits: 0 })
@@ -355,6 +356,7 @@ export default function DashboardPage() {
     <div className="h-[300px] flex items-center justify-center text-sm font-medium text-gray-400">{sl ? 'Ni podatkov' : 'No data'}</div>
   )
 
+  if (!permLoading && !hasPerm('dashboard', 'view')) return <NoAccess />
   if (loading || !stats) return (
     <div className="flex items-center justify-center h-64">
       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" />

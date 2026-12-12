@@ -12,6 +12,8 @@ export default function AcceptInvitePage() {
   const { session, loading } = useAuth()
   const { t, lang, setLang } = useLanguage()
   const a = t.acceptInvite
+  // the company the invitation came from, carried in the invited account's metadata
+  const inviteCompany = (session?.user.user_metadata as { company_name?: string } | undefined)?.company_name || ''
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
@@ -63,7 +65,9 @@ export default function AcceptInvitePage() {
             <>
               <h1 className="text-2xl font-semibold text-gray-900 text-center mb-2">{a.title}</h1>
               <p className="text-[15px] leading-6 text-[#3f3f46] text-center mb-8">
-                {lang === 'sl' ? 'Povabljeni ste bili v Fenestio. Nastavite geslo za vaš račun.' : "You've been invited to Fenestio. Set a password for your account."}
+                {inviteCompany
+                  ? (lang === 'sl' ? <>Pridružujete se podjetju <b className="text-gray-900">{inviteCompany}</b> v aplikaciji Fenestio. Nastavite geslo, s katerim se boste prijavljali.</> : <>You are joining <b className="text-gray-900">{inviteCompany}</b> on Fenestio. Set the password you will sign in with.</>)
+                  : (lang === 'sl' ? 'Povabljeni ste v Fenestio. Nastavite geslo, s katerim se boste prijavljali.' : 'You have been invited to Fenestio. Set the password you will sign in with.')}
               </p>
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">

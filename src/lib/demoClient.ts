@@ -409,6 +409,13 @@ function rpc(fn: string, a: Record<string, any> = {}): { data: any; error: any }
       return { data, error: null }
     }
     case 'set_user_active': { const u = db.users.find(x => x.id === a.p_user_id); if (u) u.is_active = a.p_active; persist(); return { data: null, error: null } }
+    case 'set_user_permissions': {
+      for (const [module, lvl] of Object.entries(a.p_perms ?? {})) {
+        db.user_permissions = (db.user_permissions ?? []).filter(p => !(p.user_id === a.p_user_id && p.module === module))
+        db.user_permissions.push({ id: crypto.randomUUID(), user_id: a.p_user_id, module, can_view: lvl !== 'none', can_create: lvl === 'edit', can_approve: false, can_pay: false })
+      }
+      persist(); return { data: null, error: null }
+    }
     case 'set_user_admin': { const u = db.users.find(x => x.id === a.p_user_id); if (u) u.is_admin = a.p_is_admin; persist(); return { data: null, error: null } }
     // public configurator in demo mode: same shape as the SQL function (margin folded into prices)
     case 'get_configurator':

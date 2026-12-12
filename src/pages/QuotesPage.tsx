@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Plus, FileText, Search, Check, ChevronDown, MoreVertical, List, Columns3, Lock } from 'lucide-react'
 import QuotesKanban from '../components/QuotesKanban'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
@@ -23,6 +23,7 @@ import { format } from 'date-fns'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
 import { quotaOf, usedThisMonth, lockedQuotes, isLive } from '../lib/plans'
 import { openPlanPicker } from '../lib/subscription'
+import NoAccess from '../components/ui/NoAccess'
 
 interface CompanyUser { id: string; first_name: string; last_name: string; is_active?: boolean }
 
@@ -232,7 +233,7 @@ export default function QuotesPage() {
     toast.success(t.common.saved)
   }
 
-  if (!permLoading && !hasPerm('quotes', 'view')) return <Navigate to="/home" replace />
+  if (!permLoading && !hasPerm('quotes', 'view')) return <NoAccess />
 
   const board = shownView === 'kanban'
   return (

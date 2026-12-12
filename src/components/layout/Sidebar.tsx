@@ -33,7 +33,7 @@ const SA_NAV = [
 ]
 
 type NavKey = 'home' | 'dashboard' | 'windows' | 'configurator' | 'quotes' | 'customers'
-type PermModule = 'quotes' | 'customers' | 'price_list'
+type PermModule = 'quotes' | 'customers' | 'price_list' | 'publish' | 'dashboard'
 interface NavItem { to: string; icon: typeof LayoutDashboard; key: NavKey; mod?: PermModule }
 
 // Top-level items, then named sections (Attio-style small labels, collapsible)
@@ -42,14 +42,14 @@ const TOP: NavItem[] = [
 ]
 // Poročila come after the work the user does every day
 const AFTER: NavItem[] = [
-  { to: '/dashboard', icon: ChartColumn, key: 'dashboard' },
+  { to: '/dashboard', icon: ChartColumn, key: 'dashboard', mod: 'dashboard' },
 ]
 const SECTIONS: { id: 'sales'; items: NavItem[] }[] = [
   { id: 'sales', items: [
     { to: '/quotes',     icon: FileText, key: 'quotes',    mod: 'quotes' },
     { to: '/customers',  icon: Users,    key: 'customers', mod: 'customers' },
     { to: '/configurator', icon: Grid2x2,      key: 'windows',  mod: 'price_list' },
-    { to: '/publish',  icon: Globe,          key: 'configurator', mod: 'price_list' },
+    { to: '/publish',  icon: Globe,          key: 'configurator', mod: 'publish' },
   ] },
 ]
 

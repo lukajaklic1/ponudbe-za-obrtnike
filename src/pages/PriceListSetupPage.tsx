@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Select from '../components/ui/Select'
-import { Navigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { Calculator, Plus, Trash2, Check, Upload, ChevronDown, Pipette, ImagePlus, AlertTriangle, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -34,6 +33,7 @@ import {
   type WindowSystem, type WindowType, type WindowOption, type WindowTemplate, type WindowMaterial,
   type OptionGroup, type OptionPricing,
 } from '../lib/windows'
+import NoAccess from '../components/ui/NoAccess'
 
 // Guided price list: one page, top to bottom. Shapes → materials (price per m²) → colours,
 // glass, handles, sills & shading → services. Saving builds window_prices for every
@@ -871,7 +871,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
     }
   }
 
-  if (!permLoading && !hasPerm('price_list', 'view')) return <Navigate to="/home" replace />
+  if (!permLoading && !hasPerm('price_list', 'view')) return <NoAccess />
   const offer = pricing.offer
 
   // live preview (like Fenestro): one example window, base price + every default choice as its own line

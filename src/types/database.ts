@@ -88,6 +88,8 @@ export interface User {
   email: string
   phone: string | null
   is_admin: boolean
+  /** the person who made the company: always an admin, nobody can change or switch them off */
+  is_owner?: boolean
   /** Fenestio staff: sees the super admin panel and may look into any company */
   is_super_admin?: boolean
   is_active: boolean
@@ -100,7 +102,7 @@ export interface User {
   updated_at: string
 }
 
-export type PermModule = 'quotes' | 'customers' | 'price_list'
+export type PermModule = 'quotes' | 'customers' | 'price_list' | 'publish' | 'dashboard'
 
 export interface UserPermission {
   id: string

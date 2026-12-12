@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { trimImage } from '../lib/trimImage'
 import { THEME_FONTS, THEME_DEFAULTS } from '../lib/configuratorTheme'
-import { Navigate } from 'react-router-dom'
 import { Globe, ExternalLink, Copy, Upload, Image as ImageIcon, Lock, AlertTriangle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
@@ -14,6 +13,7 @@ import { can, featurePlan, isLive } from '../lib/plans'
 import { cn } from '../lib/cn'
 import { SI_AREAS, DEFAULT_AREA, normalizeAreas, type InstallArea } from '../lib/siPosts'
 import { GREEN, GREY } from '../components/ui/QuoteStatusBadge'
+import NoAccess from '../components/ui/NoAccess'
 const TXT = {
   sl: {
     title: 'Objava', save: 'Shrani', saved: 'Shranjeno.',
@@ -85,10 +85,10 @@ export default function ConfiguratorSettingsPage() {
   const { lang } = useLanguage()
   const T = TXT[lang]
   if (loading) return null
-  if (!hasPerm('price_list', 'view')) return <Navigate to="/home" replace />
+  if (!hasPerm('publish', 'view')) return <NoAccess />
   return <div>
     <PageHeader title={T.title} icon={Globe} />
-    {company && <ConfiguratorSettings T={T} canEdit={hasPerm('price_list', 'create')} company={company} onSaved={refetch} />}
+    {company && <ConfiguratorSettings T={T} canEdit={hasPerm('publish', 'create')} company={company} onSaved={refetch} />}
   </div>
 }
 

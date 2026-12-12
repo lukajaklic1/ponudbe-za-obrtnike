@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
 import { Languages, Check, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
@@ -10,6 +9,7 @@ import { toast } from '../components/ui/Toast'
 import { pricingFrom, type PricingSettings } from '../lib/costing'
 import { can, featurePlan } from '../lib/plans'
 import type { WindowSystem, WindowType, WindowOption } from '../lib/windows'
+import NoAccess from '../components/ui/NoAccess'
 
 /**
  * Everything on a quote that the supplier typed in himself, with room for its English twin.
@@ -179,7 +179,7 @@ export default function TranslationsPage() {
   }
 
   if (permLoading || loading) return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>
-  if (!isAdmin) return <Navigate to="/home" replace />
+  if (!isAdmin) return <NoAccess />
 
   // English quotes are sold from Professional up: the page stays reachable and says so
   if (!can(company?.plan, 'languages')) return (

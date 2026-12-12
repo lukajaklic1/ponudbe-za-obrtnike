@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import Select from '../components/ui/Select'
-import { useNavigate, useParams, Navigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { ChevronLeft, ChevronDown, Plus, Trash2, Pencil, Download, Check, X, Search, Paperclip, FileText, UploadCloud, Send, Lock } from 'lucide-react'
 import OfferPdfPreview, { downloadOfferPdf, offerPdfName } from '../components/OfferPdfPreview'
@@ -39,6 +39,7 @@ import { quotaOf } from '../lib/plans'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
 import { INCOTERMS } from '../lib/incoterms'
 import { leadSourceOptions } from '../lib/leadSources'
+import NoAccess from '../components/ui/NoAccess'
 
 interface LineRow {
   key: string
@@ -855,7 +856,8 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
       </div>
     </div>
   )
-  if (!readOnly && company && !hasPerm('quotes', 'create')) return <Navigate to="/quotes" replace />
+  if (company && !hasPerm('quotes', 'view')) return <NoAccess />
+  if (!readOnly && company && !hasPerm('quotes', 'create')) return <NoAccess />
 
   const ro = readOnly
   const border = ro ? 'border-[#eeeff1]' : 'border-gray-200'

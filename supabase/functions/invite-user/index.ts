@@ -68,8 +68,18 @@ Deno.serve(async (req) => {
     // Send the Supabase invite email — append token to redirect URL so
     // AcceptInvitePage can pass it to accept_invitation(p_token)
     const redirectWithToken = `${origin}/accept-invite?token=${token}`
+    // the e-mail template greets them by name and says who asked them in, and to which company
+    const [{ data: comp }, { data: inviter }] = await Promise.all([
+      admin.from('companies').select('name').eq('id', callerProfile.company_id).single(),
+      admin.from('users').select('first_name, last_name').eq('id', caller.id).single(),
+    ])
     const { error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo: redirectWithToken,
+      data: {
+        first_name: text(first_name, 100) ?? '',
+        company_name: comp?.name ?? '',
+        inviter_name: [inviter?.first_name, inviter?.last_name].filter(Boolean).join(' '),
+      },
     })
     if (inviteErr) return json({ error: inviteErr.message }, 400)
 

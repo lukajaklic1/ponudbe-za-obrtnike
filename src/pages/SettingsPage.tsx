@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Select from '../components/ui/Select'
 import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon, Languages, Trash2, Download } from 'lucide-react'
-import { Navigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cn } from '../lib/cn'
 import { useCompany } from '../hooks/useCompany'
@@ -19,6 +19,7 @@ import { trimImage } from '../lib/trimImage'
 import TermsEditor from '../components/ui/TermsEditor'
 import { useSubscription } from '../lib/subscription'
 import { SubscriptionCard } from '../components/subscription/PlanCards'
+import NoAccess from '../components/ui/NoAccess'
 
 const LBL = {
   sl: {
@@ -149,7 +150,7 @@ export default function SettingsPage() {
   ] as [boolean, string][]).filter(([m]) => m).map(([, label]) => label) : []
 
   if (loading) return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900" /></div>
-  if (!isAdmin) return <Navigate to="/home" replace />
+  if (!isAdmin) return <NoAccess />
 
   const prefix = form.quote_prefix || 'P'
   const nextNum = (form.quote_counter ?? 0) + 1

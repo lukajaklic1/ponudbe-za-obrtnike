@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
 import { Plus, Users, Search, MoreVertical, Upload } from 'lucide-react'
 import CustomerImportModal from '../components/CustomerImportModal'
 import { SortIcon } from '../components/ui/SortIcon'
@@ -19,6 +18,7 @@ import Pagination, { usePageSize } from '../components/ui/Pagination'
 import { PageHeader } from '../components/ui/PageHeader'
 import { FilterSelect } from '../components/ui/FilterSelect'
 import type { Customer } from '../types/database'
+import NoAccess from '../components/ui/NoAccess'
 
 type CustomerType = Customer['customer_type']
 
@@ -166,7 +166,7 @@ export default function CustomersPage() {
 
   const field = (key: keyof Form) => ({ value: form[key] as string, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [key]: e.target.value })) })
 
-  if (!permLoading && !hasPerm('customers', 'view')) return <Navigate to="/home" replace />
+  if (!permLoading && !hasPerm('customers', 'view')) return <NoAccess />
 
   return (
     <div>

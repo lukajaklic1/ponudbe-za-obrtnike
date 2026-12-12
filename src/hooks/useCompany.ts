@@ -44,6 +44,21 @@ export function useCompany(): CompanyState {
     return () => window.removeEventListener(COMPANY_CHANGED, on)
   }, [])
 
+  // rights changed by an admin reach this window at once: no refresh, no new sign-in
+  const myId = session?.user.id
+  useEffect(() => {
+    if (!myId || typeof (supabase as { channel?: unknown }).channel !== 'function') return
+    const reload = () => setTick(t => t + 1)
+    const ch = supabase.channel(`rights-${myId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_permissions', filter: `user_id=eq.${myId}` }, reload)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'users', filter: `id=eq.${myId}` }, reload)
+      .subscribe()
+    // and when the tab comes back to the front, in case the connection slept
+    const onVisible = () => { if (document.visibilityState === 'visible') reload() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { supabase.removeChannel(ch); document.removeEventListener('visibilitychange', onVisible) }
+  }, [myId])
+
   useEffect(() => {
     if (!session) { setLoading(false); return }
 

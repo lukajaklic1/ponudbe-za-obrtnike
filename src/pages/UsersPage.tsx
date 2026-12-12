@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Plus, Users, Mail, X, UserCog, MoreVertical, Search } from 'lucide-react'
-import Checkbox from '../components/ui/Checkbox'
 import { SortIcon } from '../components/ui/SortIcon'
 import { FilterSelect } from '../components/ui/FilterSelect'
-import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useCompany } from '../hooks/useCompany'
 import { useLanguage } from '../hooks/useLanguage'
@@ -15,17 +13,15 @@ import Pagination, { usePageSize } from '../components/ui/Pagination'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Avatar } from '../components/ui/PersonBadge'
 import type { User as AppUser, UserPermission, UserInvitation } from '../types/database'
+import RightsEditor from '../components/users/RightsEditor'
+import { DEFAULT_LEVELS, levelsOf, invitePermissions, type Levels } from '../lib/permissions'
+import NoAccess from '../components/ui/NoAccess'
 
-const MODULES: UserPermission['module'][] = ['quotes', 'customers', 'price_list']
-
-// Small teams: no per-module matrix. Every member can work on quotes, customers and
-// the price list; only admins delete, invite people and change company settings.
-function fullAccess() {
-  return MODULES.map(module => ({ module, can_view: true, can_create: true, can_approve: true, can_pay: false }))
-}
+// Owner (the person who made the company): everything, untouchable. Admin: everything.
+// User: each section on its own, none / view / edit. The database checks the same rights.
 
 export default function UsersPage() {
-  const { company, isAdmin, readOnly, loading } = useCompany()
+  const { company, isAdmin, readOnly, loading, profile } = useCompany()
   const { t, lang } = useLanguage()
   const ph = lang === 'en' ? { first: 'John', last: 'Smith', email: 'john.smith@company.com' } : { first: 'Janez', last: 'Novak', email: 'janez.novak@podjetje.si' }
   const s = t.settings
@@ -45,6 +41,9 @@ export default function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inv, setInv] = useState({ first_name: '', last_name: '', email: '' })
   const [inviteAsAdmin, setInviteAsAdmin] = useState(false)
+  const [invLevels, setInvLevels] = useState<Levels>(DEFAULT_LEVELS)
+  const [perms, setPerms] = useState<UserPermission[]>([])
+  const [editLevels, setEditLevels] = useState<Levels>(DEFAULT_LEVELS)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [inviting, setInviting] = useState(false)
 
@@ -58,31 +57,34 @@ export default function UsersPage() {
   async function load() {
     if (!company) return
     // spinner only on first load (initial state) — reloads keep the current view on screen
-    const [{ data: usersData }, { data: invitesData }] = await Promise.all([
+    const [{ data: usersData }, { data: invitesData }, { data: permData }] = await Promise.all([
       supabase.from('users').select('*').eq('company_id', company.id).order('first_name'),
       supabase.from('user_invitations').select('*').eq('company_id', company.id).eq('status', 'pending').order('created_at', { ascending: false }),
+      supabase.from('user_permissions').select('*'),
     ])
+    setPerms((permData as UserPermission[]) ?? [])
     setUsers((usersData as AppUser[]) ?? [])
     setInvites((invitesData as UserInvitation[]) ?? [])
     setDataLoading(false)
   }
 
-  // Primary admin = company founder (oldest admin) — never editable
-  const primaryAdminId = users
+  // the owner: the person who made the company (the oldest admin, until the database marks one)
+  const primaryAdminId = users.find(u => u.is_owner)?.id ?? users
     .filter(u => u.is_admin)
     .sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id
+  const roleOf = (u: { id?: string; is_admin: boolean }) => (u.id && u.id === primaryAdminId ? 'Lastnik' : u.is_admin ? s.admin : s.member)
 
   // ── Invite ──
   function openInvite() {
     setInv({ first_name: '', last_name: '', email: '' })
-    setInviteAsAdmin(false); setSentTo(null); setInviteOpen(true)
+    setInviteAsAdmin(false); setInvLevels(DEFAULT_LEVELS); setSentTo(null); setInviteOpen(true)
   }
 
   async function sendInvite() {
     if (!company || !inv.email.trim() || !inv.first_name.trim() || !inv.last_name.trim()) return
     setInviting(true)
     const email = inv.email.trim()
-    const permissions = fullAccess()
+    const permissions = invitePermissions(invLevels)
     const { data, error } = await supabase.functions.invoke('invite-user', {
       body: {
         email,
@@ -116,6 +118,7 @@ export default function UsersPage() {
       first_name: u.first_name ?? '', last_name: u.last_name ?? '', phone: (u as { phone?: string | null }).phone ?? '',
       is_admin: u.is_admin,
     })
+    setEditLevels(levelsOf(perms.filter(p => p.user_id === u.id)))
     setEditUser(u)
   }
 
@@ -144,8 +147,7 @@ export default function UsersPage() {
     }
 
     if (!editForm.is_admin) {
-      const rows = fullAccess().map(p => ({ user_id: editUser.id, ...p }))
-      const { error: pErr } = await supabase.from('user_permissions').upsert(rows, { onConflict: 'user_id,module' })
+      const { error: pErr } = await supabase.rpc('set_user_permissions', { p_user_id: editUser.id, p_perms: editLevels })
       if (pErr) { setSavingPerms(false); toast.error(pErr.message); return }
     }
     setSavingPerms(false)
@@ -170,7 +172,7 @@ export default function UsersPage() {
   const paginated = allRows.slice((page - 1) * pageSize, page * pageSize)
 
   if (loading) return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
-  if (!loading && !isAdmin) return <Navigate to="/home" replace />
+  if (!loading && !isAdmin) return <NoAccess />
 
   return (
     <div>
@@ -221,7 +223,7 @@ export default function UsersPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2 mt-1.5 pl-[38px]">
                     <span className="text-xs font-medium text-[#6b6b6b] truncate">{who.email}</span>
-                    <span className="text-xs font-semibold whitespace-nowrap shrink-0" style={{ color: who.is_admin ? '#267a47' : '#52525b' }}>{who.is_admin ? s.admin : s.member}</span>
+                    <span className="text-xs font-semibold whitespace-nowrap shrink-0" style={{ color: who.is_admin ? '#267a47' : '#52525b' }}>{u ? roleOf(u) : who.is_admin ? s.admin : s.member}</span>
                   </div>
                 </button>
               )
@@ -252,7 +254,7 @@ export default function UsersPage() {
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{u.email}</td>
                     <td className="px-4 py-3">
                       <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={u.is_admin ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#eeeff1', color: '#52525b' }}>
-                        {u.is_admin ? s.admin : s.member}
+                        {roleOf(u)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -321,7 +323,8 @@ export default function UsersPage() {
               </div>
             </div>
 
-            <Checkbox checked={inviteAsAdmin} onChange={setInviteAsAdmin} label={s.admin} />
+            <RightsEditor admin={inviteAsAdmin} onAdmin={setInviteAsAdmin} levels={invLevels} onLevels={setInvLevels} />
+            <p className="text-xs leading-5 text-[#6b6b6b]">Povabljeni prejme e-poštno sporočilo s povezavo, prek katere si nastavi geslo in se pridruži vašemu podjetju. Povezava velja 14 dni.</p>
 
             <div className="flex gap-3 justify-end -mx-6 px-6 border-t border-gray-200">
               <Button variant="secondary" onClick={() => setInviteOpen(false)}>{t.common.cancel}</Button>
@@ -344,8 +347,14 @@ export default function UsersPage() {
           </div>
 
           {editUser?.id !== primaryAdminId ? (
-            <Checkbox checked={editForm.is_admin} onChange={v => setEditForm(f => ({ ...f, is_admin: v }))} label={s.admin} />
-          ) : null}
+            <RightsEditor admin={editForm.is_admin} onAdmin={v => setEditForm(f => ({ ...f, is_admin: v }))} levels={editLevels} onLevels={setEditLevels}
+              disabled={editUser?.id === profile?.id} />
+          ) : (
+            <div className="rounded-xl bg-[#f6f6f6] px-3.5 py-3">
+              <p className="text-sm font-semibold text-gray-900">Lastnik podjetja</p>
+              <p className="text-sm leading-5 text-[#5e5e5e] mt-0.5">Lastnik je ustvaril podjetje in ima vse pravice. Njegove vloge ni mogoče spremeniti, uporabnika pa ni mogoče izklopiti.</p>
+            </div>
+          )}
 
           <div className="flex items-center justify-between mt-5 pt-4 -mx-6 px-6 border-t border-gray-200">
             {editUser?.id !== primaryAdminId ? (
