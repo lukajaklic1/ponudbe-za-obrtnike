@@ -148,7 +148,7 @@ export default function SuperAdminDashboardPage() {
             </div>
 
             {/* what they pay for, whether their configurator is up, and where the quotes come from */}
-            <div className="grid gap-5 lg:grid-cols-3">
+            <div className="grid gap-5 lg:grid-cols-3 items-start">
               <PiePanel title="Podjetja po stanju naročnine" total={rows.length} unit="podjetij"
                 slices={[
                   // a trial that has run out is not the same as one still running: those are the ones that tried and did not take it
@@ -174,74 +174,73 @@ export default function SuperAdminDashboardPage() {
                   { name: 'Prek konfiguratorja', value: sum(c => c.web_quotes), fill: PIE[0] },
                   { name: 'Ročno v aplikaciji', value: Math.max(sum(c => c.quotes) - sum(c => c.web_quotes), 0), fill: PIE[2] },
                 ]} />
-            </div>
-
-            {/* the platform's own money: what was invoiced and what came in, by the plan it was for */}
-            <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-gray-900">Prihodki po mesecih in paketih</h2>
-                <div className="inline-flex p-0.5 rounded-[10px] bg-[#f1f1f1]">
-                  {([['invoiced', 'Izdano'], ['paid', 'Plačano']] as ['invoiced' | 'paid', string][]).map(([v, label]) => (
-                    <button key={v} type="button" onClick={() => setRevenue(v)}
-                      className={`h-7 px-3 rounded-lg text-xs font-medium transition-colors ${revenue === v ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{label}</button>
-                  ))}
-                </div>
-              </div>
-              {(() => {
-                const planOf = new Map(companies.map(c => [c.id, c.plan ?? 'trial']))
-                const data = byPlanPerMonth(invoices, planOf, Object.keys(PLANS), revenue)
-                const any = data.some(r => Object.keys(PLANS).some(p => Number(r[p] ?? 0) > 0))
-                if (!any) return <div className="h-[260px] flex items-center justify-center text-sm font-medium text-gray-400">Ni podatkov</div>
-                return <>
-                  <div className="mt-4"><ResponsiveContainer width="100%" height={280}>
-                    <BarChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barCategoryGap="28%">
-                      <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
-                      <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
-                      <YAxis width={64} tickFormatter={moneyShort} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
-                      <Tooltip cursor={{ fill: '#f4f4f5' }} labelFormatter={l => monthLabel(String(l))}
-                        formatter={((v: unknown, n: unknown) => [money(Number(v)), String(n)]) as never}
-                        contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
-                      {Object.keys(PLANS).map((p, i) => (
-                        <Bar key={p} isAnimationActive={false} stackId="rev" dataKey={p} name={PLANS[p]?.label ?? p}
-                          fill={PLAN_COLOURS[i % PLAN_COLOURS.length]} maxBarSize={44}
-                          radius={i === Object.keys(PLANS).length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]} />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer></div>
-                  <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-                    {Object.keys(PLANS).map((p, i) => (
-                      <span key={p} className="inline-flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: PLAN_COLOURS[i % PLAN_COLOURS.length] }} />
-                        <span className="text-[#5e5e5e]">{PLANS[p]?.label ?? p}</span>
-                      </span>
+              {/* the platform's own money: what was invoiced and what came in, by the plan it was for */}
+              <section className="lg:col-span-2 bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-sm font-semibold text-gray-900">Prihodki po mesecih in paketih</h2>
+                  <div className="inline-flex p-0.5 rounded-[10px] bg-[#f1f1f1]">
+                    {([['invoiced', 'Izdano'], ['paid', 'Plačano']] as ['invoiced' | 'paid', string][]).map(([v, label]) => (
+                      <button key={v} type="button" onClick={() => setRevenue(v)}
+                        className={`h-7 px-3 rounded-lg text-xs font-medium transition-colors ${revenue === v ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e] hover:text-gray-900'}`}>{label}</button>
                     ))}
                   </div>
-
-                  {/* the same numbers, to read off rather than measure */}
-                  <div className="mt-5 overflow-x-auto">
-                    <table className="w-full text-sm font-medium min-w-[520px]">
-                      <thead className="bg-gray-50 border-y border-gray-200"><tr>
-                        <th className="px-3 py-2 text-left text-xs font-medium text-[#6b6b6b]">Mesec</th>
-                        {Object.keys(PLANS).map(p => <th key={p} className="px-3 py-2 text-right text-xs font-medium text-[#6b6b6b] whitespace-nowrap">{PLANS[p]?.label ?? p}</th>)}
-                        <th className="px-3 py-2 text-right text-xs font-medium text-[#6b6b6b]">Skupaj</th>
-                      </tr></thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {data.map(r => {
-                          const total = Object.keys(PLANS).reduce((a, p) => a + Number(r[p] ?? 0), 0)
-                          return (
-                            <tr key={r.month} className={total ? '' : 'text-[#9a9a9a]'}>
-                              <td className="px-3 py-2 whitespace-nowrap text-gray-900">{monthLabel(String(r.month))}</td>
-                              {Object.keys(PLANS).map(p => <td key={p} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{Number(r[p] ?? 0) ? money(Number(r[p])) : '—'}</td>)}
-                              <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">{total ? money(total) : '—'}</td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              })()}
-            </section>
+                </div>
+                {(() => {
+                  const planOf = new Map(companies.map(c => [c.id, c.plan ?? 'trial']))
+                  const data = byPlanPerMonth(invoices, planOf, Object.keys(PLANS), revenue)
+                  const any = data.some(r => Object.keys(PLANS).some(p => Number(r[p] ?? 0) > 0))
+                  if (!any) return <div className="h-[260px] flex items-center justify-center text-sm font-medium text-gray-400">Ni podatkov</div>
+                  return <>
+                    <div className="mt-4"><ResponsiveContainer width="100%" height={280}>
+                      <BarChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barCategoryGap="28%">
+                        <CartesianGrid strokeDasharray="3 3" stroke="#eeeff1" vertical={false} />
+                        <XAxis dataKey="month" tickFormatter={monthLabel} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                        <YAxis width={64} tickFormatter={moneyShort} tick={{ fontSize: 12, fill: '#5e5e5e' }} axisLine={false} tickLine={false} />
+                        <Tooltip cursor={{ fill: '#f4f4f5' }} labelFormatter={l => monthLabel(String(l))}
+                          formatter={((v: unknown, n: unknown) => [money(Number(v)), String(n)]) as never}
+                          contentStyle={{ borderRadius: 10, border: '1px solid #eeeff1', fontSize: 13, fontWeight: 500 }} />
+                        {Object.keys(PLANS).map((p, i) => (
+                          <Bar key={p} isAnimationActive={false} stackId="rev" dataKey={p} name={PLANS[p]?.label ?? p}
+                            fill={PLAN_COLOURS[i % PLAN_COLOURS.length]} maxBarSize={44}
+                            radius={i === Object.keys(PLANS).length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]} />
+                        ))}
+                      </BarChart>
+                    </ResponsiveContainer></div>
+                    <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+                      {Object.keys(PLANS).map((p, i) => (
+                        <span key={p} className="inline-flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: PLAN_COLOURS[i % PLAN_COLOURS.length] }} />
+                          <span className="text-[#5e5e5e]">{PLANS[p]?.label ?? p}</span>
+                        </span>
+                      ))}
+                    </div>
+  
+                    {/* the same numbers, to read off rather than measure */}
+                    <div className="mt-5 overflow-x-auto">
+                      <table className="w-full text-sm font-medium min-w-[520px]">
+                        <thead className="bg-gray-50 border-y border-gray-200"><tr>
+                          <th className="px-3 py-2 text-left text-xs font-medium text-[#6b6b6b]">Mesec</th>
+                          {Object.keys(PLANS).map(p => <th key={p} className="px-3 py-2 text-right text-xs font-medium text-[#6b6b6b] whitespace-nowrap">{PLANS[p]?.label ?? p}</th>)}
+                          <th className="px-3 py-2 text-right text-xs font-medium text-[#6b6b6b]">Skupaj</th>
+                        </tr></thead>
+                        <tbody className="divide-y divide-gray-200">
+                          {data.map(r => {
+                            const total = Object.keys(PLANS).reduce((a, p) => a + Number(r[p] ?? 0), 0)
+                            return (
+                              <tr key={r.month} className={total ? '' : 'text-[#9a9a9a]'}>
+                                <td className="px-3 py-2 whitespace-nowrap text-gray-900">{monthLabel(String(r.month))}</td>
+                                {Object.keys(PLANS).map(p => <td key={p} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{Number(r[p] ?? 0) ? money(Number(r[p])) : '—'}</td>)}
+                                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">{total ? money(total) : '—'}</td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                })()}
+              </section>
+            </div>
 
             {/* what is running today, plan by plan */}
             <section className="bg-white rounded-xl border border-[#e4e4e7] shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-5">
