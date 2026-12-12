@@ -28,6 +28,39 @@ interface CompanyState {
 export const COMPANY_CHANGED = 'fenestio-company-changed'
 export const notifyCompanyChanged = () => window.dispatchEvent(new Event(COMPANY_CHANGED))
 
+/**
+ * One realtime subscription per window, however many screens use the company: a channel name may be
+ * opened only once, and a second copy made the page crash. Every useCompany shares it and reloads
+ * through the same broadcast as a saved change.
+ */
+let rights: { id: string; users: number; stop: () => void } | null = null
+function watchRights(id: string): () => void {
+  if (rights && rights.id !== id) { rights.stop(); rights = null }
+  if (!rights) {
+    let stop = () => {}
+    try {
+      const client = supabase as unknown as { channel?: (n: string) => any; removeChannel?: (c: unknown) => void }
+      if (typeof client.channel === 'function') {
+        const ch = client.channel(`rights-${id}-${Math.random().toString(36).slice(2, 8)}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'user_permissions', filter: `user_id=eq.${id}` }, notifyCompanyChanged)
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'users', filter: `id=eq.${id}` }, notifyCompanyChanged)
+          .subscribe()
+        stop = () => { try { client.removeChannel?.(ch) } catch { /* gone already */ } }
+      }
+    } catch { /* live updates are a comfort, never a reason for the page to fail */ }
+    // and when the tab comes back to the front, in case the connection slept
+    const onVisible = () => { if (document.visibilityState === 'visible') notifyCompanyChanged() }
+    document.addEventListener('visibilitychange', onVisible)
+    rights = { id, users: 0, stop: () => { stop(); document.removeEventListener('visibilitychange', onVisible) } }
+  }
+  const mine = rights
+  mine.users++
+  return () => {
+    mine.users--
+    if (mine.users <= 0 && rights === mine) { mine.stop(); rights = null }
+  }
+}
+
 export function useCompany(): CompanyState {
   const { session } = useAuth()
   const [company, setCompany] = useState<Company | null>(null)
@@ -47,16 +80,8 @@ export function useCompany(): CompanyState {
   // rights changed by an admin reach this window at once: no refresh, no new sign-in
   const myId = session?.user.id
   useEffect(() => {
-    if (!myId || typeof (supabase as { channel?: unknown }).channel !== 'function') return
-    const reload = () => setTick(t => t + 1)
-    const ch = supabase.channel(`rights-${myId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_permissions', filter: `user_id=eq.${myId}` }, reload)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'users', filter: `id=eq.${myId}` }, reload)
-      .subscribe()
-    // and when the tab comes back to the front, in case the connection slept
-    const onVisible = () => { if (document.visibilityState === 'visible') reload() }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => { supabase.removeChannel(ch); document.removeEventListener('visibilitychange', onVisible) }
+    if (!myId) return
+    return watchRights(myId)
   }, [myId])
 
   useEffect(() => {
