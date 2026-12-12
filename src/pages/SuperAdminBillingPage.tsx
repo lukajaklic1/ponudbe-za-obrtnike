@@ -320,7 +320,7 @@ export default function SuperAdminBillingPage() {
                             <Link to={`/super-admin/companies/${r.company_id}`} className="text-gray-900 hover:underline">{r.company_name}</Link>
                             {r.note && <div className="text-xs text-[#6b6b6b] mt-0.5 truncate max-w-[220px]">{r.note}</div>}
                           </td>
-                          <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">{r.period_from ? `${day(r.period_from)} – ${day(r.period_to)}` : '—'}</td>
+                          <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">{r.period_from ? `${day(r.period_from)} – ${day(r.period_to)}` : '-'}</td>
                           <td className="px-4 py-3 text-[#5e5e5e] whitespace-nowrap">{day(r.issued_at)}</td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <span className={st === 'overdue' ? 'text-[#9e3f00]' : 'text-[#5e5e5e]'}>{day(r.due_at)}</span>

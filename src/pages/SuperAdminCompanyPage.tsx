@@ -304,12 +304,12 @@ export default function SuperAdminCompanyPage() {
                 </span>} />
               <Row label="Povezava" value={cfgUrl
                 ? <a href={cfgUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#215bcf] hover:underline break-all">{cfgUrl}<ExternalLink className="w-3.5 h-3.5 shrink-0" /></a>
-                : '—'} />
+                : '-'} />
               <Row label="Ponudbe prek spleta" value={String(web)} />
-              <Row label="Naslov" value={[company.address_street, [company.address_postal_code, company.address_city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'} />
+              <Row label="Naslov" value={[company.address_street, [company.address_postal_code, company.address_city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '-'} />
               <Row label="Spletna stran" value={company.website
                 ? <a href={company.website.startsWith('http') ? company.website : `https://${company.website}`} target="_blank" rel="noreferrer" className="text-[#215bcf] hover:underline break-all">{company.website}</a>
-                : '—'} />
+                : '-'} />
             </div>
           </Card>
 
@@ -339,7 +339,7 @@ export default function SuperAdminCompanyPage() {
                   <tr key={a.id}>
                     <td className="px-5 py-3">
                       <div className="text-gray-900">{AUDIT_ACTIONS[a.action] ?? a.action}</div>
-                      <div className="text-xs text-[#6b6b6b] mt-0.5">{a.actor_email ?? '—'}</div>
+                      <div className="text-xs text-[#6b6b6b] mt-0.5">{a.actor_email ?? '-'}</div>
                     </td>
                     <td className="px-5 py-3 text-right text-xs text-[#6b6b6b] whitespace-nowrap">{dayTime(a.created_at)}</td>
                   </tr>

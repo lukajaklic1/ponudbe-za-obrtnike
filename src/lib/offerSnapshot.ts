@@ -34,7 +34,7 @@ export function buildSnapshot(quote: Quote, customer: Customer | null, company: 
       reverse_charge: !!quote.reverse_charge,
     },
     customer: {
-      name: customer?.name ?? '—',
+      name: customer?.name ?? '-',
       vat_number: customer?.vat_number ?? null,
       address: customer?.address || composeAddress(customer),
       contact_person: quote.contact_person,

@@ -25,6 +25,26 @@ export function SubscriptionCard({ sub, canChoose }: { sub: Subscription; canCho
   const ink = toneInk[v.tone]
   const usedPct = sub.quota > 0 ? Math.min(1, sub.used / sub.quota) : 0
 
+  // expired (a trial or a paid period): one plain card, the user's own words
+  if (v.tone === 'red' && sub.status !== 'cancelled') return (
+    <div id="narocnina" className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-base font-semibold text-gray-900">Naročnina je potekla</h2>
+        <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={toneStyle('orange')}>Poteklo</span>
+      </div>
+      <p className="text-sm leading-6 text-[#3f3f46] mt-4">
+        Vaša naročnina je potekla. Do svojih ponudb, strank in cenikov lahko še naprej nemoteno dostopate in si jih ogledujete.
+        Ustvarjanje novih ponudb in objava konfiguratorja sta začasno onemogočena.
+      </p>
+      <p className="text-sm leading-6 text-[#3f3f46] mt-3">Za nadaljevanje uporabe vseh funkcionalnosti izberite ustrezen paket.</p>
+      {v.pending && <p className="mt-4 rounded-lg border border-[#c9dafc] bg-[#f3f7ff] px-3.5 py-2.5 text-sm leading-5 text-[#1d4fb8]">{v.pending}</p>}
+      {canChoose && <button type="button" onClick={openPlanPicker}
+        className="mt-4 w-full h-10 rounded-full bg-[#101112] text-white text-sm font-semibold hover:bg-[#2c2d30] transition-colors">
+        {sub.request ? 'Ogled prošnje' : 'Oglejte si pakete'}
+      </button>}
+    </div>
+  )
+
   return (
     <div id="narocnina" className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">

@@ -202,7 +202,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
             : level === 2 ? (sl ? 'Okno · dvokrilno' : 'Window · double')
             : (sl ? 'Okno' : 'Window')}
         </p>
-        <p className="mt-1.5 text-[23px] font-medium tabular-nums tracking-[-0.02em] leading-none">{level === 3 ? '615,16 €' : '—'}</p>
+        <p className="mt-1.5 text-[23px] font-medium tabular-nums tracking-[-0.02em] leading-none">{level === 3 ? '615,16 €' : '-'}</p>
       </div>
       <span data-t="next" className="inline-flex h-11 items-center px-5 rounded-lg text-[14px] font-medium shrink-0 whitespace-nowrap" style={{ backgroundColor: INK, color: '#ffffff' }}>
         {sl ? 'Naprej' : 'Next'}
@@ -225,7 +225,7 @@ export default function ConfigStory({ lang }: { lang: 'sl' | 'en' }) {
       </div>
       <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${HAIR}` }}>
         <p className="text-[11px]" style={{ color: MUTED }}>{sl ? 'Cena pozicije' : 'Position price'}</p>
-        <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{level === 3 ? '615,16 €' : '—'}</p>
+        <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{level === 3 ? '615,16 €' : '-'}</p>
         <span data-t="next" className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg text-[14px] font-medium" style={{ backgroundColor: INK, color: '#ffffff' }}>
           {sl ? 'Naprej' : 'Next'}
         </span>

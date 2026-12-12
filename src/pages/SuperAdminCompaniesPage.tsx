@@ -225,7 +225,7 @@ export default function SuperAdminCompaniesPage() {
                                 <div className="text-gray-900">{money(c.plan_price)}</div>
                                 <div className="text-xs text-[#6b6b6b]">{c.plan_period === 'yearly' ? 'letno' : 'mesečno'}{c.plan_until ? ` · do ${day(c.plan_until)}` : ''}</div>
                               </>
-                            : <span className="text-xs text-[#9a9a9a]">—</span>}
+                            : <span className="text-xs text-[#9a9a9a]">-</span>}
                         </td>
                         <td className="px-4 py-3 text-right text-[#5e5e5e] tabular-nums whitespace-nowrap">
                           {c.users}{c.quota_users != null && <span className="text-xs text-[#6b6b6b]"> / {c.quota_users}</span>}

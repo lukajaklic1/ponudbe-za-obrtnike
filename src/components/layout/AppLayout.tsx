@@ -56,7 +56,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="max-w-[460px] w-full rounded-xl border border-[#e4e4e7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05)] p-8 text-center">
           <div className="w-10 h-10 rounded-lg bg-[#f1f1f1] flex items-center justify-center mx-auto mb-4"><Lock className="w-5 h-5 text-[#52525b]" /></div>
           <h1 className="text-lg font-semibold text-gray-900">Naročnina je potekla</h1>
-          <p className="text-sm text-[#5e5e5e] mt-2">Dostop do aplikacije za <span className="font-medium text-gray-900">{company.name}</span> je zaprt. Vaši podatki so shranjeni in jih ne brišemo — ko naročnino obnovite, so spet tu.</p>
+          <p className="text-sm text-[#5e5e5e] mt-2">Dostop do aplikacije za <span className="font-medium text-gray-900">{company.name}</span> je zaprt. Vaši podatki so shranjeni in jih ne brišemo. Ko naročnino obnovite, so spet tu.</p>
           <p className="text-sm text-[#5e5e5e] mt-3">Za obnovo se obrnite na Fenestio.</p>
           <button onClick={() => signOut()} className="mt-6 h-9 px-4 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 transition-colors">Odjava</button>
         </div>
@@ -132,10 +132,10 @@ function SubscriptionLine() {
   const left = sub.days_left ?? null
   let text: string | null = null
   if (v.trial) {
-    if (v.tone === 'red') text = 'Vaš brezplačni preizkus se je iztekel. Podatki ostanejo shranjeni — izberite paket za nadaljevanje uporabe.'
+    if (v.tone === 'red') text = 'Vaš brezplačni preizkus se je iztekel. Podatki ostanejo shranjeni. Za nadaljevanje uporabe izberite paket.'
     else if (left !== null && left <= 3) text = `Do konca preizkusa imate še ${left} ${days(left)}. Izberite paket in nadaljujte z uporabo Fenestia.`
     else if (left !== null && left <= 7) text = `Vaš brezplačni preizkus se izteče čez ${left} ${days(left)}.`
-  } else if (v.tone === 'red') text = 'Naročnina je potekla. Podatki ostanejo shranjeni — novih ponudb in objave konfiguratorja ni do aktivacije paketa.'
+  } else if (v.tone === 'red') text = 'Naročnina je potekla. Podatki ostanejo shranjeni. Novih ponudb in objave konfiguratorja ni do aktivacije paketa.'
   else if (sub.status === 'past_due') text = 'Plačilo naročnine je zapadlo. Aplikacija deluje naprej, prosimo pa, da poravnate predračun.'
   if (!text) return null
   const red = v.tone === 'red'

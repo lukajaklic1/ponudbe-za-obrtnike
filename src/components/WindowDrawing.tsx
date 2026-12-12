@@ -93,11 +93,11 @@ export default function WindowDrawing({ template, width, height, hinge = 'left',
           <line x1={pad} y1={pad - 12} x2={pad + W} y2={pad - 12} stroke="#a3a3a3" strokeWidth={1} />
           <line x1={pad} y1={pad - 16} x2={pad} y2={pad - 8} stroke="#a3a3a3" />
           <line x1={pad + W} y1={pad - 16} x2={pad + W} y2={pad - 8} stroke="#a3a3a3" />
-          <text x={pad + W / 2} y={pad - 16} textAnchor="middle">{width || '—'}</text>
+          <text x={pad + W / 2} y={pad - 16} textAnchor="middle">{width || '-'}</text>
           <line x1={pad - 12} y1={pad} x2={pad - 12} y2={pad + H} stroke="#a3a3a3" strokeWidth={1} />
           <line x1={pad - 16} y1={pad} x2={pad - 8} y2={pad} stroke="#a3a3a3" />
           <line x1={pad - 16} y1={pad + H} x2={pad - 8} y2={pad + H} stroke="#a3a3a3" />
-          <text x={pad - 16} y={pad + H / 2} textAnchor="middle" transform={`rotate(-90 ${pad - 16} ${pad + H / 2})`}>{height || '—'}</text>
+          <text x={pad - 16} y={pad + H / 2} textAnchor="middle" transform={`rotate(-90 ${pad - 16} ${pad + H / 2})`}>{height || '-'}</text>
         </g>
       )}
     </svg>

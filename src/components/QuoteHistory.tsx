@@ -47,7 +47,7 @@ export default function QuoteHistory({ quoteId, companyId, lang, statusLabels, r
 
   if (loading || events.length === 0) return null
 
-  const st = (k: string | null) => (k && statusLabels[k]) || k || '—'
+  const st = (k: string | null) => (k && statusLabels[k]) || k || '-'
   const money = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }) : null)
 
   const line = (e: QuoteEvent): { text: string; detail?: string } => {

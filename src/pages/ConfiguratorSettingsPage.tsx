@@ -70,7 +70,7 @@ const TXT = {
     linkStep: 'How do you connect the configurator to your website?',
     linkStepHint: "On your website create a button with text such as \"Get a quote in 5 minutes\", \"Get a quote\" or \"Send an enquiry\". Copy the configurator link above and set it as the button's target. Clicking the button takes your customers straight to your configurator.",
     linkStepMore: "You can also put the link in your navigation menu, in the footer, in e-mails or in social media posts.",
-    linkStepWarn: "Important: if you change the configurator address, update the link everywhere you have published it — the previous one will stop working.",
+    linkStepWarn: "Important: if you change the configurator address, update the link everywhere you have published it. The previous one will stop working.",
     notPublishedHint: 'Your configurator is not published. Customers cannot see it at the link.',
   },
 }

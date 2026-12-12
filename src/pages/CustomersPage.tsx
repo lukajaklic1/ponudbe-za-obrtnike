@@ -208,7 +208,7 @@ export default function CustomersPage() {
                   <span className="text-sm font-semibold text-gray-900 truncate">{c.name}</span>
                   <span className="shrink-0 text-xs font-medium text-[#6b6b6b]">{typeOf(c) === 'company' ? o.typeCompany : o.typePerson}</span>
                 </div>
-                <div className="text-xs font-medium text-[#6b6b6b] truncate mt-0.5">{[c.email, c.phone].filter(Boolean).join(' · ') || '—'}</div>
+                <div className="text-xs font-medium text-[#6b6b6b] truncate mt-0.5">{[c.email, c.phone].filter(Boolean).join(' · ') || '-'}</div>
                 <div className="flex items-center justify-between gap-2 mt-1 text-xs font-medium text-[#6b6b6b]">
                   <span>{c.address_city ?? ''}</span>
                   <span>{s.quotesCount}: {counts[c.id] ?? 0}</span>
@@ -238,9 +238,9 @@ export default function CustomersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{company ? o.typeCompany : o.typePerson}</td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{c.email ?? '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{c.phone ?? '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{c.address_city ?? '—'}</td>
+                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{c.email ?? '-'}</td>
+                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{c.phone ?? '-'}</td>
+                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{c.address_city ?? '-'}</td>
                     <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{counts[c.id] ?? 0}</td>
                     <td className="px-4 py-3">
                       <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold whitespace-nowrap" style={(c.status ?? 'active') === 'active' ? { backgroundColor: '#dbfce7', color: '#267a47' } : { backgroundColor: '#eeeff1', color: '#52525b' }}>

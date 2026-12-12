@@ -326,7 +326,7 @@ export default function QuotesPage() {
                   <span className="text-sm font-semibold text-gray-900">{q.quote_number}</span>
                   <QuoteStatusBadge status={q.status} label={s.status[q.status]} />
                 </div>
-                <div className="text-sm font-medium text-gray-900 truncate mt-1">{q.customers?.name ?? '—'}</div>
+                <div className="text-sm font-medium text-gray-900 truncate mt-1">{q.customers?.name ?? '-'}</div>
                 {q.site_address && <div className="text-xs font-medium text-[#6b6b6b] truncate">{q.site_address}</div>}
                 <div className="flex items-center justify-between gap-2 mt-1.5 text-sm font-medium">
                   <span className="text-[#5e5e5e]">{format(new Date(q.created_at), 'd. M. yyyy')}</span>
@@ -354,11 +354,11 @@ export default function QuotesPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 max-w-0">
-                    <div className="text-gray-900 truncate">{q.customers?.name ?? '—'}</div>
+                    <div className="text-gray-900 truncate">{q.customers?.name ?? '-'}</div>
                     {q.site_address && <div className="text-xs text-gray-600 truncate mt-0.5">{q.site_address}</div>}
                   </td>
                   <td className="px-4 py-3 max-w-0">
-                    <div className="text-[#5e5e5e] truncate">{q.contact_email || q.customers?.email || '—'}</div>
+                    <div className="text-[#5e5e5e] truncate">{q.contact_email || q.customers?.email || '-'}</div>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-2">
@@ -447,7 +447,7 @@ function AssigneeCell({ quoteId, companyId, assigneeId, assignee, users, canEdit
   const label = assignee ? `${assignee.first_name} ${assignee.last_name}` : null
 
   if (!canEdit) {
-    return label ? <span className="text-sm text-[#5e5e5e] whitespace-nowrap">{label}</span> : <span className="text-gray-400">—</span>
+    return label ? <span className="text-sm text-[#5e5e5e] whitespace-nowrap">{label}</span> : <span className="text-gray-400">-</span>
   }
 
   return (

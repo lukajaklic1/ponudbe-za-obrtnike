@@ -145,7 +145,7 @@ function fmtNumIn(n: number, decimals: number, lang: 'sl' | 'en') {
   return lang === 'sl' ? s : s.replace(/[.,]/g, c => (c === '.' ? ',' : '.'))
 }
 function fmtDate(d: string | null | undefined, lang: 'sl' | 'en' = 'sl') {
-  if (!d) return '—'
+  if (!d) return '-'
   try { return new Date(d).toLocaleDateString(lang === 'sl' ? 'sl-SI' : 'en-GB') } catch { return String(d) }
 }
 
@@ -269,7 +269,7 @@ export default function OfferPdf({ snap, lang = 'sl', drawings = {} }: { snap: O
   ].filter(Boolean).join(' · ') : ''
   const terms = lang === 'en' ? company.quote_terms_en : company.quote_terms
   const termCells = ([[T.validity, dt(offer.valid_until)], [T.execution, offer.lead_time], [T.paymentTerms, offer.payment_terms], ...(offer.parity ? [[T.parity, offer.parity]] : [])] as [string, string | null][])
-    .filter(([, v]) => !!v && v !== '—') as [string, string][]
+    .filter(([, v]) => !!v && v !== '-' && v !== '\u2014') as [string, string][]
   let pos = 0
 
   return (

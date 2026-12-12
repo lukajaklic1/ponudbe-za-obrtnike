@@ -27,7 +27,7 @@ export default function AcceptInvitePage() {
     if (pwErr) { setError(pwErr.message); setSubmitting(false); return }
 
     const token = searchParams.get('token')
-    if (!token) { setError(lang === 'sl' ? 'Manjka žeton za povabilo — prosimo odprite originalno e-poštno povabilo' : 'Missing invitation token — please open the original invite email'); setSubmitting(false); return }
+    if (!token) { setError(lang === 'sl' ? 'Manjka žeton za povabilo. Prosimo, odprite originalno e-poštno povabilo' : 'Missing invitation token. Please open the original invite email'); setSubmitting(false); return }
 
     const { error: rpcErr } = await supabase.rpc('accept_invitation', { p_token: token })
     if (rpcErr) { setError(rpcErr.message); setSubmitting(false); return }

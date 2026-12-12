@@ -929,7 +929,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
               <div ref={custRef} className="flex flex-col gap-1">
                 <label className="text-xs font-medium text-[#6b6b6b]">{s.customer}</label>
                 {ro
-                  ? <div className="rounded-lg border px-3 py-2 text-sm" style={{ backgroundColor: '#f9fafb', borderColor: '#dcdfe3', color: '#5e5e5e' }}>{selectedCustomer?.name ?? '—'}</div>
+                  ? <div className="rounded-lg border px-3 py-2 text-sm" style={{ backgroundColor: '#f9fafb', borderColor: '#dcdfe3', color: '#5e5e5e' }}>{selectedCustomer?.name ?? '-'}</div>
                   : <CustomerSearch customers={customers} value={customerId} placeholder={o.searchCustomer} emptyText={o.noCustomerMatch} error={missing === 'customer'}
                       labels={{ person: o.typePerson, company: o.typeCompany }}
                       onChange={cid => {
@@ -1017,7 +1017,7 @@ export default function QuoteFormPage({ readOnly = false }: { readOnly?: boolean
               <div className="lg:col-span-2 flex flex-col gap-1">
                 <label className="text-xs font-medium text-[#6b6b6b]">{s.paymentTerms}</label>
                 {ro
-                  ? <div className="rounded-lg border px-3 py-2 text-sm min-h-[38px]" style={{ backgroundColor: '#f9fafb', borderColor: '#dcdfe3', color: '#5e5e5e' }}>{paymentTerms || '—'}</div>
+                  ? <div className="rounded-lg border px-3 py-2 text-sm min-h-[38px]" style={{ backgroundColor: '#f9fafb', borderColor: '#dcdfe3', color: '#5e5e5e' }}>{paymentTerms || '-'}</div>
                   : termOptions.length === 0
                     ? <button type="button" onClick={() => navigate('/settings')} className="rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-900 text-left hover:bg-blue-50/40">{o.addTermsInSettings}</button>
                     : <Select value={paymentTerms} onChange={setPaymentTerms}

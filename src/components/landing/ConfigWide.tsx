@@ -166,7 +166,7 @@ export default function ConfigWide({ lang, step = 'colour', still = false }: { l
               </div>
               <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${HAIR}` }}>
                 <p className="text-[11px]" style={{ color: MUTED }}>{sl ? 'Cena pozicije' : 'Position price'}</p>
-                <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{atProduct ? '—' : '615,16 €'}</p>
+                <p className="text-[26px] font-medium tabular-nums tracking-[-0.02em] leading-tight mt-1">{atProduct ? '-' : '615,16 €'}</p>
                 <span className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg text-[14px] font-medium"
                   style={{ backgroundColor: INK, color: '#ffffff' }}>
                   {sl ? 'Naprej' : 'Next'}

@@ -282,16 +282,16 @@ export default function SpecDrawing({ spec, width, height, size = 220, frameColo
       {showDims && <g fontSize={12.5} fontWeight={500} fill="#27272a" fontFamily="Inter, system-ui, sans-serif">
         {/* the width stays over everything (also over a shading box), the height goes down with the window */}
         <line x1={pad} y1={pad - 12} x2={pad + W} y2={pad - 12} stroke="#8b8b8b" />
-        <text x={pad + W / 2} y={pad - 16} textAnchor="middle">{width || '—'}</text>
+        <text x={pad + W / 2} y={pad - 16} textAnchor="middle">{width || '-'}</text>
         {boxMm
           ? <>
               {/* the whole opening outside, the box and the window inside */}
-              <DimChain vertical at={pad - 32} from={pad} parts={[{ mm: hTot, px: boxH + H, label: height || '—' }]} />
+              <DimChain vertical at={pad - 32} from={pad} parts={[{ mm: hTot, px: boxH + H, label: height || '-' }]} />
               <DimChain vertical at={pad - 12} from={pad} parts={[{ mm: boxMm, px: boxH }, { mm: h, px: H }]} small />
             </>
           : <g transform={`translate(0 ${boxH})`}>
               <line x1={pad - 12} y1={pad} x2={pad - 12} y2={pad + H} stroke="#8b8b8b" />
-              <text x={pad - 16} y={pad + H / 2} textAnchor="middle" transform={`rotate(-90 ${pad - 16} ${pad + H / 2})`}>{height || '—'}</text>
+              <text x={pad - 16} y={pad + H / 2} textAnchor="middle" transform={`rotate(-90 ${pad - 16} ${pad + H / 2})`}>{height || '-'}</text>
             </g>}
         {/* the heights of top light, main row and bottom panel on the right */}
         {(spec.top !== 'none' || spec.bottom !== 'none') && (() => {

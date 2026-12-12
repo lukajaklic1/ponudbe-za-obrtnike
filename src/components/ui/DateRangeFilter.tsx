@@ -85,8 +85,8 @@ export function DateRangeFilter({ label, from, to, onChange, allLabel }: Props) 
           </button>
           {custom && (
             <div className="flex items-center gap-2 px-3 pt-1.5 pb-2">
-              <DateFilter label={sl ? 'Od' : 'From'} value={from} allLabel="—" max={to || undefined} onChange={v => onChange(v, to)} />
-              <DateFilter label={sl ? 'Do' : 'To'} value={to} allLabel="—" min={from || undefined} onChange={v => onChange(from, v)} />
+              <DateFilter label={sl ? 'Od' : 'From'} value={from} allLabel="-" max={to || undefined} onChange={v => onChange(v, to)} />
+              <DateFilter label={sl ? 'Do' : 'To'} value={to} allLabel="-" min={from || undefined} onChange={v => onChange(from, v)} />
             </div>
           )}
         </div>

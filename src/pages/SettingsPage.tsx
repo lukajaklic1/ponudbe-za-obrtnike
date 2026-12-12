@@ -467,7 +467,7 @@ function Subscription({ company, sl }: { company: Company; sl: boolean }) {
       .then(({ data }) => setBills((data as typeof bills) ?? []))
   }, [company.id])
 
-  const d = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('sl-SI') : '—')
+  const d = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('sl-SI') : '-')
   const money = (n: number) => `${Number(n || 0).toLocaleString('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
   const STATE: Record<string, { label: string; style: React.CSSProperties }> = {
     issued: { label: sl ? 'Za plačilo' : 'To pay', style: { backgroundColor: '#fef3cd', color: '#8a6100' } },
@@ -494,7 +494,7 @@ function Subscription({ company, sl }: { company: Company; sl: boolean }) {
                   {b.number}
                   <span className="ml-2 text-xs text-[#6b6b6b]">{b.kind === 'proforma' ? (sl ? 'predračun' : 'proforma') : (sl ? 'račun' : 'invoice')}</span>
                 </td>
-                <td className="px-3 py-2 whitespace-nowrap text-[#5e5e5e]">{b.period_from ? `${d(b.period_from)} – ${d(b.period_to)}` : '—'}</td>
+                <td className="px-3 py-2 whitespace-nowrap text-[#5e5e5e]">{b.period_from ? `${d(b.period_from)} – ${d(b.period_to)}` : '-'}</td>
                 <td className="px-3 py-2 whitespace-nowrap text-[#5e5e5e]">{d(b.due_at)}</td>
                 <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap text-gray-900">{money(b.amount_gross)}</td>
                 <td className="px-3 py-2 whitespace-nowrap text-right">

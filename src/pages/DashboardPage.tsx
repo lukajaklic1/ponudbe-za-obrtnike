@@ -452,7 +452,7 @@ export default function DashboardPage() {
           <StatCard icon={Send} tone="blue" label={sl ? 'Odprta povpraševanja in ponudbe' : 'Open enquiries and quotes'} value={money(kpi.open.value)} sub={countQuotes(lang, kpi.open.count)} delta={vsBefore(kpi.open.value, before?.open.value)} />
           <StatCard icon={Trophy} tone="green" label={sl ? 'Dobljene ponudbe' : 'Won quotes'} value={money(kpi.won.value)} sub={countQuotes(lang, kpi.won.count)} delta={vsBefore(kpi.won.value, before?.won.value)} />
           <StatCard icon={XCircle} tone="blue" label={sl ? 'Izgubljene ponudbe' : 'Lost quotes'} value={money(kpi.lost.value)} sub={countQuotes(lang, kpi.lost.count)} delta={vsBefore(kpi.lost.value, before?.lost.value)} />
-          <StatCard icon={Percent} tone="green" label={sl ? 'Uspešnost ponudb' : 'Win rate'} value={kpi.rate == null ? '—' : `${kpi.rate} %`}
+          <StatCard icon={Percent} tone="green" label={sl ? 'Uspešnost ponudb' : 'Win rate'} value={kpi.rate == null ? '-' : `${kpi.rate} %`}
             sub={kpi.rateN == null ? (sl ? 'Ni zaključenih ponudb' : 'Nothing decided yet')
               : sl ? `${kpi.rateN} % po številu · ${countQuotes(lang, kpi.decidedN)}` : `${kpi.rateN} % by count · ${countQuotes(lang, kpi.decidedN)}`}
             delta={vsBefore(kpi.rate, before?.rate, true)} />
@@ -473,7 +473,7 @@ export default function DashboardPage() {
               <div key={f.key} className="px-4 py-3.5 min-w-0">
                 <p className="text-xs font-medium text-label leading-4 min-h-8">{f.label}</p>
                 <p className="text-lg font-semibold mt-0.5 tabular-nums text-gray-900">{f.count}</p>
-                <p className="text-xs text-[#6b6b6b] tabular-nums truncate" title={f.value ? money(f.value) : undefined}>{f.value ? money(f.value) : '—'}</p>
+                <p className="text-xs text-[#6b6b6b] tabular-nums truncate" title={f.value ? money(f.value) : undefined}>{f.value ? money(f.value) : '-'}</p>
               </div>
             ))}
           </div>}
@@ -555,7 +555,7 @@ export default function DashboardPage() {
                       caption={`${Math.round(c.total / all * 100)} % ${sl ? 'vrednosti' : 'of the value'}`}
                       segments={[{ w: c.won / max * 100, color: GREEN.dark }, { w: c.rest / max * 100, color: GREEN.light }]}
                       value={money(c.total)}
-                      sub={c.won ? `${money(c.won)} ${sl ? 'dobljeno' : 'won'}` : '—'} />
+                      sub={c.won ? `${money(c.won)} ${sl ? 'dobljeno' : 'won'}` : '-'} />
                   })}
                 </BreakdownCard>
               </div>
@@ -598,7 +598,7 @@ export default function DashboardPage() {
                 return <BreakdownRow key={r.key} name={r.name}
                   caption={`${countQuotes(lang, r.count)} · ${money(r.value)}`}
                   segments={pct ? [{ w: pct, color: best && r.key === best.key ? BLUE.dark : BLUE.mid }] : []}
-                  value={pct == null ? '—' : `${pct} %`}
+                  value={pct == null ? '-' : `${pct} %`}
                   sub={pct == null ? countOpen(sl ? 'sl' : 'en', r.open) : `${r.won} ${sl ? 'od' : 'of'} ${r.decided} ${sl ? 'zaključenih' : 'decided'}`} />
               })}
             </BreakdownCard>
@@ -611,7 +611,7 @@ export default function DashboardPage() {
           const val = (q: Q) => Number(q.total_net) || 0
           const byCustomer = new Map<string, { id: string; name: string; count: number; value: number; won: number }>()
           for (const q of inPeriod) {
-            const r = byCustomer.get(q.customer_id) ?? { id: q.customer_id, name: customerNames[q.customer_id] ?? '—', count: 0, value: 0, won: 0 }
+            const r = byCustomer.get(q.customer_id) ?? { id: q.customer_id, name: customerNames[q.customer_id] ?? '-', count: 0, value: 0, won: 0 }
             r.count++; r.value += val(q); if (q.status === 'won') r.won += val(q)
             byCustomer.set(q.customer_id, r)
           }
@@ -649,8 +649,8 @@ export default function DashboardPage() {
                       <td className="px-4 py-3"><div className="truncate" title={c.name}>{c.name}</div></td>
                       <td className="px-4 py-3 text-right whitespace-nowrap text-[#5e5e5e]">{c.count}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">{money(c.value)}</td>
-                      <td className="hidden sm:table-cell px-4 py-3 text-right whitespace-nowrap">{c.won ? money(c.won) : '—'}</td>
-                      <td className="hidden sm:table-cell px-4 py-3 text-right whitespace-nowrap text-[#5e5e5e]">{c.value ? `${Math.round(c.won / c.value * 100)}%` : '—'}</td>
+                      <td className="hidden sm:table-cell px-4 py-3 text-right whitespace-nowrap">{c.won ? money(c.won) : '-'}</td>
+                      <td className="hidden sm:table-cell px-4 py-3 text-right whitespace-nowrap text-[#5e5e5e]">{c.value ? `${Math.round(c.won / c.value * 100)}%` : '-'}</td>
                     </tr>)}
                   </tbody>
                 </table></div>

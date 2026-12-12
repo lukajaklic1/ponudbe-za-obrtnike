@@ -15,7 +15,7 @@ export default function FeaturesPage() {
         sl={sl}
         title={sl ? ['Vse, kar potrebujete', 'za učinkovito prodajo oken'] : ['Everything you need', 'to sell windows effectively']}
         sub={sl ? 'Spletni konfigurator, ponudbe, stranke in cenik v enem programu za celoten prodajni proces od prvega povpraševanja do sklenjene prodaje.'
-                : 'An online configurator, quotes, customers and price lists in one place — from the first enquiry to the closed sale.'} />
+                : 'An online configurator, quotes, customers and price lists in one place, from the first enquiry to the closed sale.'} />
       <FeaturesSection sl={sl} hero />
       <ClosingCall sl={sl} />
       <PublicFooter sl={sl} setLang={setLang} />

@@ -767,7 +767,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
     return buildSnapshot({
       quote_number: res.quote_number, title: '', valid_until: res.valid_until ?? null, lead_time: null, payment_terms: co.default_payment_terms ?? null, parity: null,
       contact_person: person || null, contact_email: contact.email || null, contact_phone: contact.phone || null,
-      notes: demo ? `${lang === 'en' ? 'DEMO — a sample offer from Vitrea Ltd, a made-up company. The prices are made up and the offer is not legally binding.' : 'DEMO — vzorčna ponudba izmišljenega podjetja Vitrea d.o.o. Cene so izmišljene, ponudba ni pravno zavezujoča.'}\n${T.pdfNote}` : T.pdfNote,
+      notes: demo ? `${lang === 'en' ? 'DEMO: a sample offer from Vitrea Ltd, a made-up company. The prices are made up and the offer is not legally binding.' : 'DEMO: vzorčna ponudba izmišljenega podjetja Vitrea d.o.o. Cene so izmišljene, ponudba ni pravno zavezujoča.'}\n${T.pdfNote}` : T.pdfNote,
       site_address: site || null, discount_pct: 0, advance_discount_pct: co.advance_discount_pct ?? null,
     } as any, {
       name: contact.customer_type === 'company' && contact.company_name.trim() ? contact.company_name.trim() : person, vat_number: contact.customer_type === 'company' ? contact.vat_number || null : null,
@@ -822,7 +822,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
       add(sloven ? 'Odpiranje' : 'Opening', parts.join(' · '))
       const list = sy ? data.builder?.colors?.[sy.material] ?? [] : []
       const out = list.find(c => c.id === x.colors?.out) ?? list[0], inn = list.find(c => c.id === x.colors?.in) ?? list[0]
-      if (out || inn) add(T.colorTitle, `${T.colorOut}: ${colName(out) ?? '—'} · ${T.colorIn}: ${colName(inn) ?? '—'}`)
+      if (out || inn) add(T.colorTitle, `${T.colorOut}: ${colName(out) ?? '-'} · ${T.colorIn}: ${colName(inn) ?? '-'}`)
       const g = glassList.find(gg => gg.id === x.glass) ?? glassList[0]
       add(T.glassTitle, g ? [nameIn(g, lng), g.ug != null ? `Ug ${Number(g.ug).toFixed(1).replace('.', sloven ? ',' : '.')} W/m²K` : null, descIn(g, lng) || null].filter(Boolean).join(', ') : null)
       const h = handleList.find(hh => hh.id === x.handle) ?? handleList[0]
@@ -1050,7 +1050,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
   })()
   const materialSummary = matNow ? L.materials[matNow] : ''
   const colorSummary = colorList.length ? `${T.colorOut}: ${(colorList.find(c => c.id === it.colors?.out) ?? defaultOut(colorList)).name} · ${T.colorIn}: ${(colorList.find(c => c.id === it.colors?.in) ?? defaultIn(colorList)).name}` : ''
-  const sizeSummary = roofSel ? `${it.quantity} ${T.pcs}` : `${it.width ?? '—'} × ${it.height ?? '—'} mm${internal ? ` · ${it.quantity} ${T.pcs}` : ''}`
+  const sizeSummary = roofSel ? `${it.quantity} ${T.pcs}` : `${it.width ?? '-'} × ${it.height ?? '-'} mm${internal ? ` · ${it.quantity} ${T.pcs}` : ''}`
   const glassSummary = glassList.length ? (glassList.find(g => g.id === it.glass) ?? glassList[0]).name : ''
   const handleSummary = handleList.length ? (handleList.find(h => h.id === it.handle) ?? handleList[0]).name : ''
   const spacerSel = spacerList.find(x => x.id === it.spacer) ?? spacerList[0]
@@ -1907,7 +1907,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
               {(() => {
                 // this position only: the window, its sub-positions, the price of one piece and of the position
                 const sp = split(it)
-                const txt = (v: number | null) => v == null ? T.noPrice : show ? money(v, cur) : showRange ? priceRange(v) : '—'
+                const txt = (v: number | null) => v == null ? T.noPrice : show ? money(v, cur) : showRange ? priceRange(v) : '-'
                 const priced = show || showRange
                 // services chosen for THIS position (the other windows come together on the review)
                 const svc = !internal && show && p != null ? serviceRowsOf([it]).reduce((acc, r) => acc + r.total, 0) : 0
@@ -1932,7 +1932,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                   </> : <>
                     <div className="flex items-baseline justify-between gap-3 mt-3 pt-3 border-t border-gray-200">
                       <span className="text-sm font-semibold text-gray-900">{T.positionPrice}</span>
-                      <span className="text-[24px] leading-8 font-bold tracking-[-0.02em] text-gray-900 tabular-nums">{priced ? txt(p != null ? p * it.quantity : null) : '—'}</span>
+                      <span className="text-[24px] leading-8 font-bold tracking-[-0.02em] text-gray-900 tabular-nums">{priced ? txt(p != null ? p * it.quantity : null) : '-'}</span>
                     </div>
                     <p className="text-xs text-[#5e5e5e] mt-1">{priced ? T.positionNote : hiddenPriceText}</p>
                   </>}
@@ -1948,7 +1948,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
                   const xp = priceOf(x)
                   return <li key={x.key} className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="min-w-0 truncate text-gray-900">{T.position} {i + 1} · {describe(x).title}{x.quantity > 1 && <span className="text-xs text-[#5e5e5e]"> {x.quantity} ×</span>}</span>
-                    {show && <span className="font-medium text-gray-900 whitespace-nowrap tabular-nums">{xp != null ? money(xp * x.quantity, cur) : '—'}</span>}
+                    {show && <span className="font-medium text-gray-900 whitespace-nowrap tabular-nums">{xp != null ? money(xp * x.quantity, cur) : '-'}</span>}
                   </li>
                 })}
                 {show && <li className="flex items-baseline justify-between gap-3 text-sm pt-1.5 mt-1 border-t border-gray-100">
@@ -2045,7 +2045,7 @@ export function ConfiguratorCore({ data: rawData, slug = '', mode = 'public', de
         <div className={cn('lg:hidden inset-x-0 z-30 bg-white border-t border-gray-200 px-4 py-3 flex items-center gap-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]', framed ? 'sticky bottom-0 -mt-20' : 'fixed bottom-0')}>
           <div className="flex-1 min-w-0">
             <div className="text-xs font-medium text-[#5e5e5e]">{T.gross}</div>
-            <div className="text-lg font-bold text-gray-900 tabular-nums">{show ? money(totals.gross, cur) : showRange ? priceRange(totals.gross) : '—'}</div>
+            <div className="text-lg font-bold text-gray-900 tabular-nums">{show ? money(totals.gross, cur) : showRange ? priceRange(totals.gross) : '-'}</div>
           </div>
           {(items.length > 1 || isDone(it)) && <button onClick={finish}
             className="h-11 px-5 rounded-lg text-sm font-semibold text-white" style={btn}>{T.toEnquiry(items.length)}</button>}

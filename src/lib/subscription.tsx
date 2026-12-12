@@ -44,7 +44,7 @@ export const periodPrice = (k: PlanKey, period: Period) => {
   return period === 'yearly' ? p.year * 12 : p.month
 }
 export const eur = (n: number) => `${n.toLocaleString('sl-SI', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`
-export const dateSl = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('sl-SI') : '—')
+export const dateSl = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('sl-SI') : '-')
 
 // ── the words and colours of a state ────────────────────────────────────────
 const TONE = {
@@ -85,7 +85,7 @@ export function viewOf(s: Subscription): SubView {
   const spent = trial && from && until && until > from ? Math.min(1, Math.max(0, (now - from) / (until - from))) : null
   const pending = s.request
     ? s.request.status === 'invoiced'
-      ? `Predračun za paket ${planName(s.request.plan)} je izdan — paket aktiviramo ob plačilu.`
+      ? `Predračun za paket ${planName(s.request.plan)} je izdan. Paket aktiviramo ob plačilu.`
       : `Prošnja za paket ${planName(s.request.plan)} je v obdelavi. Kmalu vas kontaktiramo.`
     : null
 

@@ -83,7 +83,7 @@ export default function QuotesKanban({ statuses, quotes, canEdit, statusLabels, 
                       {days != null && <span className="ml-auto whitespace-nowrap" title={labels.inStatus}>{days} d</span>}
                     </div>
                     {/* customer + site */}
-                    <div className="mt-1.5 text-sm font-medium text-gray-900 line-clamp-2">{q.customers?.name ?? '—'}</div>
+                    <div className="mt-1.5 text-sm font-medium text-gray-900 line-clamp-2">{q.customers?.name ?? '-'}</div>
                     {q.site_address && <div className="mt-0.5 text-xs font-medium text-[#6b6b6b] truncate">{q.site_address}</div>}
                     {q.customers?.email && <div className="mt-0.5 text-xs font-medium text-[#6b6b6b] truncate" title={q.customers.email}>{q.customers.email}</div>}
                     {/* value + assignee */}

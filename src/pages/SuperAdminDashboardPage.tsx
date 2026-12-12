@@ -229,8 +229,8 @@ export default function SuperAdminDashboardPage() {
                             return (
                               <tr key={r.month} className={total ? '' : 'text-[#9a9a9a]'}>
                                 <td className="px-3 py-2 whitespace-nowrap text-gray-900">{monthLabel(String(r.month))}</td>
-                                {Object.keys(PLANS).map(p => <td key={p} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{Number(r[p] ?? 0) ? money(Number(r[p])) : '—'}</td>)}
-                                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">{total ? money(total) : '—'}</td>
+                                {Object.keys(PLANS).map(p => <td key={p} className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{Number(r[p] ?? 0) ? money(Number(r[p])) : '-'}</td>)}
+                                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold text-gray-900">{total ? money(total) : '-'}</td>
                               </tr>
                             )
                           })}

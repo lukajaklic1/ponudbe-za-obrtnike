@@ -77,13 +77,13 @@ export default function SuperAdminErrorsPage() {
                     <td className="px-4 py-3 whitespace-nowrap text-[#5e5e5e]">{when(r.created_at)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {r.company_id
-                        ? <Link to={`/super-admin/companies/${r.company_id}`} onClick={e => e.stopPropagation()} className="text-gray-900 hover:underline">{r.company_name ?? '—'}</Link>
-                        : <span className="text-[#6b6b6b]">—</span>}
+                        ? <Link to={`/super-admin/companies/${r.company_id}`} onClick={e => e.stopPropagation()} className="text-gray-900 hover:underline">{r.company_name ?? '-'}</Link>
+                        : <span className="text-[#6b6b6b]">-</span>}
                       <div className="text-xs text-[#6b6b6b] mt-0.5">{r.email ?? ''}</div>
                     </td>
-                    <td className="px-4 py-3 text-[#5e5e5e] max-w-[220px] truncate">{r.path ?? '—'}</td>
+                    <td className="px-4 py-3 text-[#5e5e5e] max-w-[220px] truncate">{r.path ?? '-'}</td>
                     <td className="px-4 py-3 text-gray-900">
-                      <div className={open === r.id ? '' : 'truncate max-w-[380px]'}>{r.message ?? '—'}</div>
+                      <div className={open === r.id ? '' : 'truncate max-w-[380px]'}>{r.message ?? '-'}</div>
                       {open === r.id && r.stack &&
                         <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-[#fafafa] border border-gray-200 p-3 text-[11px] leading-4 font-mono text-[#5e5e5e] whitespace-pre-wrap">{r.stack}</pre>}
                     </td>

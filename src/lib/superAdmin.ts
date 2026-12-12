@@ -128,9 +128,9 @@ export const AUDIT_ACTIONS: Record<string, string> = {
 export const num = (n: number) => (Number(n) || 0).toLocaleString('sl-SI')
 export const money = (n: number) =>
   (Number(n) || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
-export const day = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('sl-SI') : '—')
+export const day = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('sl-SI') : '-')
 export const dayTime = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
+  s ? new Date(s).toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'
 
 /** How a number moved against the period before it; null when there is nothing to compare with. */
 /**

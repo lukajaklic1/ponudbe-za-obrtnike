@@ -115,7 +115,7 @@ export default function Select<V extends string | number>({ value, options, onCh
                 className="flex-1 min-w-0 bg-transparent text-sm text-gray-900 placeholder-gray-400 outline-none" />
             </div>
           </div>}
-          {searchable && shown.length === 0 && <p className="px-3 py-2 text-sm text-gray-500">—</p>}
+          {searchable && shown.length === 0 && <p className="px-3 py-2 text-sm text-gray-500">-</p>}
           {shown.map(o => {
             const on = String(o.value) === String(value ?? '')
             return <button key={String(o.value)} type="button" role="option" aria-selected={on}

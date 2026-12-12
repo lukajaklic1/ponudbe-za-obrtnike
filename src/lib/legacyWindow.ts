@@ -75,7 +75,7 @@ export function windowFromConfigurator(l: { config: Record<string, unknown> | nu
     const add = (k: string, v: unknown) => { if (v) rows.push([k, String(v)]) }
     add(sl ? 'Profilni sistem' : 'Profile', en(sys, c.system_name, lng))
     if (c.width && c.height) add(sl ? 'Mere' : 'Size', `${c.width} × ${c.height} mm`)
-    if (c.colors?.out || c.colors?.in) add(sl ? 'Barva' : 'Colour', `${sl ? 'Zunaj' : 'Outside'}: ${en(colOutHit, c.colors.out, lng) || '—'} · ${sl ? 'Znotraj' : 'Inside'}: ${en(colInHit, c.colors.in, lng) || '—'}`)
+    if (c.colors?.out || c.colors?.in) add(sl ? 'Barva' : 'Colour', `${sl ? 'Zunaj' : 'Outside'}: ${en(colOutHit, c.colors.out, lng) || '-'} · ${sl ? 'Znotraj' : 'Inside'}: ${en(colInHit, c.colors.in, lng) || '-'}`)
     if (c.glass?.name) { const g = en(glassHit, c.glass.name, lng); add(sl ? 'Steklo' : 'Glass', c.glass.ug != null ? `${g}, Ug ${Number(c.glass.ug).toFixed(1).replace('.', sl ? ',' : '.')} W/m²K` : g) }
     add(sl ? 'Kljuka' : 'Handle', en(handleHit, c.handle?.name, lng))
     // the colour of the spacer: stored with the enquiry since 20261206000002, before that found by its name (when only one has it)

@@ -70,8 +70,8 @@ export default function LoginPage() {
           {isDemo && (
             <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
               {lang === 'sl'
-                ? 'Demo način — baza še ni povezana. Podatki se shranjujejo samo v tem brskalniku. Prijava je že izpolnjena.'
-                : 'Demo mode — no database connected yet. Data is stored in this browser only. Sign-in is prefilled.'}
+                ? 'Demo način: baza še ni povezana. Podatki se shranjujejo samo v tem brskalniku. Prijava je že izpolnjena.'
+                : 'Demo mode: no database connected yet. Data is stored in this browser only. Sign-in is prefilled.'}
               <button type="button" onClick={resetDemo} className="block mt-1 underline">{lang === 'sl' ? 'Ponastavi demo podatke' : 'Reset demo data'}</button>
             </div>
           )}

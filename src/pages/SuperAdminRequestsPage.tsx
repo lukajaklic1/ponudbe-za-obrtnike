@@ -57,7 +57,7 @@ export default function SuperAdminRequestsPage() {
         : await supabase.rpc('admin_plan_request_reject', { p_id: r.id, p_note: null })
     setBusy(false); setAct(null)
     if (error) { toast.error((error as { message?: string }).message || 'Ni uspelo.'); return }
-    toast.success(kind === 'invoice' ? 'Predračun je izdan. Najdete ga pod Računi — pošljite ga po e-pošti.'
+    toast.success(kind === 'invoice' ? 'Predračun je izdan. Najdete ga pod Računi. Pošljite ga po e-pošti.'
       : kind === 'approve' ? `Paket ${planName(r.plan)} je aktiviran za ${r.company_name}.` : 'Prošnja je zavrnjena.')
     load()
   }
@@ -105,7 +105,7 @@ export default function SuperAdminRequestsPage() {
                     </p>
                     <p className="text-xs text-[#6b6b6b] mt-1">
                       Zdaj: {planName(r.company_plan)} ({r.company_status}{r.company_until ? `, do ${dateSl(r.company_until)}` : ''}) ·
-                      Poslal(a) {r.requested_by_name ?? '—'}{r.requested_by_email ? ` · ${r.requested_by_email}` : ''} · {dateSl(r.created_at)}
+                      Poslal(a) {r.requested_by_name ?? '-'}{r.requested_by_email ? ` · ${r.requested_by_email}` : ''} · {dateSl(r.created_at)}
                     </p>
                     {r.note && <p className="text-sm text-[#3f3f46] mt-2 rounded-lg bg-[#f6f6f6] px-3 py-2">„{r.note}“</p>}
                     {r.invoice_number && <p className="text-xs text-[#6b6b6b] mt-2 flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" />

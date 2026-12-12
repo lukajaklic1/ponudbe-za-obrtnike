@@ -121,7 +121,7 @@ export default function CustomerImportModal({ open, onClose, companyId, lang, ty
                       <tr key={r.line} className={r.error ? 'bg-[#fffbf0]' : ''}>
                         <td className="px-3 py-2 text-xs text-gray-400 w-10">{r.line}</td>
                         <td className="px-3 py-2 text-gray-900">
-                          {customerDisplayName(r) || <span className="text-gray-300">—</span>}
+                          {customerDisplayName(r) || <span className="text-gray-300">-</span>}
                           {r.customer_type === 'company' && (r.first_name || r.last_name) && <div className="text-xs text-gray-400">{`${r.first_name ?? ''} ${r.last_name ?? ''}`.trim()}</div>}
                         </td>
                         <td className="px-3 py-2 text-gray-500 w-28 whitespace-nowrap">{typeLabels[r.customer_type]}</td>

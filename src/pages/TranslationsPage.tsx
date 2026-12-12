@@ -31,13 +31,13 @@ type Group = { title: string; rows: Row[] }
 const T = {
   sl: {
     title: 'Prevodi cenika', hint: 'Imena, ki jih vpišete sami, se na angleški ponudbi izpišejo tako, kot jih prevedete tukaj. Kar pustite prazno, ostane v slovenščini.',
-    sl: 'Slovensko', en: 'Angleško', save: 'Shrani prevode', saved: 'Prevodi so shranjeni.', done: 'prevedeno', empty: 'Cenik je še prazen — najprej ga nastavite v Konfiguratorju.',
+    sl: 'Slovensko', en: 'Angleško', save: 'Shrani prevode', saved: 'Prevodi so shranjeni.', done: 'prevedeno', empty: 'Cenik je še prazen. Najprej ga nastavite v Konfiguratorju.',
     g: { systems: 'Profilni sistemi', types: 'Oblike oken', glass: 'Stekla', handles: 'Kljuke', sills: 'Police', shading: 'Senčila in komarniki', spacers: 'Distančniki', trims: 'Zaključne letvice', colors: 'Barve profilov', extras: 'Dodatki', roof: 'Strešna okna', options: 'Storitve in možnosti', company: 'Podjetje' },
     f: { desc: 'opis', color: 'barva', vat: 'Opomba o neobračunanem DDV' },
   },
   en: {
     title: 'Price list translations', hint: 'The names you type in yourself appear on an English quote exactly as you translate them here. Anything left empty stays in Slovenian.',
-    sl: 'Slovenian', en: 'English', save: 'Save translations', saved: 'Translations saved.', done: 'translated', empty: 'The price list is still empty — set it up in the configurator first.',
+    sl: 'Slovenian', en: 'English', save: 'Save translations', saved: 'Translations saved.', done: 'translated', empty: 'The price list is still empty. Set it up in the configurator first.',
     g: { systems: 'Profile systems', types: 'Window shapes', glass: 'Glass', handles: 'Handles', sills: 'Sills', shading: 'Shading and insect screens', spacers: 'Spacers', trims: 'Finishing strips', colors: 'Profile colours', extras: 'Extras', roof: 'Roof windows', options: 'Services and options', company: 'Company' },
     f: { desc: 'description', color: 'colour', vat: 'Note about VAT not being charged' },
   },

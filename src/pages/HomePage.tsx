@@ -104,7 +104,7 @@ export default function HomePage() {
                   {/* the number and the date belong on the customer's line, not in columns of their own:
                       two tables side by side have no room for five, and something was always cut off */}
                   <td className="w-full max-w-0 px-4 py-3">
-                    <div className="text-gray-900 truncate">{q.customers?.name ?? '—'}</div>
+                    <div className="text-gray-900 truncate">{q.customers?.name ?? '-'}</div>
                     <div className="flex items-center gap-1.5 text-xs text-[#6b6b6b] mt-1">
                       {lockedIds.has(q.id) && <Lock className="w-3 h-3 shrink-0 text-[#8a6100]" />}
                       <span className="sm:hidden shrink-0"><QuoteStatusBadge status={q.status as QuoteStatus} label={t.qp.status[q.status as QuoteStatus]} /></span>

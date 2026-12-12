@@ -283,7 +283,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
           <Avatar tone="brand" name={profile ? `${profile.first_name} ${profile.last_name}` : '?'} size={28} />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-gray-900 truncate">
-              {profile ? `${profile.first_name} ${profile.last_name}` : '—'}
+              {profile ? `${profile.first_name} ${profile.last_name}` : '-'}
             </p>
             <p className="text-xs font-medium text-[#6b6b6b] truncate">{profile?.is_admin ? 'Skrbnik' : 'Uporabnik'}</p>
           </div>

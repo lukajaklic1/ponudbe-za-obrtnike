@@ -1571,7 +1571,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                   <div className="grid grid-cols-2 lg:grid-cols-[minmax(0,1fr)_240px_240px] gap-3 items-center px-3 py-2.5 lg:[&_label]:hidden">
                     <div className="col-span-2 lg:col-span-1"><div className="text-sm text-gray-900">{T.ventSash}</div><p className="text-xs leading-5 text-[#6b6b6b] mt-0.5">{T.ventHint}</p></div>
                     <NumberInput label={T.hwFixed} unit={`${cur}/${T.perSash}`} value={pricing.vent_sash ?? 0} onValue={v => setPrice({ vent_sash: v ?? 0 })} decimals={2} />
-                    <div className="hidden lg:block text-sm text-[#a1a1aa] px-3">—</div>
+                    <div className="hidden lg:block text-sm text-[#a1a1aa] px-3">-</div>
                   </div>
                 </div>
               </div>
@@ -2067,7 +2067,7 @@ export default function PriceListSetupPage({ embed }: { embed?: PriceListEmbed }
                   <div className="col-span-2 lg:col-span-1"><div className="text-sm text-gray-900">{label}</div>{hint && <p className="text-xs leading-5 text-[#6b6b6b] mt-0.5">{hint}</p>}</div>
                   <NumberInput label={T.labFixed} unit={`${cur}/${per}`} value={(pricing as any)[fk] ?? fd} onValue={v => setPrice({ [fk]: v ?? 0 } as any)} decimals={2} />
                   {mk ? <NumberInput label={T.labPerM} unit={`${cur}/m`} value={(pricing as any)[mk] ?? 0} onValue={v => setPrice({ [mk]: v ?? 0 } as any)} decimals={2} />
-                    : <div className="hidden lg:block text-sm text-[#a1a1aa] px-3">—</div>}
+                    : <div className="hidden lg:block text-sm text-[#a1a1aa] px-3">-</div>}
                 </div>
               ))}
             </div>

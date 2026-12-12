@@ -49,7 +49,7 @@ export default function SuperAdminUsersPage() {
     if (usrs && comps) {
       const nameMap: Record<string, string> = {}
       for (const c of comps) nameMap[c.id] = c.name
-      setUsers(usrs.map(u => ({ ...u, company_name: nameMap[u.company_id] || '—' })))
+      setUsers(usrs.map(u => ({ ...u, company_name: nameMap[u.company_id] || '-' })))
     }
     setLoading(false)
   }

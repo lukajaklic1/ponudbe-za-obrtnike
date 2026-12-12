@@ -5,9 +5,9 @@ import AppLogo from '../components/ui/AppLogo'
 const sl = {
   title: 'Izjava o zasebnosti',
   updated: 'Posodobljeno: julij 2026',
-  intro: `Vaše osebne podatke varujemo v skladu z Uredbo (EU) 2016/679 (GDPR), Zakonom o varstvu osebnih podatkov (ZVOP-2) in drugo veljavno zakonodajo o varstvu podatkov. Ta izjava se nanaša na fizične osebe, ki pri Fenestio nastopajo kot poslovni uporabniki — lastnike, direktorje, kalkulatorje, prodajnike in ostale zaposlene v proizvodnih podjetjih, ki uporabljajo platformo za pripravo ponudb in upravljanje stroškovnih kalkulacij.
+  intro: `Vaše osebne podatke varujemo v skladu z Uredbo (EU) 2016/679 (GDPR), Zakonom o varstvu osebnih podatkov (ZVOP-2) in drugo veljavno zakonodajo o varstvu podatkov. Ta izjava se nanaša na fizične osebe, ki pri Fenestio nastopajo kot poslovni uporabniki, lastnike, direktorje, kalkulatorje, prodajnike in ostale zaposlene v proizvodnih podjetjih, ki uporabljajo platformo za pripravo ponudb in upravljanje stroškovnih kalkulacij.
 
-Fenestio v razmerju do vas nastopa v dveh jasno ločenih vlogah. Kot upravljavec obdeluje vaše osebne podatke za namen zagotavljanja in upravljanja storitev — to razmerje ureja ta izjava. Kot obdelovalec pa obdeluje kontaktne in komercialne podatke vaših strank in poslovnih partnerjev, ki jih vnesete v platformo, po vaših navodilih in v vašem imenu — za to razmerje ste vi odgovorni kot upravljavec.`,
+Fenestio v razmerju do vas nastopa v dveh jasno ločenih vlogah. Kot upravljavec obdeluje vaše osebne podatke za namen zagotavljanja in upravljanja storitev; to razmerje ureja ta izjava. Kot obdelovalec pa obdeluje kontaktne in komercialne podatke vaših strank in poslovnih partnerjev, ki jih vnesete v platformo, po vaših navodilih in v vašem imenu, za to razmerje ste vi odgovorni kot upravljavec.`,
 
   s1title: '1. Podatki o upravljavcu',
   s1: `Upravljavec osebnih podatkov je TCE, d.o.o. Za vsa vprašanja v zvezi z obdelavo vaših osebnih podatkov nas kontaktirajte na info@tce.si. Na zahteve odgovorimo v roku 30 dni.`,
@@ -20,7 +20,7 @@ Fenestio v razmerju do vas nastopa v dveh jasno ločenih vlogah. Kot upravljavec
     },
     {
       title: 'Podatki o strankah (obdelovalska vloga)',
-      text: 'Naziv stranke, kontaktna oseba, e-poštni naslov, telefonska številka, naslov in drugi komercialni podatki, ki jih vnesete ob ustvarjanju strank v platformi. Za te podatke nastopate vi kot upravljavec — odgovorni ste za zakonitost njihove obdelave in ustrezno obvestitev strank.',
+      text: 'Naziv stranke, kontaktna oseba, e-poštni naslov, telefonska številka, naslov in drugi komercialni podatki, ki jih vnesete ob ustvarjanju strank v platformi. Za te podatke nastopate vi kot upravljavec, odgovorni ste za zakonitost njihove obdelave in ustrezno obvestitev strank.',
     },
     {
       title: 'Kalkulacije in stroškovni modeli',
@@ -32,7 +32,7 @@ Fenestio v razmerju do vas nastopa v dveh jasno ločenih vlogah. Kot upravljavec
     },
     {
       title: 'Urne postavke dela',
-      text: 'Kategorije delavnih ur z bruto plačo, socialnimi prispevki, dodatki in regresom — iz katerih platforma izračuna efektivno urno postavko za kalkulacije.',
+      text: 'Kategorije delavnih ur z bruto plačo, socialnimi prispevki, dodatki in regresom, iz katerih platforma izračuna efektivno urno postavko za kalkulacije.',
     },
     {
       title: 'Podatki o materialih',
@@ -99,7 +99,7 @@ Fenestio v razmerju do vas nastopa v dveh jasno ločenih vlogah. Kot upravljavec
   ],
 
   s4title: '4. Kdo obdeluje vaše podatke',
-  s4: `Vaši podatki so dostopni le omejenemu krogu oseb pri Fenestio — izključno tistim, ki podatke potrebujejo za opravljanje svojih nalog. Vsi so zavezani k zaupnosti.
+  s4: `Vaši podatki so dostopni le omejenemu krogu oseb pri Fenestio, izključno tistim, ki podatke potrebujejo za opravljanje svojih nalog. Vsi so zavezani k zaupnosti.
 
 Za določene storitve uporabljamo zunanje obdelovalce, s katerimi imamo sklenjene pogodbe o obdelavi podatkov po čl. 28 GDPR:`,
   s4processors: [
@@ -132,7 +132,7 @@ Imate pravico zahtevati informacije o državah, v katere se vaši podatki prena�
     ['Pravica do popravka (čl. 16)', 'Zahtevate popravek netočnih ali dopolnitev nepopolnih osebnih podatkov.'],
     ['Pravica do izbrisa (čl. 17)', 'Zahtevate izbris svojih osebnih podatkov, kadar ni več podlage za njihovo obdelavo. Pravica je omejena z zakonskimi obveznostmi hrambe (npr. davčna dokumentacija).'],
     ['Pravica do omejitve obdelave (čl. 18)', 'Zahtevate začasno omejitev obdelave vaših podatkov, dokler ne razrešimo morebitnih nesoglasij.'],
-    ['Pravica do ugovora (čl. 21)', 'Ugovarjate obdelavi na podlagi zakonitega interesa. Ugovor za namene direktnega marketinga je absoluten in brezpogojen — upoštevamo ga takoj.'],
+    ['Pravica do ugovora (čl. 21)', 'Ugovarjate obdelavi na podlagi zakonitega interesa. Ugovor za namene direktnega marketinga je absoluten in brezpogojen; upoštevamo ga takoj.'],
     ['Pravica do prenosljivosti (čl. 20)', 'Zahtevate vaše osebne podatke v strukturirani, strojno berljivi obliki ali njihov neposredni prenos k drugemu upravljavcu.'],
     ['Pravica do preklica privolitve (čl. 7)', 'Kadar koli in brez posledic prekličete privolitev za katero koli obdelavo, ki na njej temelji. Preklic ne vpliva na zakonitost obdelave pred preklicem.'],
   ],
@@ -152,9 +152,9 @@ Imate pravico zahtevati informacije o državah, v katere se vaši podatki prena�
 const en = {
   title: 'Privacy Policy',
   updated: 'Last updated: July 2026',
-  intro: `We protect your personal data in accordance with Regulation (EU) 2016/679 (GDPR), the Personal Data Protection Act (ZVOP-2) and other applicable data protection legislation. This policy applies to natural persons acting as business users of Fenestio — owners, directors, estimators, sales staff and other employees of manufacturing companies using the platform to prepare quotations and manage cost calculations.
+  intro: `We protect your personal data in accordance with Regulation (EU) 2016/679 (GDPR), the Personal Data Protection Act (ZVOP-2) and other applicable data protection legislation. This policy applies to natural persons acting as business users of Fenestio, owners, directors, estimators, sales staff and other employees of manufacturing companies using the platform to prepare quotations and manage cost calculations.
 
-Fenestio acts in two clearly distinct roles. As a controller, it processes your personal data for the purpose of providing and managing the services — this relationship is governed by this policy. As a processor, it processes contact and commercial data of your customers and business partners that you enter into the platform, on your instructions and on your behalf — you are responsible for that relationship as the data controller.`,
+Fenestio acts in two clearly distinct roles. As a controller, it processes your personal data for the purpose of providing and managing the services; this relationship is governed by this policy. As a processor, it processes contact and commercial data of your customers and business partners that you enter into the platform, on your instructions and on your behalf, you are responsible for that relationship as the data controller.`,
 
   s1title: '1. Data Controller',
   s1: `The data controller is TCE, d.o.o. For all questions regarding the processing of your personal data, contact us at info@tce.si. We respond to requests within 30 days.`,
@@ -167,7 +167,7 @@ Fenestio acts in two clearly distinct roles. As a controller, it processes your 
     },
     {
       title: 'Customer data (processor role)',
-      text: 'Customer name, contact person, email address, phone number, address and other commercial data you enter when creating customers in the platform. For this data you act as the controller — you are responsible for the lawfulness of its processing and for properly informing your customers.',
+      text: 'Customer name, contact person, email address, phone number, address and other commercial data you enter when creating customers in the platform. For this data you act as the controller, you are responsible for the lawfulness of its processing and for properly informing your customers.',
     },
     {
       title: 'Calculations and cost models',
@@ -179,7 +179,7 @@ Fenestio acts in two clearly distinct roles. As a controller, it processes your 
     },
     {
       title: 'Labour rates',
-      text: 'Labour categories with gross salary, social contributions, allowances and holiday pay — from which the platform calculates the effective hourly rate for use in calculations.',
+      text: 'Labour categories with gross salary, social contributions, allowances and holiday pay, from which the platform calculates the effective hourly rate for use in calculations.',
     },
     {
       title: 'Material data',
@@ -246,7 +246,7 @@ Fenestio acts in two clearly distinct roles. As a controller, it processes your 
   ],
 
   s4title: '4. Who Processes Your Data',
-  s4: `Your data is accessible only to a limited circle of persons at Fenestio — exclusively those who need the data to perform their duties. All are bound by confidentiality.
+  s4: `Your data is accessible only to a limited circle of persons at Fenestio, exclusively those who need the data to perform their duties. All are bound by confidentiality.
 
 For certain services we use external processors with whom we have data processing agreements under Art. 28 GDPR:`,
   s4processors: [
@@ -279,7 +279,7 @@ You have the right to request information about the countries to which your data
     ['Right to rectification (Art. 16)', 'Request correction of inaccurate or completion of incomplete personal data.'],
     ['Right to erasure (Art. 17)', 'Request deletion of your personal data where there is no longer a legal basis for processing. The right is subject to legal retention obligations (e.g. tax records).'],
     ['Right to restriction (Art. 18)', 'Request a temporary restriction on the processing of your data while any substantive disputes are resolved.'],
-    ['Right to object (Art. 21)', 'Object to processing based on legitimate interest. Objection to processing for direct marketing purposes is absolute and unconditional — we honour it immediately.'],
+    ['Right to object (Art. 21)', 'Object to processing based on legitimate interest. Objection to processing for direct marketing purposes is absolute and unconditional; we honour it immediately.'],
     ['Right to portability (Art. 20)', 'Request your personal data in a structured, machine-readable format or their direct transfer to another controller.'],
     ['Right to withdraw consent (Art. 7)', 'Withdraw consent at any time and without consequences for any processing based on it. Withdrawal does not affect the lawfulness of processing before withdrawal.'],
   ],
@@ -377,7 +377,7 @@ export default function PrivacyPage() {
             {t.s4.split('\n\n').map((p, i) => <p key={i} className={i > 0 ? 'mt-3' : ''}>{p}</p>)}
             <ul className="list-disc pl-6 space-y-1 mt-3">
               {t.s4processors.map(([p, purp, loc], i) => (
-                <li key={i}><strong>{p}</strong> — {purp} ({loc})</li>
+                <li key={i}><strong>{p}</strong>: {purp} ({loc})</li>
               ))}
             </ul>
             <p className="mt-3">{t.s4end}</p>
@@ -406,7 +406,7 @@ export default function PrivacyPage() {
             <div className="space-y-3">
               {t.s7items.map(([right, desc], i) => (
                 <div key={i} className="flex flex-col sm:flex-row gap-0.5 sm:gap-2">
-                  <span className="font-medium text-gray-800 sm:shrink-0">{right}<span className="hidden sm:inline"> —</span></span>
+                  <span className="font-medium text-gray-800 sm:shrink-0">{right}<span className="hidden sm:inline">:</span></span>
                   <span className="min-w-0">{desc}</span>
                 </div>
               ))}

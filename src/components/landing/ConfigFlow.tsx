@@ -356,7 +356,7 @@ export default function ConfigFlow({ lang, controls = false, onScene }: Props) {
           <div>
             <p className="text-[11px]" style={{ color: MUTED }}>{sl ? 'Cena pozicije' : 'Position price'}</p>
             <p className="text-[20px] font-medium tabular-nums tracking-[-0.02em] leading-tight"
-              style={{ transition: `color 300ms ${EASE}` }}>{price == null ? '—' : eur(price)}</p>
+              style={{ transition: `color 300ms ${EASE}` }}>{price == null ? '-' : eur(price)}</p>
           </div>
           <span data-t="next" className="inline-flex h-10 items-center px-5 rounded-lg text-[14px] font-medium"
             style={{ backgroundColor: INK, color: '#ffffff', transition: `background-color 400ms ${EASE}, color 400ms ${EASE}` }}>
