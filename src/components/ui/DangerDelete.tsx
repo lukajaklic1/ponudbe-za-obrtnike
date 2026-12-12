@@ -8,10 +8,12 @@ import { AlertTriangle } from 'lucide-react'
 import Modal from './Modal'
 import Button from './Button'
 
-export default function DangerDelete({ companyName, phrase, title, intro, warnTitle, warnText, button, confirmButton, onDelete }: {
+export default function DangerDelete({ companyName, phrase, title, modalTitle, intro, warnTitle, warnText, button, confirmButton, onDelete }: {
   companyName: string
   phrase: string
   title: string
+  /** the heading of the confirmation window */
+  modalTitle: string
   intro: string
   warnTitle: string
   warnText: string
@@ -52,10 +54,10 @@ export default function DangerDelete({ companyName, phrase, title, intro, warnTi
         </Button>
       </div>
 
-      <Modal open={open} onClose={() => !busy && setOpen(false)} title={button} size="md">
+      <Modal open={open} onClose={() => !busy && setOpen(false)} title={modalTitle} size="md">
         <p className="text-sm leading-6 text-[#3f3f46]">
-          Tega dejanja <b>ni mogoče razveljaviti</b>. Trajno bodo izbrisani podjetje <b>{companyName}</b>, vse ponudbe,
-          povpraševanja, stranke, ceniki, priloge in uporabniški računi.
+          Tega dejanja <b>ni mogoče razveljaviti</b>. Izbrisani bodo vsi podatki, povezani s podjetjem <b>{companyName}</b>:
+          vse ponudbe, povpraševanja, stranke, ceniki, priloge in uporabniški računi.
         </p>
         <div className="mt-5 pt-4 border-t border-gray-200 space-y-4">
           <label className="block">

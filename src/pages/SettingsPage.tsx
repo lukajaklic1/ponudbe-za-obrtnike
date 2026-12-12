@@ -398,11 +398,12 @@ function DeleteAccount({ company }: { company: Company }) {
         companyName={company.name}
         phrase="Izbriši moj račun"
         title="Izbris računa"
+        modalTitle="Izbrišite račun"
         intro="Trajno izbrišite vaš račun, podjetje in vse povezane podatke."
         warnTitle="Izbris računa odstrani tudi vse ponudbe, stranke in cenike"
         warnText="Če želite podatke obdržati, jih pred izbrisom izvozite v Excel."
         button="Izbriši račun"
-        confirmButton="Razumem, izbriši moj račun"
+        confirmButton="Izbriši moj račun"
         onDelete={async () => {
           await purgeCompanyFiles(company.id)
           const { error } = await supabase.rpc('delete_my_company', { p_company_name: company.name, p_confirm: 'Izbriši moj račun' })

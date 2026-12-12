@@ -357,11 +357,12 @@ export default function SuperAdminCompanyPage() {
             companyName={company.name}
             phrase="Izbriši račun"
             title="Izbris podjetja"
+            modalTitle="Izbrišite podjetje"
             intro="Trajno izbrišite podjetje, njegove uporabnike in vse podatke. Izdani računi Fenestia ostanejo."
             warnTitle="Izbris podjetja odstrani tudi vse ponudbe, stranke in uporabnike"
             warnText="Uporabite na zahtevo stranke. Podjetje ostane v seznamu kot izbrisano."
             button="Izbriši podjetje"
-            confirmButton="Razumem, izbriši podjetje"
+            confirmButton="Izbriši podjetje"
             onDelete={async () => {
               await purgeCompanyFiles(company.id)
               const { error } = await supabase.rpc('admin_delete_company', { p_company: company.id, p_company_name: company.name, p_confirm: 'Izbriši račun' })
