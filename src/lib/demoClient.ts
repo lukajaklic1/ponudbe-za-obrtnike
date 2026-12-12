@@ -335,6 +335,34 @@ function rpc(fn: string, a: Record<string, any> = {}): { data: any; error: any }
 
   switch (fn) {
     case 'is_super_admin': return { data: false, error: null }
+    // the subscription as my_subscription() returns it; the demo trial started three days ago unless the row says otherwise
+    case 'my_subscription': {
+      const c = db.companies.find(x => x.id === cid) ?? {}
+      const from = c.trial_from ?? new Date(Date.now() - 3 * 86400000).toISOString()
+      const until = c.plan_until ?? new Date(Date.parse(from) + 14 * 86400000).toISOString()
+      const status = c.plan_status ?? 'trial'
+      const left = Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86400000))
+      const live = !['cancelled', 'deleted', 'expired'].includes(status) && Date.parse(until) >= Date.now()
+      const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
+      const used = (db.quotes ?? []).filter(q => q.company_id === cid && Date.parse(q.created_at) >= monthStart.getTime()).length
+      const req = (db.plan_requests ?? []).filter(r => r.company_id === cid && ['pending', 'invoiced'].includes(r.status)).slice(-1)[0] ?? null
+      const quota = c.quota_quotes ?? ({ basic: 30, pro: 100, enterprise: 300 } as Record<string, number>)[c.plan ?? 'trial'] ?? 100
+      return { data: { plan: c.plan ?? 'trial', status, period: c.plan_period ?? null, price: c.plan_price ?? null, trial_from: from, until,
+        now: new Date().toISOString(), days_left: left, live, quota, used, request: req }, error: null }
+    }
+    case 'request_plan': {
+      const PRICE: Record<string, [number, number]> = { basic: [59, 49], pro: [149, 119], enterprise: [299, 249] }
+      db.plan_requests = (db.plan_requests ?? []).map(r => r.company_id === cid && r.status === 'pending' ? { ...r, status: 'cancelled' } : r)
+      const p = PRICE[a.p_plan] ?? [0, 0]
+      const row = { id: crypto.randomUUID(), company_id: cid, plan: a.p_plan, period: a.p_period ?? 'monthly', status: 'pending',
+        price: a.p_period === 'yearly' ? p[1] * 12 : p[0], note: a.p_note ?? null, created_at: new Date().toISOString() }
+      db.plan_requests.push(row); persist()
+      return { data: row.id, error: null }
+    }
+    case 'cancel_plan_request': {
+      db.plan_requests = (db.plan_requests ?? []).map(r => r.id === a.p_id && r.status === 'pending' ? { ...r, status: 'cancelled' } : r)
+      persist(); return { data: null, error: null }
+    }
     case 'handle_onboarding': {
       if (!session) return { data: null, error: { message: 'Not signed in' } }
       if (me()) return { data: null, error: null }

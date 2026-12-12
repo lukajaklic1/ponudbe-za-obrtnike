@@ -17,7 +17,8 @@ import { INCOTERMS } from '../lib/incoterms'
 import type { Company } from '../types/database'
 import { trimImage } from '../lib/trimImage'
 import TermsEditor from '../components/ui/TermsEditor'
-import { PLANS, PlanBadge, quotaOf, daysOfPlanLeft, isLive } from '../lib/plans'
+import { useSubscription } from '../lib/subscription'
+import { SubscriptionCard } from '../components/subscription/PlanCards'
 
 const LBL = {
   sl: {
@@ -456,17 +457,18 @@ function DeleteAccount({ sl }: { sl: boolean }) {
  * what to pay and by when, and once it is paid the subscription runs to the end of its period.
  */
 function Subscription({ company, sl }: { company: Company; sl: boolean }) {
+  const { readOnly, adminView, isAdmin } = useCompany()
+  const { sub } = useSubscription(adminView ? company.id : null)
   const [bills, setBills] = useState<{ id: string; number: string; kind: string; status: string; issued_at: string; due_at: string; period_from: string | null; period_to: string | null; amount_gross: number; file_url: string | null }[]>([])
   useEffect(() => {
     supabase.from('subscription_invoices').select('id, number, kind, status, issued_at, due_at, period_from, period_to, amount_gross, file_url')
+      .eq('company_id', company.id)
       .order('issued_at', { ascending: false }).limit(24)
       .then(({ data }) => setBills((data as typeof bills) ?? []))
   }, [company.id])
 
   const d = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('sl-SI') : '—')
   const money = (n: number) => `${Number(n || 0).toLocaleString('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
-  const left = daysOfPlanLeft(company)
-  const live = isLive(company)
   const STATE: Record<string, { label: string; style: React.CSSProperties }> = {
     issued: { label: sl ? 'Za plačilo' : 'To pay', style: { backgroundColor: '#fef3cd', color: '#8a6100' } },
     sent: { label: sl ? 'Poslano' : 'Sent', style: { backgroundColor: '#e5eeff', color: '#215bcf' } },
@@ -475,37 +477,10 @@ function Subscription({ company, sl }: { company: Company; sl: boolean }) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold text-gray-900">{sl ? 'Naročnina' : 'Subscription'}</h2>
-        <PlanBadge plan={company.plan ?? 'trial'} status={company.plan_status ?? 'trial'} />
-        {company.plan_status === 'trial' && live && left != null &&
-          <span className="text-xs font-medium text-[#6b6b6b]">{sl ? `še ${Math.max(left, 0)} dni` : `${Math.max(left, 0)} days left`}</span>}
-      </div>
-
-      <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
-        {([
-          [sl ? 'Paket' : 'Plan', PLANS[company.plan ?? 'trial']?.label ?? (company.plan ?? '')],
-          [sl ? 'Cena' : 'Price', company.plan_price != null
-            ? `${money(company.plan_price)} ${company.plan_period === 'yearly' ? (sl ? 'letno' : 'a year') : (sl ? 'mesečno' : 'a month')}`
-            : (sl ? 'brezplačni preizkus' : 'free trial')],
-          [sl ? 'Velja do' : 'Valid until', company.plan_until ? d(company.plan_until) : '—'],
-          [sl ? 'Ponudb na mesec' : 'Quotes a month', String(quotaOf(company.plan))],
-        ] as [string, string][]).map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-xs font-medium text-[#6b6b6b]">{k}</dt>
-            <dd className="text-sm font-semibold text-gray-900 mt-0.5">{v}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {!live && <p className="mt-4 rounded-lg border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3 text-sm leading-5 text-[#8a6100]">
-        {sl ? 'Naročnina je potekla. Ponudbe, stranke in cenik ostanejo dostopni, novih ponudb pa ni mogoče ustvariti in konfigurator ni objavljen.'
-            : 'Your subscription has ended. Quotes, customers and the price list stay available, but no new quotes can be made and the configurator is offline.'}
-      </p>}
-
-      {bills.length > 0 && <div className="mt-5">
-        <h3 className="text-sm font-semibold text-gray-900">{sl ? 'Predračuni in računi' : 'Proformas and invoices'}</h3>
+    <div className="space-y-4">
+      {sub && <SubscriptionCard sub={sub} canChoose={isAdmin && !readOnly} />}
+      {bills.length > 0 && <div className="rounded-xl border border-gray-200 bg-white p-5">
+        <h3 className="text-base font-semibold text-gray-900">{sl ? 'Predračuni in računi' : 'Proformas and invoices'}</h3>
         <div className="mt-2 overflow-x-auto"><table className="w-full text-sm font-medium min-w-[520px]">
           <thead className="bg-gray-50 border-y border-gray-200"><tr>
             {[sl ? 'Številka' : 'Number', sl ? 'Obdobje' : 'Period', sl ? 'Rok plačila' : 'Due', sl ? 'Znesek' : 'Amount', ''].map((h, i) => (

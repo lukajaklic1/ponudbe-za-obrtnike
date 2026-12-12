@@ -22,6 +22,7 @@ import type { Quote, QuoteStatus } from '../types/database'
 import { format } from 'date-fns'
 import { isDraftLike, isOpenOffer } from '../lib/quoteStatus'
 import { quotaOf, usedThisMonth, lockedQuotes, isLive } from '../lib/plans'
+import { openPlanPicker } from '../lib/subscription'
 
 interface CompanyUser { id: string; first_name: string; last_name: string; is_active?: boolean }
 
@@ -237,20 +238,30 @@ export default function QuotesPage() {
   return (
     // the board fills the screen: the page itself must not scroll, or a second scrollbar shows up on the right
     <div className={board ? 'h-full flex flex-col overflow-hidden' : undefined}>
-      <PageHeader title={s.quotes} icon={FileText} count={filtered.length} action={canEdit && (atLimit
+      <PageHeader title={s.quotes} icon={FileText} count={filtered.length} action={<>
+        {/* the month's allowance, always in sight: how many are used, how many are left */}
+        <span title={sl ? 'Ponudbe ta mesec / mesečna omejitev paketa' : 'Quotes this month / monthly allowance'}
+          className={cn('inline-flex items-center h-8 px-2.5 rounded-lg text-xs font-semibold tabular-nums whitespace-nowrap', used >= quota ? 'bg-[#fde8e7] text-[#b42318]' : used >= quota * 0.8 ? 'bg-[#feeee1] text-[#9e3f00]' : 'bg-[#f1f1f1] text-[#3f3f46]')}>
+          {used} / {quota} {sl ? 'ponudb ta mesec' : 'this month'}
+        </span>
+        {canEdit && (atLimit
         ? <Button disabled title={sl ? 'Mesečna meja paketa je dosežena' : "The plan's monthly allowance is used up"} className="gap-2"><Plus className="w-4 h-4" />{s.newQuote}</Button>
-        : <Button onClick={() => navigate('/quotes/new')} className="gap-2"><Plus className="w-4 h-4" />{s.newQuote}</Button>)} />
+        : <Button onClick={() => navigate('/quotes/new')} className="gap-2"><Plus className="w-4 h-4" />{s.newQuote}</Button>)}
+      </>} />
       <div className={cn('px-4 sm:px-6 py-5', board && 'flex-1 flex flex-col min-h-0')}>
 
       {atLimit && <div className="mb-4 flex items-start gap-3 rounded-xl border border-[#f3d9a6] bg-[#fef8e9] px-4 py-3">
         <Lock className="w-4 h-4 mt-0.5 shrink-0 text-[#8a6100]" />
-        <p className="text-sm leading-5 text-[#8a6100]">
+        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3">
+        <p className="text-sm leading-5 text-[#8a6100] flex-1">
           {!live
             ? (sl ? 'Naročnina je potekla. Svoje ponudbe, stranke in cenik si lahko še naprej ogledujete, novih ponudb pa ni mogoče ustvariti in konfigurator ni objavljen. Za nadaljevanje izberite paket.'
                   : 'Your subscription has ended. You can still read your quotes, customers and price list, but no new quotes can be made and the configurator is offline. Pick a plan to carry on.')
           : sl ? `Ta mesec ste porabili vseh ${quota} ponudb svojega paketa. Konfigurator dela naprej in povpraševanja prihajajo kot prej, nove ponudbe nad mejo pa so zaklenjene, dokler ne nadgradite paketa ali se mesec ne obrne.`
               : `You have used all ${quota} quotes of your plan this month. The configurator keeps working and enquiries keep arriving, but the quotes over the allowance stay locked until you upgrade or the month turns.`}
         </p>
+        {canEdit && <button type="button" onClick={openPlanPicker} className="self-start shrink-0 h-8 px-3 rounded-full bg-[#101112] text-white text-xs font-semibold hover:bg-[#2c2d30] transition-colors">{sl ? 'Izberite paket' : 'Choose a plan'}</button>}
+        </div>
       </div>}
 
       <div className="flex flex-wrap items-center gap-2 mb-4">

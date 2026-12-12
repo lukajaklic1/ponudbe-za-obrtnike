@@ -40,6 +40,7 @@ import SuperAdminCompaniesPage from './pages/SuperAdminCompaniesPage'
 import SuperAdminCompanyPage from './pages/SuperAdminCompanyPage'
 import SuperAdminBillingPage from './pages/SuperAdminBillingPage'
 import SuperAdminUsersPage from './pages/SuperAdminUsersPage'
+import SuperAdminRequestsPage from './pages/SuperAdminRequestsPage'
 
 const queryClient = new QueryClient()
 
@@ -84,6 +85,7 @@ export default function Root() {
             <Route path="/super-admin/companies" element={<SA><SuperAdminCompaniesPage /></SA>} />
             <Route path="/super-admin/companies/:id" element={<SA><SuperAdminCompanyPage /></SA>} />
             <Route path="/super-admin/users"     element={<SA><SuperAdminUsersPage /></SA>} />
+            <Route path="/super-admin/requests"  element={<SA><SuperAdminRequestsPage /></SA>} />
             <Route path="/super-admin/billing"   element={<SA><SuperAdminBillingPage /></SA>} />
             <Route path="/super-admin/errors"    element={<SA><SuperAdminErrorsPage /></SA>} />
 

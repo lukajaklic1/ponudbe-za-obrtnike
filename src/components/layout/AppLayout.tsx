@@ -6,7 +6,9 @@ import { supabase } from '../../lib/supabase'
 import { useCompany } from '../../hooks/useCompany'
 import { onboardingOf, needsCfgSetup } from '../../pages/OnboardingPage'
 import { adminViewId } from '../../lib/adminView'
-import { planBlocked, daysLeft } from '../../lib/plans'
+import { planBlocked } from '../../lib/plans'
+import { useSubscription, viewOf, days, openPlanPicker } from '../../lib/subscription'
+import PlanPickerHost from '../subscription/PlanPicker'
 import Sidebar from './Sidebar'
 import { cn } from '../../lib/cn'
 import AppLogo from '../ui/AppLogo'
@@ -97,7 +99,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               Predogled podjetja <span className="font-semibold">{company.name}</span>{readOnly ? ' · samo za branje' : ' · vaše podjetje'}
             </span>
           </div>}
-          {!adminView && company && <SubscriptionLine company={company} />}
+          {!adminView && company && <SubscriptionLine />}
           <header className="lg:hidden flex items-center gap-3 px-4 py-3 bg-white border-b border-gray-200 shrink-0">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -108,6 +110,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <AppLogo size="sm" />
           </header>
 
+          <PlanPickerHost />
           <main className={cn('flex-1 overflow-y-auto', readOnly && 'view-only')}>
             {children}
           </main>
@@ -118,23 +121,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * One quiet line when the subscription needs attention: an overdue payment, or a trial about to run out.
- * It never blocks anything — a window maker in the middle of a quote should not be stopped by an invoice.
+ * One line at the top when the subscription needs a word: 7 and 3 days before a trial ends, on the day
+ * it ends and after, and while a payment is late. It never blocks anything; the button opens the plans.
  */
-function SubscriptionLine({ company }: { company: { plan_status?: string; plan_until?: string | null } }) {
-  const left = daysLeft(company.plan_until)
-  const overdue = company.plan_status === 'past_due'
-  const ending = company.plan_status === 'trial' && left !== null && left <= 7
-  if (!overdue && !ending) return null
-  const text = overdue
-    ? 'Plačilo naročnine je zapadlo. Aplikacija deluje naprej, prosimo pa, da poravnate račun.'
-    : left !== null && left <= 0
-      ? 'Preizkusno obdobje je poteklo. Za nadaljevanje izberite naročnino.'
-      : `Preizkusno obdobje poteče čez ${left} dni.`
+function SubscriptionLine() {
+  const { isAdmin } = useCompany()
+  const { sub } = useSubscription()
+  if (!sub) return null
+  const v = viewOf(sub)
+  const left = sub.days_left ?? null
+  let text: string | null = null
+  if (v.trial) {
+    if (v.tone === 'red') text = 'Vaš brezplačni preizkus se je iztekel. Podatki ostanejo shranjeni — izberite paket za nadaljevanje uporabe.'
+    else if (left !== null && left <= 3) text = `Do konca preizkusa imate še ${left} ${days(left)}. Izberite paket in nadaljujte z uporabo Fenestia.`
+    else if (left !== null && left <= 7) text = `Vaš brezplačni preizkus se izteče čez ${left} ${days(left)}.`
+  } else if (v.tone === 'red') text = 'Naročnina je potekla. Podatki ostanejo shranjeni — novih ponudb in objave konfiguratorja ni do aktivacije paketa.'
+  else if (sub.status === 'past_due') text = 'Plačilo naročnine je zapadlo. Aplikacija deluje naprej, prosimo pa, da poravnate predračun.'
+  if (!text) return null
+  const red = v.tone === 'red'
   return (
-    <div className="shrink-0 flex items-center gap-2.5 px-4 py-2 bg-[#fef3cd] border-b border-[#f0dfa0] text-[#8a6100]">
+    <div className={cn('shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1.5 px-4 py-2 border-b',
+      red ? 'bg-[#fde8e7] border-[#f6c9c5] text-[#b42318]' : 'bg-[#fef3cd] border-[#f0dfa0] text-[#8a6100]')}>
       <AlertTriangle className="w-4 h-4 shrink-0" />
-      <span className="text-sm font-medium">{text}</span>
+      <span className="text-sm font-medium min-w-0 flex-1">{sub.request ? `${text} ${v.pending}` : text}</span>
+      {isAdmin && !sub.request && <button type="button" onClick={openPlanPicker}
+        className="shrink-0 h-7 px-3 rounded-full bg-[#101112] text-white text-xs font-semibold hover:bg-[#2c2d30] transition-colors">{v.cta}</button>}
     </div>
   )
 }

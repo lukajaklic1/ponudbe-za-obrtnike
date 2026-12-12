@@ -78,6 +78,7 @@ export const PLAN_STATUS: Record<string, { label: string; style: React.CSSProper
   trial:     { label: 'Preizkus',   style: { backgroundColor: '#fef3cd', color: '#8a6100' } },
   active:    { label: 'Plačuje',    style: { backgroundColor: '#dbfce7', color: '#267a47' } },
   past_due:  { label: 'Zapadlo',    style: { backgroundColor: '#feeee1', color: '#9e3f00' } },
+  expired:   { label: 'Poteklo',    style: { backgroundColor: '#fde8e7', color: '#b42318' } },
   cancelled: { label: 'Preklicano', style: { backgroundColor: '#eeeff1', color: '#52525b' } },
   // the company asked for everything of theirs to be deleted; only a name and a date are left
   deleted:   { label: 'Izbrisano',  style: { backgroundColor: '#f4f4f5', color: '#71717a' } },
@@ -91,7 +92,7 @@ export const PLAN_STATUS: Record<string, { label: string; style: React.CSSProper
 export function isLive(c: { is_active?: boolean; plan_status?: string | null; plan_until?: string | null } | null | undefined) {
   if (!c) return true
   if (c.is_active === false) return false
-  if (c.plan_status === 'cancelled' || c.plan_status === 'deleted') return false
+  if (c.plan_status === 'cancelled' || c.plan_status === 'deleted' || c.plan_status === 'expired') return false
   return !c.plan_until || Date.parse(c.plan_until) >= Date.now()
 }
 
@@ -129,11 +130,13 @@ const DAY = 86400000
 export const daysLeft = (until: string | null | undefined) =>
   until ? Math.ceil((Date.parse(until) - Date.now()) / DAY) : null
 
-/** The app is closed only for a cancelled subscription, and only once its date has passed. */
+/**
+ * The app is closed only for a company whose data is gone. An expired trial, a lapsed or a cancelled
+ * subscription keep the app open for reading — the quotes, the customers and the price list are theirs —
+ * while new quotes and the configurator wait for a plan (the database holds that line).
+ */
 export function planBlocked(c: PlanFields | null | undefined): boolean {
-  if (!c || c.plan_status !== 'cancelled') return false
-  const left = daysLeft(c.plan_until)
-  return left === null || left <= 0
+  return !!c && c.plan_status === 'deleted'
 }
 
 export type Warning = { kind: 'past_due' | 'invoice' | 'quota' | 'ending' | 'cancelled' | 'idle' | 'unpublished' | 'off'; label: string }
@@ -142,6 +145,7 @@ export type Warning = { kind: 'past_due' | 'invoice' | 'quota' | 'ending' | 'can
 export function companyWarning(c: PlanFields): Warning | null {
   if (c.is_active === false) return { kind: 'off', label: 'Deaktivirano' }
   if (c.plan_status === 'cancelled') return { kind: 'cancelled', label: 'Preklicano' }
+  if (c.plan_status === 'expired') return { kind: 'ending', label: 'Naročnina je potekla' }
   if (c.plan_status === 'past_due') return { kind: 'past_due', label: 'Plačilo zapadlo' }
   // an unpaid invoice past its date, even while the plan itself still says active
   if (c.overdue && c.overdue > 0) return { kind: 'invoice', label: c.overdue === 1 ? 'Zapadel račun' : `${c.overdue} zapadlih računov` }
