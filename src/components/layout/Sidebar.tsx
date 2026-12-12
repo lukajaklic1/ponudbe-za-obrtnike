@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { QUOTES_CHANGED, NEW_ENQUIRY_STATUSES, markEnquiriesSeen } from '../../lib/newEnquiry'
 import {
   LayoutDashboard, House, ChartColumn, FileText, Users, UserCog, Settings, LogOut, X, Grid2x2, Globe, Building2, PanelLeft, ChevronDown,
-  Receipt, Inbox,
+  Receipt, Inbox, UserPlus, CreditCard, Languages, ChevronsUpDown,
 } from 'lucide-react'
 import { useSidebarCollapse } from './AppLayout'
 import { useAuth } from '../../hooks/useAuth'
@@ -265,51 +265,97 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
         {AFTER.filter(visible).length > 0 && <div className="mt-4">{AFTER.filter(visible).map(navLink)}</div>}
       </nav>
 
-      {/* Bottom */}
+      {/* Bottom: inviting people stays in sight for admins; the rest sits in the menu behind the name */}
       <div className="border-t border-gray-200 p-2">
-        {profile?.is_admin && linkTo('/users', UserCog, t.nav.users)}
-        {profile?.is_admin && linkTo('/settings', Settings, t.nav.settings)}
-
-        {/* Language switcher */}
-        <div className="flex items-center gap-2 px-3 py-2 mb-1">
-          <span className="text-xs text-gray-500 shrink-0">{t.language.label}:</span>
-          <div className="flex gap-1">
-            {(['en', 'sl'] as const).map(l => (
-              <button
-                key={l}
-                onClick={() => setLang(l)}
-                className={cn(
-                  'px-2 py-0.5 rounded text-xs font-medium transition-colors',
-                  lang === l ? 'bg-[#101112] text-white' : 'text-gray-500 hover:text-gray-900 hover:bg-[#f6f6f6]',
-                )}
-              >
-                {l === 'en' ? 'EN' : 'SL'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 px-3 py-2">
-          <Avatar tone="brand" name={profile ? `${profile.first_name} ${profile.last_name}` : '?'} size={28} />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">
-              {profile ? `${profile.first_name} ${profile.last_name}` : '-'}
-            </p>
-            {plan
-              ? <Link to="/settings#narocnina" className="block text-xs font-medium truncate hover:underline" style={{ color: plan.color }}>{plan.label}</Link>
-              : <p className="text-xs font-medium text-[#6b6b6b] truncate">{profile?.is_admin ? 'Skrbnik' : 'Uporabnik'}</p>}
-          </div>
-          {plan?.upgrade && profile?.is_admin && !readOnly && (
-            <button type="button" onClick={openPlanPicker}
-              className="shrink-0 h-7 px-3 rounded-full border border-gray-300 bg-white text-xs font-semibold text-gray-900 hover:bg-[#f6f6f6] transition-colors">
-              Nadgradite
-            </button>
-          )}
-          <button onClick={handleSignOut} className="text-gray-500 hover:text-gray-900 transition-colors" title={t.nav.signOut}>
-            <LogOut className="w-4 h-4" />
+        {profile?.is_admin && !readOnly && (
+          <button type="button" onClick={() => { navigate('/users?invite=1'); onClose?.() }}
+            className="w-full flex items-center gap-2.5 px-3 py-1.5 mb-1 rounded-lg text-sm font-medium text-gray-900 hover:bg-[#f6f6f6] transition-colors">
+            <UserPlus className="w-4 h-4 shrink-0 text-gray-500" />{lang === 'sl' ? 'Povabite člane' : 'Invite members'}
           </button>
-        </div>
+        )}
+        <UserMenu
+          name={profile ? `${profile.first_name} ${profile.last_name}` : '-'}
+          email={profile?.email ?? ''}
+          planLabel={plan?.label ?? (profile?.is_admin ? 'Skrbnik' : 'Uporabnik')}
+          planColor={plan?.color ?? '#6b6b6b'}
+          admin={!!profile?.is_admin}
+          upgrade={!!plan?.upgrade && !!profile?.is_admin && !readOnly}
+          lang={lang} setLang={setLang}
+          labels={{ settings: t.nav.settings, users: t.nav.users, signOut: t.nav.signOut, language: t.language.label }}
+          onGo={to => { navigate(to); onClose?.() }}
+          onSignOut={handleSignOut}
+        />
       </div>
     </aside>
+  )
+}
+
+/**
+ * The person at the bottom of the sidebar. A click opens a small menu above it, in plain groups:
+ * where to go (settings, subscription, users), the language, and signing out.
+ */
+function UserMenu({ name, email, planLabel, planColor, admin, upgrade, lang, setLang, labels, onGo, onSignOut }: {
+  name: string; email: string; planLabel: string; planColor: string; admin: boolean; upgrade: boolean
+  lang: 'en' | 'sl'; setLang: (l: 'en' | 'sl') => void
+  labels: { settings: string; users: string; signOut: string; language: string }
+  onGo: (to: string) => void; onSignOut: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', out); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', esc) }
+  }, [open])
+  const sl = lang === 'sl'
+  const item = 'w-full flex items-center gap-2.5 px-2.5 h-8 rounded-md text-sm text-gray-900 hover:bg-[#f6f6f6] transition-colors'
+  const go = (to: string) => { setOpen(false); onGo(to) }
+
+  return (
+    <div ref={box} className="relative">
+      {open && (
+        <div role="menu" className="absolute bottom-full left-0 right-0 mb-1.5 z-30 rounded-xl border border-gray-200 bg-white p-1.5 shadow-[0_8px_24px_rgba(16,17,18,0.12)]">
+          {email && <p className="px-2.5 pt-1 pb-1.5 text-xs text-[#6b6b6b] truncate">{email}</p>}
+          {admin && <>
+            <button type="button" role="menuitem" className={item} onClick={() => go('/settings')}><Settings className="w-4 h-4 text-gray-500" />{labels.settings}</button>
+            <button type="button" role="menuitem" className={item} onClick={() => go('/settings#narocnina')}><CreditCard className="w-4 h-4 text-gray-500" />{sl ? 'Naročnina' : 'Subscription'}</button>
+            <button type="button" role="menuitem" className={item} onClick={() => go('/users')}><UserCog className="w-4 h-4 text-gray-500" />{labels.users}</button>
+            <div className="my-1.5 border-t border-gray-100" />
+          </>}
+          <div className="flex items-center justify-between gap-2 px-2.5 h-8">
+            <span className="flex items-center gap-2.5 text-sm text-gray-900"><Languages className="w-4 h-4 text-gray-500" />{labels.language}</span>
+            <span className="inline-flex p-0.5 rounded-md bg-[#f1f1f1]">
+              {(['sl', 'en'] as const).map(l => (
+                <button key={l} type="button" onClick={() => setLang(l)}
+                  className={cn('h-6 px-2 rounded text-xs font-semibold', lang === l ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e]')}>
+                  {l.toUpperCase()}
+                </button>
+              ))}
+            </span>
+          </div>
+          <div className="my-1.5 border-t border-gray-100" />
+          <button type="button" role="menuitem" className={item} onClick={() => { setOpen(false); onSignOut() }}><LogOut className="w-4 h-4 text-gray-500" />{labels.signOut}</button>
+        </div>
+      )}
+      <div className="flex items-center gap-2 px-1 py-1 rounded-lg">
+        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="menu"
+          className={cn('flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left transition-colors', open ? 'bg-[#f1f1f1]' : 'hover:bg-[#f6f6f6]')}>
+          <Avatar tone="brand" name={name} size={28} />
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-medium text-gray-900 truncate">{name}</span>
+            <span className="block text-xs font-medium truncate" style={{ color: planColor }}>{planLabel}</span>
+          </span>
+          {!upgrade && <ChevronsUpDown className="w-4 h-4 shrink-0 text-gray-400" />}
+        </button>
+        {upgrade && (
+          <button type="button" onClick={openPlanPicker}
+            className="shrink-0 h-7 px-3 rounded-full border border-gray-300 bg-white text-xs font-semibold text-gray-900 hover:bg-[#f6f6f6] transition-colors">
+            {sl ? 'Nadgradite' : 'Upgrade'}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Select from '../components/ui/Select'
 import { Building2, Receipt, CreditCard, Settings, Plus, X, Wallet, Check, Upload, AlertCircle, Image as ImageIcon, Languages, Download } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { cn } from '../lib/cn'
 import { useCompany } from '../hooks/useCompany'
@@ -51,6 +51,18 @@ const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK
 
 export default function SettingsPage() {
   const { company, loading, refetch, isAdmin, readOnly, profile } = useCompany()
+  // a link to a part of the page (#narocnina): scroll to it once it has been drawn
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash || loading) return
+    let tries = 0
+    const go = () => {
+      const el = document.getElementById(hash.slice(1))
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      else if (tries++ < 20) setTimeout(go, 100)
+    }
+    go()
+  }, [hash, loading])
   const { t, lang } = useLanguage()
   const s = t.qp
   const o = t.od

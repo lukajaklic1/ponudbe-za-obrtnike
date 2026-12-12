@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Plus, Users, Mail, X, UserCog, MoreVertical, Search } from 'lucide-react'
 import { SortIcon } from '../components/ui/SortIcon'
 import { FilterSelect } from '../components/ui/FilterSelect'
@@ -53,6 +54,12 @@ export default function UsersPage() {
   const [savingPerms, setSavingPerms] = useState(false)
 
   useEffect(() => { if (company && isAdmin) load() }, [company, isAdmin])
+
+  // "Povabite člane" in the sidebar lands here with the invitation already open
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('invite') && company && isAdmin && !readOnly) { openInvite(); setParams({}, { replace: true }) }
+  }, [params, company, isAdmin, readOnly])
 
   async function load() {
     if (!company) return
