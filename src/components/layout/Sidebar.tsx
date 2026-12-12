@@ -4,12 +4,13 @@ import { supabase } from '../../lib/supabase'
 import { QUOTES_CHANGED, NEW_ENQUIRY_STATUSES, markEnquiriesSeen } from '../../lib/newEnquiry'
 import {
   LayoutDashboard, House, ChartColumn, FileText, Users, UserCog, Settings, LogOut, X, Grid2x2, Globe, Building2, PanelLeft, ChevronDown,
-  Receipt, Inbox, UserPlus, CreditCard, Languages, ChevronsUpDown,
+  Receipt, Inbox, UserPlus, CreditCard, ChevronsUpDown,
 } from 'lucide-react'
 import { useSidebarCollapse } from './AppLayout'
 import { useAuth } from '../../hooks/useAuth'
 import { useCompany } from '../../hooks/useCompany'
 import { useLanguage } from '../../hooks/useLanguage'
+import { LANGUAGES, type Language } from '../../i18n/translations'
 import { cn } from '../../lib/cn'
 import AppLogo from '../ui/AppLogo'
 import { Avatar } from '../ui/PersonBadge'
@@ -69,18 +70,22 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
   const { signOut } = useAuth()
   const { company, profile, hasPerm, readOnly, adminView } = useCompany()
   const { sub } = useSubscription(adminView ? company?.id : null, !rail)
+  const { lang, setLang, t } = useLanguage()
+  // the line under the name: what the company is on, in a word or two
   const plan = (() => {
     if (!sub) return null
+    const en = lang === 'en'
     const v = viewOf(sub)
     const left = sub.days_left ?? 0
-    if (v.tone === 'red') return { label: 'Poteklo', color: '#b42318', upgrade: true }
-    if (sub.request) return { label: `${v.trial ? 'Brezplačno' : planName(sub.plan)} · paket v obdelavi`, color: '#1d4fb8', upgrade: false }
+    const free = en ? 'Free trial' : 'Brezplačno'
+    if (v.tone === 'red') return { label: en ? 'Expired' : 'Poteklo', color: '#b42318', upgrade: true }
+    if (sub.request) return { label: `${v.trial ? free : planName(sub.plan)} · ${en ? 'plan pending' : 'paket v obdelavi'}`, color: '#1d4fb8', upgrade: false }
     if (v.trial) return left <= 7
-      ? { label: `Brezplačno · še ${left} ${days(left)}`, color: toneInk[v.tone], upgrade: true }
-      : { label: 'Brezplačno', color: '#6b6b6b', upgrade: true }
+      ? { label: en ? `${free} · ${left} days left` : `${free} · še ${left} ${days(left)}`, color: toneInk[v.tone], upgrade: true }
+      : { label: free, color: '#6b6b6b', upgrade: true }
+    // a paid plan: its name; the top plan has nothing to upgrade to
     return { label: planName(sub.plan), color: '#6b6b6b', upgrade: sub.plan !== 'enterprise' }
   })()
-  const { lang, setLang, t } = useLanguage()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState<string[]>(readCollapsed)
   const location = useLocation()
@@ -266,17 +271,19 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
       </nav>
 
       {/* Bottom: inviting people stays in sight for admins; the rest sits in the menu behind the name */}
-      <div className="border-t border-gray-200 p-2">
-        {profile?.is_admin && !readOnly && (
+      {profile?.is_admin && !readOnly && (
+        <div className="px-2 pb-2">
           <button type="button" onClick={() => { navigate('/users?invite=1'); onClose?.() }}
-            className="w-full flex items-center gap-2.5 px-3 py-1.5 mb-1 rounded-lg text-sm font-medium text-gray-900 hover:bg-[#f6f6f6] transition-colors">
+            className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm font-medium text-gray-900 hover:bg-[#f6f6f6] transition-colors">
             <UserPlus className="w-4 h-4 shrink-0 text-gray-500" />{lang === 'sl' ? 'Povabite člane' : 'Invite members'}
           </button>
-        )}
+        </div>
+      )}
+      <div className="border-t border-gray-200 p-2">
         <UserMenu
           name={profile ? `${profile.first_name} ${profile.last_name}` : '-'}
           email={profile?.email ?? ''}
-          planLabel={plan?.label ?? (profile?.is_admin ? 'Skrbnik' : 'Uporabnik')}
+          planLabel={plan?.label ?? (profile?.is_admin ? (lang === 'en' ? 'Admin' : 'Skrbnik') : (lang === 'en' ? 'User' : 'Uporabnik'))}
           planColor={plan?.color ?? '#6b6b6b'}
           admin={!!profile?.is_admin}
           upgrade={!!plan?.upgrade && !!profile?.is_admin && !readOnly}
@@ -296,7 +303,7 @@ export default function Sidebar({ onClose, rail = false }: SidebarProps) {
  */
 function UserMenu({ name, email, planLabel, planColor, admin, upgrade, lang, setLang, labels, onGo, onSignOut }: {
   name: string; email: string; planLabel: string; planColor: string; admin: boolean; upgrade: boolean
-  lang: 'en' | 'sl'; setLang: (l: 'en' | 'sl') => void
+  lang: Language; setLang: (l: Language) => void
   labels: { settings: string; users: string; signOut: string; language: string }
   onGo: (to: string) => void; onSignOut: () => void
 }) {
@@ -320,17 +327,17 @@ function UserMenu({ name, email, planLabel, planColor, admin, upgrade, lang, set
           {email && <p className="px-2.5 pt-1 pb-1.5 text-xs text-[#6b6b6b] truncate">{email}</p>}
           {admin && <>
             <button type="button" role="menuitem" className={item} onClick={() => go('/settings')}><Settings className="w-4 h-4 text-gray-500" />{labels.settings}</button>
-            <button type="button" role="menuitem" className={item} onClick={() => go('/settings#narocnina')}><CreditCard className="w-4 h-4 text-gray-500" />{sl ? 'Naročnina' : 'Subscription'}</button>
+            <button type="button" role="menuitem" className={item} onClick={() => go('/subscription')}><CreditCard className="w-4 h-4 text-gray-500" />{sl ? 'Naročnina' : 'Subscription'}</button>
             <button type="button" role="menuitem" className={item} onClick={() => go('/users')}><UserCog className="w-4 h-4 text-gray-500" />{labels.users}</button>
             <div className="my-1.5 border-t border-gray-100" />
           </>}
           <div className="flex items-center justify-between gap-2 px-2.5 h-8">
-            <span className="flex items-center gap-2.5 text-sm text-gray-900"><Languages className="w-4 h-4 text-gray-500" />{labels.language}</span>
+            <span className="flex items-center gap-2.5 text-sm text-gray-900"><Globe className="w-4 h-4 text-gray-500" />{labels.language}</span>
             <span className="inline-flex p-0.5 rounded-md bg-[#f1f1f1]">
-              {(['sl', 'en'] as const).map(l => (
-                <button key={l} type="button" onClick={() => setLang(l)}
-                  className={cn('h-6 px-2 rounded text-xs font-semibold', lang === l ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e]')}>
-                  {l.toUpperCase()}
+              {LANGUAGES.map(l => (
+                <button key={l.code} type="button" onClick={() => setLang(l.code)} title={l.name}
+                  className={cn('h-6 px-2 rounded text-xs font-semibold', lang === l.code ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.1)]' : 'text-[#5e5e5e]')}>
+                  {l.short}
                 </button>
               ))}
             </span>
@@ -339,9 +346,10 @@ function UserMenu({ name, email, planLabel, planColor, admin, upgrade, lang, set
           <button type="button" role="menuitem" className={item} onClick={() => { setOpen(false); onSignOut() }}><LogOut className="w-4 h-4 text-gray-500" />{labels.signOut}</button>
         </div>
       )}
-      <div className="flex items-center gap-2 px-1 py-1 rounded-lg">
-        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-haspopup="menu"
-          className={cn('flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-left transition-colors', open ? 'bg-[#f1f1f1]' : 'hover:bg-[#f6f6f6]')}>
+      <div onClick={() => setOpen(o => !o)}
+        className={cn('flex items-center gap-2 pr-2 rounded-lg cursor-pointer transition-colors', open ? 'bg-[#f1f1f1]' : 'hover:bg-[#f6f6f6]')}>
+        <button type="button" aria-expanded={open} aria-haspopup="menu"
+          className="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-2 rounded-lg text-left">
           <Avatar tone="brand" name={name} size={28} />
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-medium text-gray-900 truncate">{name}</span>
@@ -350,8 +358,8 @@ function UserMenu({ name, email, planLabel, planColor, admin, upgrade, lang, set
           {!upgrade && <ChevronsUpDown className="w-4 h-4 shrink-0 text-gray-400" />}
         </button>
         {upgrade && (
-          <button type="button" onClick={openPlanPicker}
-            className="shrink-0 h-7 px-3 rounded-full border border-gray-300 bg-white text-xs font-semibold text-gray-900 hover:bg-[#f6f6f6] transition-colors">
+          <button type="button" onClick={e => { e.stopPropagation(); setOpen(false); openPlanPicker() }}
+            className="shrink-0 h-7 px-3 rounded-full border border-gray-300 bg-white text-xs font-semibold text-gray-900 hover:border-gray-400 transition-colors">
             {sl ? 'Nadgradite' : 'Upgrade'}
           </button>
         )}

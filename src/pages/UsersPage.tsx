@@ -333,7 +333,7 @@ export default function UsersPage() {
             <RightsEditor admin={inviteAsAdmin} onAdmin={setInviteAsAdmin} levels={invLevels} onLevels={setInvLevels} />
             <p className="text-xs leading-5 text-[#6b6b6b]">Povabljeni prejme e-poštno sporočilo s povezavo, prek katere si nastavi geslo in se pridruži vašemu podjetju. Povezava velja 14 dni.</p>
 
-            <div className="flex gap-3 justify-end -mx-6 px-6 border-t border-gray-200">
+            <div className="flex gap-3 justify-end -mx-6 px-6 pt-4 border-t border-gray-200">
               <Button variant="secondary" onClick={() => setInviteOpen(false)}>{t.common.cancel}</Button>
               <Button loading={inviting} onClick={sendInvite}
                 disabled={!inv.email.trim() || !inv.first_name.trim() || !inv.last_name.trim()}>{s.sendInvite}</Button>

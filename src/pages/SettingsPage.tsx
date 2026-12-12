@@ -17,8 +17,6 @@ import { INCOTERMS } from '../lib/incoterms'
 import type { Company } from '../types/database'
 import { trimImage } from '../lib/trimImage'
 import TermsEditor from '../components/ui/TermsEditor'
-import { useSubscription } from '../lib/subscription'
-import { SubscriptionCard } from '../components/subscription/PlanCards'
 import DangerDelete from '../components/ui/DangerDelete'
 import { purgeCompanyFiles } from '../lib/purgeFiles'
 import NoAccess from '../components/ui/NoAccess'
@@ -176,7 +174,6 @@ export default function SettingsPage() {
       <PageHeader title={t.nav.settings} icon={Settings} />
       <div className="px-4 sm:px-6 py-6 max-w-3xl mx-auto">
       <div className="flex flex-col gap-6">
-      {isAdmin && company && <Subscription company={company} sl={lang !== 'en'} />}
       <fieldset disabled={!isAdmin || readOnly} className="contents">
         {/* only a warning when something is missing; nothing to show when all is filled in */}
         {missing.length > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3">
@@ -401,9 +398,9 @@ function DeleteAccount({ company }: { company: Company }) {
         companyName={company.name}
         phrase="Izbriši moj račun"
         title="Izbris računa"
-        intro="Trajno izbrišite svoj račun, podjetje in vse njegove podatke."
-        warnTitle="Z izbrisom računa se izbrišejo tudi vse ponudbe, stranke, ceniki in priloge"
-        warnText="Če želite podatke obdržati, jih pred izbrisom prenesite z gumbom za izvoz zgoraj."
+        intro="Trajno izbrišite vaš račun, podjetje in vse povezane podatke."
+        warnTitle="Izbris računa odstrani tudi vse ponudbe, stranke in cenike"
+        warnText="Če želite podatke obdržati, jih pred izbrisom izvozite v Excel."
         button="Izbriši račun"
         confirmButton="Razumem, izbriši moj račun"
         onDelete={async () => {
@@ -421,65 +418,6 @@ function DeleteAccount({ company }: { company: Company }) {
 
 
 /**
- * What the company is on and what it has been billed. Fenestio takes no payments: a proforma says
- * what to pay and by when, and once it is paid the subscription runs to the end of its period.
- */
-function Subscription({ company, sl }: { company: Company; sl: boolean }) {
-  const { readOnly, adminView, isAdmin } = useCompany()
-  const { sub } = useSubscription(adminView ? company.id : null)
-  const [bills, setBills] = useState<{ id: string; number: string; kind: string; status: string; issued_at: string; due_at: string; period_from: string | null; period_to: string | null; amount_gross: number; file_url: string | null }[]>([])
-  useEffect(() => {
-    supabase.from('subscription_invoices').select('id, number, kind, status, issued_at, due_at, period_from, period_to, amount_gross, file_url')
-      .eq('company_id', company.id)
-      .order('issued_at', { ascending: false }).limit(24)
-      .then(({ data }) => setBills((data as typeof bills) ?? []))
-  }, [company.id])
-
-  const d = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('sl-SI') : '-')
-  const money = (n: number) => `${Number(n || 0).toLocaleString('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
-  const STATE: Record<string, { label: string; style: React.CSSProperties }> = {
-    issued: { label: sl ? 'Za plačilo' : 'To pay', style: { backgroundColor: '#fef3cd', color: '#8a6100' } },
-    sent: { label: sl ? 'Poslano' : 'Sent', style: { backgroundColor: '#e5eeff', color: '#215bcf' } },
-    paid: { label: sl ? 'Plačano' : 'Paid', style: { backgroundColor: '#dbfce7', color: '#267a47' } },
-    cancelled: { label: sl ? 'Preklicano' : 'Cancelled', style: { backgroundColor: '#f4f4f5', color: '#52525b' } },
-  }
-
-  return (
-    <div className="space-y-4">
-      {sub && <SubscriptionCard sub={sub} canChoose={isAdmin && !readOnly} />}
-      {bills.length > 0 && <div className="rounded-xl border border-gray-200 bg-white p-5">
-        <h3 className="text-base font-semibold text-gray-900">{sl ? 'Predračuni in računi' : 'Proformas and invoices'}</h3>
-        <div className="mt-2 overflow-x-auto"><table className="w-full text-sm font-medium min-w-[520px]">
-          <thead className="bg-gray-50 border-y border-gray-200"><tr>
-            {[sl ? 'Številka' : 'Number', sl ? 'Obdobje' : 'Period', sl ? 'Rok plačila' : 'Due', sl ? 'Znesek' : 'Amount', ''].map((h, i) => (
-              <th key={h || i} className={`px-3 py-2 text-xs font-medium text-[#6b6b6b] whitespace-nowrap ${i === 3 ? 'text-right' : 'text-left'}`}>{h}</th>
-            ))}
-          </tr></thead>
-          <tbody className="divide-y divide-gray-200">
-            {bills.map(b => (
-              <tr key={b.id}>
-                <td className="px-3 py-2 whitespace-nowrap text-gray-900">
-                  {b.number}
-                  <span className="ml-2 text-xs text-[#6b6b6b]">{b.kind === 'proforma' ? (sl ? 'predračun' : 'proforma') : (sl ? 'račun' : 'invoice')}</span>
-                </td>
-                <td className="px-3 py-2 whitespace-nowrap text-[#5e5e5e]">{b.period_from ? `${d(b.period_from)} – ${d(b.period_to)}` : '-'}</td>
-                <td className="px-3 py-2 whitespace-nowrap text-[#5e5e5e]">{d(b.due_at)}</td>
-                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap text-gray-900">{money(b.amount_gross)}</td>
-                <td className="px-3 py-2 whitespace-nowrap text-right">
-                  <span className="px-[7px] py-[3px] rounded-lg text-xs font-semibold" style={STATE[b.status]?.style}>{STATE[b.status]?.label ?? b.status}</span>
-                  {b.file_url && <a href={b.file_url} target="_blank" rel="noreferrer" className="ml-2 text-xs font-medium text-[#215bcf] hover:underline">PDF</a>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-      </div>}
-    </div>
-  )
-}
-
-
-/**
  * The company's own data in one file, on the spot. It is theirs: the law gives them the right to
  * take it with them (GDPR, article 20), and it is the honest answer to "what happens if we leave".
  */
@@ -491,26 +429,39 @@ function ExportData({ sl }: { sl: boolean }) {
     const { data, error } = await supabase.rpc('export_my_company')
     setBusy(false)
     if (error || !data) { toast(sl ? 'Izvoza ni bilo mogoče pripraviti' : 'The export could not be prepared', 'error'); return }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `fenestio-podatki-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    // one Excel file, one sheet per kind of data; nested values are written out as text
+    const XLSX = await import('xlsx')
+    const NAMES: Record<string, string> = {
+      company: 'Podjetje', users: 'Uporabniki', customers: 'Stranke', quotes: 'Ponudbe', quote_lines: 'Postavke ponudb',
+      price_items: 'Cenik', window_systems: 'Sistemi oken', window_types: 'Tipi oken', window_options: 'Dodatki',
+      window_prices: 'Cene oken', invoices: 'Računi', subscription_invoices: 'Računi Fenestio',
+    }
+    const flat = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).map(([k, v]) =>
+      [k, v !== null && typeof v === 'object' ? JSON.stringify(v) : v]))
+    const book = XLSX.utils.book_new()
+    const used = new Set<string>()
+    for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+      const rows = Array.isArray(value) ? value : value && typeof value === 'object' ? [value] : []
+      if (!rows.length) continue
+      let name = (NAMES[key] ?? key).slice(0, 31)
+      while (used.has(name)) name = name.slice(0, 29) + '_' + used.size
+      used.add(name)
+      XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet((rows as Record<string, unknown>[]).map(flat)), name)
+    }
+    XLSX.writeFile(book, `fenestio-podatki-${new Date().toISOString().slice(0, 10)}.xlsx`)
   }
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5">
       <h2 className="text-base font-semibold text-gray-900">{sl ? 'Izvoz podatkov' : 'Export your data'}</h2>
       <p className="mt-1.5 text-sm leading-6 text-[#5e5e5e]">
-        {sl ? 'Prenesite vse podatke svojega podjetja v eni datoteki: podjetje, uporabniki, stranke, ponudbe s postavkami, cenik in računi.'
-            : 'Download everything your company has in one file: the company, its users, customers, quotes with their lines, the price list and the invoices.'}
+        {sl ? 'Prenesite vse podatke svojega podjetja v eni datoteki Excel: podjetje, uporabniki, stranke, ponudbe s postavkami, cenik in računi.'
+            : 'Download everything your company has in one Excel file: the company, its users, customers, quotes with their lines, the price list and the invoices.'}
       </p>
       <button type="button" onClick={() => void download()} disabled={busy}
         className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:border-gray-400 hover:text-gray-900 disabled:opacity-50 transition-colors">
         <Download className="w-4 h-4" />
-        {busy ? (sl ? 'Pripravljam…' : 'Preparing…') : (sl ? 'Prenesi podatke' : 'Download data')}
+        {busy ? (sl ? 'Pripravljam…' : 'Preparing…') : (sl ? 'Izvozi v Excel' : 'Export to Excel')}
       </button>
     </div>
   )

@@ -27,6 +27,7 @@ import ConfiguratorPage from './pages/ConfiguratorPage'
 import QuotesPage from './pages/QuotesPage'
 import QuoteFormPage from './pages/QuoteFormPage'
 import SettingsPage from './pages/SettingsPage'
+import SubscriptionPage from './pages/SubscriptionPage'
 import TranslationsPage from './pages/TranslationsPage'
 import UsersPage from './pages/UsersPage'
 import PrivacyPage from './pages/PrivacyPage'
@@ -108,6 +109,7 @@ export default function Root() {
               <Route key={p} path={p} element={<Navigate to="/quotes" replace />} />)}
             <Route path="/users"                 element={<App><UsersPage /></App>} />
             <Route path="/settings"             element={<App><SettingsPage /></App>} />
+            <Route path="/subscription"         element={<App><SubscriptionPage /></App>} />
             <Route path="/settings/translations" element={<App><TranslationsPage /></App>} />
 
             <Route path="*" element={<Navigate to="/" replace />} />

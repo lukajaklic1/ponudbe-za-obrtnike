@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import Modal from './Modal'
+import Button from './Button'
 
 export default function DangerDelete({ companyName, phrase, title, intro, warnTitle, warnText, button, confirmButton, onDelete }: {
   companyName: string
@@ -36,17 +37,19 @@ export default function DangerDelete({ companyName, phrase, title, intro, warnTi
   return (
     <div>
       <h2 className="text-base font-semibold text-gray-900">{title}</h2>
-      <p className="text-sm text-[#5e5e5e] mt-1">{intro}</p>
-      <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-[#f6d5d2] bg-[#fef8f7] px-4 py-3.5">
-        <span className="w-6 h-6 rounded-md bg-[#d92d20] flex items-center justify-center shrink-0"><AlertTriangle className="w-3.5 h-3.5 text-white" /></span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-gray-900">{warnTitle}</p>
-          <p className="text-sm text-[#5e5e5e] mt-0.5">{warnText}</p>
+      <p className="mt-1.5 text-sm leading-6 text-[#5e5e5e]">{intro}</p>
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 rounded-lg border border-[#f6d5d2] bg-[#fef8f7] p-4">
+        <div className="flex-1 min-w-0 flex items-start gap-3">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[#d92d20]" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-gray-900">{warnTitle}</p>
+            <p className="text-sm text-[#5e5e5e] mt-0.5">{warnText}</p>
+          </div>
         </div>
-        <button type="button" onClick={() => { setName(''); setTyped(''); setError(''); setOpen(true) }}
-          className="shrink-0 h-9 px-4 rounded-lg bg-[#b42318] text-white text-sm font-semibold hover:bg-[#9a1d14] transition-colors self-start sm:self-auto">
+        <Button variant="danger" className="h-10 px-4 shrink-0 self-start sm:self-auto"
+          onClick={() => { setName(''); setTyped(''); setError(''); setOpen(true) }}>
           {button}
-        </button>
+        </Button>
       </div>
 
       <Modal open={open} onClose={() => !busy && setOpen(false)} title={button} size="md">
@@ -65,10 +68,9 @@ export default function DangerDelete({ companyName, phrase, title, intro, warnTi
           </label>
         </div>
         {error && <p className="mt-3 text-sm text-[#b42318]">{error}</p>}
-        <button type="button" disabled={!ready || busy} onClick={go}
-          className="mt-5 w-full h-10 rounded-lg bg-[#b42318] text-white text-sm font-semibold hover:bg-[#9a1d14] disabled:opacity-40 disabled:hover:bg-[#b42318] transition-colors">
+        <Button variant="danger" disabled={!ready} loading={busy} onClick={go} className="mt-5 w-full h-10">
           {busy ? 'Brišem …' : confirmButton}
-        </button>
+        </Button>
       </Modal>
     </div>
   )

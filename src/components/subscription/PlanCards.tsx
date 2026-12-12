@@ -135,7 +135,7 @@ export function SidebarPlanCard({ sub, canChoose }: { sub: Subscription; canChoo
   const left = sub.days_left ?? 0
   return (
     <div className="mx-2 mb-2 rounded-xl border border-gray-200 bg-white p-3">
-      <Link to="/settings#narocnina" className="block group">
+      <Link to="/subscription" className="block group">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-[#6b6b6b]">Vaš paket</span>
           <span className="px-[6px] py-[2px] rounded-md text-[11px] font-semibold whitespace-nowrap" style={toneStyle(sub.request ? 'blue' : v.tone)}>

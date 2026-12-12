@@ -1,5 +1,11 @@
 export type Language = 'en' | 'sl'
 
+/** the languages the app speaks, in the order they are offered; a new one is added here and in translations */
+export const LANGUAGES: { code: Language; short: string; name: string }[] = [
+  { code: 'sl', short: 'SL', name: 'Slovenščina' },
+  { code: 'en', short: 'EN', name: 'English' },
+]
+
 export const translations = {
   en: {
     // Nav

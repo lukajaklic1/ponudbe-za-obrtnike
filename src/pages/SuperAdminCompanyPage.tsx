@@ -352,13 +352,13 @@ export default function SuperAdminCompanyPage() {
           </Card>
         </div>
 
-        {company.plan_status !== 'deleted' && <div className="mt-8 rounded-xl border border-gray-200 bg-white p-5">
+        {company.plan_status !== 'deleted' && <div className="mt-5 bg-white rounded-xl border border-gray-200 p-5">
           <DangerDelete
             companyName={company.name}
             phrase="Izbriši račun"
             title="Izbris podjetja"
             intro="Trajno izbrišite podjetje, njegove uporabnike in vse podatke. Izdani računi Fenestia ostanejo."
-            warnTitle="Izbrišejo se vse ponudbe, stranke, ceniki, priloge in uporabniški računi"
+            warnTitle="Izbris podjetja odstrani tudi vse ponudbe, stranke in uporabnike"
             warnText="Uporabite na zahtevo stranke. Podjetje ostane v seznamu kot izbrisano."
             button="Izbriši podjetje"
             confirmButton="Razumem, izbriši podjetje"
